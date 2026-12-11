@@ -57,7 +57,7 @@ internal fun SyncToCameraSheet(
     connected: Boolean,
     cameraModel: String,
     cameraSlots: List<RecipeUiModel>,
-    recipeName: String,
+    recipe: RecipeUiModel,
     writeBusy: Boolean,
     onDismiss: () -> Unit,
     onWriteToSlot: (String) -> Unit,
@@ -280,7 +280,7 @@ internal fun SyncToCameraSheet(
         DeleteConfirmDialog(
             eyebrow = "WRITE TO CAMERA",
             title = selectedSlot,
-            body = "\"$recipeName\" will overwrite the current recipe in $selectedSlot.",
+            body = slotReplacement(selectedSlot, recipe, slotMap[selectedSlot]).confirmText(),
             confirmLabel = "Write to $selectedSlot",
             confirmColor = Gold,
             onConfirm = { onWriteToSlot(selectedSlot) },
