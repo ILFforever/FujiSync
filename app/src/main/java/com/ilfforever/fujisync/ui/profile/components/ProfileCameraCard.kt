@@ -40,45 +40,32 @@ internal data class ProfileCameraUi(
     val connected: Boolean,
 )
 
-/**
- * Profile's camera hero. One saved camera reads "My camera"; with several saved it reads
- * "Recent camera" and shows how many are saved beside Manage, so the page never lists them all.
- */
+/** The camera the Profile page leads with: the connected one now, or the last one seen. */
 @Composable
 internal fun ProfileCameraSection(
     camera: ProfileCameraUi?,
-    savedCount: Int,
     onManage: () -> Unit,
 ) {
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 4.dp, end = 4.dp, bottom = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            SectionLabel(
-                text = if (savedCount > 1) "Recent camera" else "My camera",
-                modifier = Modifier.weight(1f),
-            )
-            if (savedCount > 0) {
-                Row(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(6.dp))
-                        .clickable(onClick = onManage)
-                        .padding(horizontal = 4.dp, vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    if (savedCount > 1) {
-                        Text(text = "$savedCount saved", fontFamily = SansFamily, fontSize = 13.sp, color = TextMuted)
-                        Spacer(Modifier.width(8.dp))
-                    }
-                    Text(text = "Manage", fontFamily = SansFamily, fontSize = 13.sp, color = Gold)
-                    Icon(IconChevronRight, contentDescription = null, tint = Gold, modifier = Modifier.size(14.dp))
-                }
-            }
+    if (camera == null) EmptyCameraCard() else CameraHeroCard(camera, onManage)
+}
+
+/** "Manage cameras" with the saved count when there is more than one, for the right of the page title. */
+@Composable
+internal fun ManageCamerasLink(savedCount: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    if (savedCount <= 0) return
+    Row(
+        modifier = modifier
+            .clip(RoundedCornerShape(6.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 4.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (savedCount > 1) {
+            Text(text = "$savedCount saved", fontFamily = SansFamily, fontSize = 13.sp, color = TextMuted)
+            Spacer(Modifier.width(8.dp))
         }
-        if (camera == null) EmptyCameraCard() else CameraHeroCard(camera, onManage)
+        Text(text = "Manage cameras", fontFamily = SansFamily, fontSize = 13.sp, color = Gold)
+        Icon(IconChevronRight, contentDescription = null, tint = Gold, modifier = Modifier.size(14.dp))
     }
 }
 

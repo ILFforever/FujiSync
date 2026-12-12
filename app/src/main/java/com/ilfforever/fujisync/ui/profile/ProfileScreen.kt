@@ -50,6 +50,7 @@ import com.ilfforever.fujisync.ui.components.IconInfo
 import com.ilfforever.fujisync.ui.components.IconSettings
 import com.ilfforever.fujisync.ui.components.IconTool
 import com.ilfforever.fujisync.ui.components.SectionLabel
+import com.ilfforever.fujisync.ui.profile.components.ManageCamerasLink
 import com.ilfforever.fujisync.ui.profile.components.ProfileCameraSection
 import com.ilfforever.fujisync.ui.profile.components.ProfileIconRow
 import com.ilfforever.fujisync.ui.profile.components.ProfileOutlinedRow
@@ -162,16 +163,26 @@ fun ProfileScreen(
                 }
             }
             Column(modifier = Modifier.padding(horizontal = 16.dp)) {
-                Text(
-                    text = "Profile",
-                    fontFamily = SansFamily,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 34.sp,
-                    lineHeight = 40.sp,
-                    letterSpacing = (-0.8).sp,
-                    color = TextPrimary,
-                    modifier = Modifier.padding(start = 4.dp, top = 4.dp, bottom = 16.dp),
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(start = 4.dp, top = 4.dp, bottom = 14.dp),
+                    verticalAlignment = Alignment.Bottom,
+                ) {
+                    Text(
+                        text = "Profile",
+                        fontFamily = SansFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 34.sp,
+                        lineHeight = 40.sp,
+                        letterSpacing = (-0.8).sp,
+                        color = TextPrimary,
+                        modifier = Modifier.weight(1f),
+                    )
+                    ManageCamerasLink(
+                        savedCount = cameraLabels.size,
+                        onClick = { haptic(); myCamerasOpen = true },
+                        modifier = Modifier.padding(bottom = 6.dp),
+                    )
+                }
 
                 ProfileCameraSection(
                     camera = pickProfileCamera(
@@ -183,7 +194,6 @@ fun ProfileScreen(
                         activeFirmware = activeCameraFirmware,
                         connected = cameraConnected,
                     ),
-                    savedCount = cameraLabels.size,
                     onManage = { haptic(); myCamerasOpen = true },
                 )
 
