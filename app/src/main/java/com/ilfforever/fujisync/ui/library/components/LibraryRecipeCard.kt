@@ -43,7 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
-import com.ilfforever.fujisync.ui.components.FilmSimBadgeImage
+import com.ilfforever.fujisync.ui.components.RecipeSimLabel
 import com.ilfforever.fujisync.ui.components.IconCheck
 import com.ilfforever.fujisync.ui.components.IconStar
 import com.ilfforever.fujisync.ui.components.IconStarFilled
@@ -124,17 +124,7 @@ internal fun LibraryRecipeRow(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                FilmSimBadgeImage(sim = recipe.sim, size = 20.dp)
-                Text(
-                    text = recipe.sim.uppercase(),
-                    fontFamily = SansFamily,
-                    fontSize = 12.sp,
-                    letterSpacing = 2.4.sp,
-                    color = TextMuted,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
+                RecipeSimLabel(sim = recipe.sim, modifier = Modifier.weight(1f))
                 Text(
                     text = "Saved ${recipe.saved}",
                     fontFamily = SansFamily,

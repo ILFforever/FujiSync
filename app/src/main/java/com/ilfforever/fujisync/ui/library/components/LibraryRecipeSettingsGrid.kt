@@ -35,30 +35,34 @@ internal data class LibrarySettingCell(val label: String, val value: String)
  * grid lines up from card to card. Returns an empty list for older recipes that
  * only carry the short summary strings, so the card can fall back to those.
  */
-internal fun librarySettingCells(recipe: LibraryRecipeUiModel): List<LibrarySettingCell> {
-    if (recipe.effects.isEmpty() && recipe.tone.isEmpty()) return emptyList()
+internal fun librarySettingCells(recipe: LibraryRecipeUiModel): List<LibrarySettingCell> =
+    settingCells(recipe.effects, recipe.tone)
+
+/** The same eight cells from raw effect and tone maps, so the camera preview can reuse them. */
+internal fun settingCells(effects: Map<String, String>, tone: Map<String, String>): List<LibrarySettingCell> {
+    if (effects.isEmpty() && tone.isEmpty()) return emptyList()
     fun clean(value: String?): String = value?.trim()?.takeUnless { it.isEmpty() } ?: "—"
 
-    val drp = recipe.effects["D Range Priority"]?.trim()
+    val drp = effects["D Range Priority"]?.trim()
     val dr = if (drp != null && drp != "Off" && drp != "—" && drp.isNotEmpty()) {
         LibrarySettingCell("DRP", drp)
     } else {
-        val raw = clean(recipe.effects["Dynamic Range"])
+        val raw = clean(effects["Dynamic Range"])
         LibrarySettingCell("DR", raw.removePrefix("DR").trim().ifEmpty { "—" })
     }
-    val grain = clean(recipe.effects["Grain Effect"])
+    val grain = clean(effects["Grain Effect"])
         .replace(" Small", " S")
         .replace(" Large", " L")
 
     return listOf(
         dr,
         LibrarySettingCell("Grain", grain),
-        LibrarySettingCell("Chrome", clean(recipe.effects["Color Chrome"])),
-        LibrarySettingCell("FX Blue", clean(recipe.effects["Color Chrome FX Blue"])),
-        LibrarySettingCell("Shadow", clean(recipe.tone["Shadow Tone"])),
-        LibrarySettingCell("Color", clean(recipe.tone["Color"])),
-        LibrarySettingCell("Highlight", clean(recipe.tone["Highlight Tone"])),
-        LibrarySettingCell("Clarity", clean(recipe.tone["Clarity"])),
+        LibrarySettingCell("Chrome", clean(effects["Color Chrome"])),
+        LibrarySettingCell("FX Blue", clean(effects["Color Chrome FX Blue"])),
+        LibrarySettingCell("Shadow", clean(tone["Shadow Tone"])),
+        LibrarySettingCell("Color", clean(tone["Color"])),
+        LibrarySettingCell("Highlight", clean(tone["Highlight Tone"])),
+        LibrarySettingCell("Clarity", clean(tone["Clarity"])),
     )
 }
 

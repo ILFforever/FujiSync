@@ -147,7 +147,6 @@ fun ProfileScreen(
                 .fillMaxSize()
                 .background(Bg)
                 .statusBarsPadding()
-                .navigationBarsPadding()
                 .imePadding()
                 .verticalScroll(rememberScrollState()),
         ) {
@@ -234,7 +233,7 @@ fun ProfileScreen(
                     )
                 }
 
-                Spacer(Modifier.height(96.dp))
+                Spacer(Modifier.height(24.dp))
             }
         }
 

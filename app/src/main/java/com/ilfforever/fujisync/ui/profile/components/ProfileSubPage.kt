@@ -48,7 +48,6 @@ internal fun ProfileSubPage(
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
-                .navigationBarsPadding()
                 .tabletContentWidth(WideContentWidth),
         ) {
             Row(

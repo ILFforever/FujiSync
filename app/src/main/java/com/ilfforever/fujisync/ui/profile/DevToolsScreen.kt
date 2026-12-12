@@ -89,7 +89,6 @@ fun DevToolsScreen(
             .background(Bg)
             .codeGridBackdrop()
             .statusBarsPadding()
-            .navigationBarsPadding()
             .tabletContentWidth(WideContentWidth),
     ) {
         Row(

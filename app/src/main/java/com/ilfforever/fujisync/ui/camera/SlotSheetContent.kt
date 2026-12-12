@@ -34,7 +34,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.material3.Icon
 import com.ilfforever.fujisync.ui.camera.components.recipeSettingsSentence
-import com.ilfforever.fujisync.ui.components.FilmSimBadgeImage
+import com.ilfforever.fujisync.ui.components.RecipeSimLabel
+import com.ilfforever.fujisync.ui.library.components.LibraryRecipeSummaryLine
+import com.ilfforever.fujisync.ui.library.components.settingCells
 import com.ilfforever.fujisync.ui.components.IconChevronRight
 import com.ilfforever.fujisync.ui.components.PrimaryCTA
 import com.ilfforever.fujisync.ui.components.PropRow
@@ -77,16 +79,8 @@ internal fun SheetContent(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    FilmSimBadgeImage(sim = recipe.sim, size = 28.dp)
-                    Text(text = recipe.slot, fontFamily = SansFamily, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = TextMuted)
-                    Text(
-                        text = recipe.sim,
-                        fontFamily = SansFamily,
-                        fontSize = 14.sp,
-                        color = TextMuted,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                    Text(text = recipe.slot, fontFamily = MonoFamily, fontWeight = FontWeight.Bold, fontSize = 12.sp, letterSpacing = 0.4.sp, color = Gold)
+                    RecipeSimLabel(sim = recipe.sim, modifier = Modifier.weight(1f, fill = false))
                 }
                 val addToLibAlpha = (1f - sheetRevealProgress * 2f).coerceIn(0f, 1f)
                 if (addToLibAlpha > 0f) {
@@ -118,17 +112,23 @@ internal fun SheetContent(
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 28.sp,
                 lineHeight = 34.sp,
-                letterSpacing = (-0.4).sp,
+                letterSpacing = (-0.3).sp,
                 color = TextPrimary,
-            )
-            Text(
-                text = recipeSettingsSentence(recipe),
-                fontFamily = SansFamily,
-                fontSize = 13.sp,
-                lineHeight = 18.sp,
-                color = TextMuted,
                 modifier = Modifier.padding(top = 4.dp),
             )
+            val summaryCells = settingCells(recipe.effects, recipe.tone)
+            if (summaryCells.isNotEmpty()) {
+                LibraryRecipeSummaryLine(cells = summaryCells, modifier = Modifier.padding(top = 6.dp))
+            } else {
+                Text(
+                    text = recipeSettingsSentence(recipe),
+                    fontFamily = SansFamily,
+                    fontSize = 13.sp,
+                    lineHeight = 18.sp,
+                    color = TextMuted,
+                    modifier = Modifier.padding(top = 6.dp),
+                )
+            }
         }
 
         Spacer(Modifier.height(16.dp))
@@ -243,8 +243,6 @@ private fun SheetSlotChip(
             .padding(start = 11.dp, end = 14.dp, top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        FilmSimBadgeImage(sim = recipe.sim, size = 24.dp)
-        Spacer(Modifier.width(8.dp))
         Text(text = recipe.slot, fontFamily = MonoFamily, fontWeight = FontWeight.Bold, fontSize = 12.sp, letterSpacing = 0.4.sp, color = Gold)
         Spacer(Modifier.width(9.dp))
         Text(text = recipe.name, fontFamily = SansFamily, fontWeight = FontWeight.SemiBold, fontSize = 12.5.sp, letterSpacing = 0.5.sp, color = if (active) TextPrimary else TextMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
