@@ -59,6 +59,7 @@ internal fun BoxScope.AppOverlays(
     ptpLogText: String,
     showNewPathsProbe: Boolean,
     showLiveSettingsBench: Boolean,
+    showImageTransferProbe: Boolean,
     showImportFromPhotoGuide: Boolean,
     showReadingOverlay: Boolean,
     showDiscardEditorDialog: Boolean,
@@ -99,6 +100,7 @@ internal fun BoxScope.AppOverlays(
     onPtpLogClose: () -> Unit,
     onNewPathsProbeClose: () -> Unit,
     onLiveSettingsBenchClose: () -> Unit,
+    onImageTransferProbeClose: () -> Unit,
     onImportFromPhotoGuideClose: () -> Unit,
     showImportFromScreenshotGuide: Boolean,
     onImportFromScreenshotGuideClose: () -> Unit,
@@ -211,6 +213,7 @@ internal fun BoxScope.AppOverlays(
         ptpLogText = ptpLogText,
         showNewPathsProbe = showNewPathsProbe,
         showLiveSettingsBench = showLiveSettingsBench,
+        showImageTransferProbe = showImageTransferProbe,
         onExifBenchClose = onExifBenchClose,
         onFxwSearchBenchClose = onFxwSearchBenchClose,
         onUsbReadWriteBenchClose = onUsbReadWriteBenchClose,
@@ -222,6 +225,7 @@ internal fun BoxScope.AppOverlays(
         onPtpLogClose = onPtpLogClose,
         onNewPathsProbeClose = onNewPathsProbeClose,
         onLiveSettingsBenchClose = onLiveSettingsBenchClose,
+        onImageTransferProbeClose = onImageTransferProbeClose,
     )
 
     AnimatedVisibility(

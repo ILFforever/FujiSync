@@ -149,6 +149,7 @@ fun FujiSyncApp(
     var showPtpLog by remember { mutableStateOf(false) }
     var showNewPathsProbe by remember { mutableStateOf(false) }
     var showLiveSettingsBench by remember { mutableStateOf(false) }
+    var showImageTransferProbe by remember { mutableStateOf(false) }
     var showScanTileGuide by remember { mutableStateOf(false) }
     var showQrScanner by remember { mutableStateOf(false) }
     var showComposeSetSheet by remember { mutableStateOf(false) }
@@ -256,6 +257,7 @@ fun FujiSyncApp(
         OverlayLayer(showPtpLog) { showPtpLog = false },
         OverlayLayer(showNewPathsProbe) { showNewPathsProbe = false },
         OverlayLayer(showLiveSettingsBench) { showLiveSettingsBench = false },
+        OverlayLayer(showImageTransferProbe) { showImageTransferProbe = false },
         OverlayLayer(showScanTileGuide) { showScanTileGuide = false },
         OverlayLayer(state.camera.showImageTuner) { onCloseCameraImageTuner() },
         OverlayLayer(showReadingOverlay) { showReadingOverlay = false },
@@ -438,6 +440,7 @@ fun FujiSyncApp(
                         onOpenPtpLog = { showPtpLog = true },
                         onOpenNewPathsProbe = { showNewPathsProbe = true },
                         onOpenLiveSettingsBench = { showLiveSettingsBench = true },
+                        onOpenImageTransferProbe = { showImageTransferProbe = true },
                         onAddMockCamera = onAddMockCamera,
                         onShowScanLog = onLoadCaptureLog,
                         onSetPropertyWriteDelay = onSetPropertyWriteDelay,
@@ -472,6 +475,7 @@ fun FujiSyncApp(
                     showPtpLog = showPtpLog,
                     showNewPathsProbe = showNewPathsProbe,
                     showLiveSettingsBench = showLiveSettingsBench,
+                    showImageTransferProbe = showImageTransferProbe,
                     showImportFromPhotoGuide = showImportFromPhotoGuide,
                     showReadingOverlay = showReadingOverlay,
                     showDiscardEditorDialog = showDiscardEditorDialog,
@@ -512,6 +516,7 @@ fun FujiSyncApp(
                     onPtpLogClose = { showPtpLog = false },
                     onNewPathsProbeClose = { showNewPathsProbe = false },
                     onLiveSettingsBenchClose = { showLiveSettingsBench = false },
+                    onImageTransferProbeClose = { showImageTransferProbe = false },
                     ptpLogText = rearrangeDebugLog,
                     onImportFromPhotoGuideClose = { showImportFromPhotoGuide = false },
                     showImportFromScreenshotGuide = showImportFromScreenshotGuide,
