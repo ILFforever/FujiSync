@@ -150,7 +150,7 @@ private fun CameraHeroCard(camera: ProfileCameraUi, onClick: () -> Unit) {
                 FactCell(
                     label = "Status",
                     value = if (camera.connected) "Connected" else "Not connected",
-                    valueColor = if (camera.connected) Gold else TextMuted,
+                    valueColor = if (camera.connected) Gold else TextPrimary.copy(alpha = 0.78f),
                     first = true,
                 )
                 FactCell(label = "Firmware", value = camera.firmware.ifBlank { "Unknown" })
@@ -199,7 +199,7 @@ private fun RowScope.FactCell(
             modifier = Modifier.padding(start = if (first) 16.dp else 12.dp, end = 6.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            Text(text = label, fontFamily = SansFamily, fontSize = 11.sp, color = TextDim)
+            Text(text = label, fontFamily = SansFamily, fontSize = 11.sp, color = TextMuted)
             Text(text = value, fontFamily = SansFamily, fontSize = 13.sp, color = valueColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }

@@ -25,7 +25,7 @@ import kotlin.random.Random
 
 private val BlurRadius = 40.dp
 private const val GrainSeed = 11
-private const val GrainDots = 520
+private const val GrainDots = 260
 
 /**
  * A frosted-glass bar along the bottom edge of a photo card. It runs the full width of the card
@@ -48,9 +48,10 @@ internal fun FrostedStrip(
 ) {
     val light = ThemeState.palette.isLight
     // Frost, not glass: a heavy blur under a milky, matte tint with fine grain and a soft edge.
-    val tint = if (light) Color(0xFFF6F2EC).copy(alpha = 0.80f) else Color(0xFFCFC8BF).copy(alpha = 0.16f)
-    val edge = if (light) Color.White.copy(alpha = 0.55f) else Color.White.copy(alpha = 0.08f)
-    val grain = if (light) Color.Black.copy(alpha = 0.06f) else Color.White.copy(alpha = 0.07f)
+    // Dark uses a smoked tint so the white text keeps its contrast over the blurred lens.
+    val tint = if (light) Color(0xFFF6F2EC).copy(alpha = 0.82f) else Color(0xFF0B0A09).copy(alpha = 0.58f)
+    val edge = if (light) Color.White.copy(alpha = 0.55f) else Color.White.copy(alpha = 0.10f)
+    val grain = if (light) Color.Black.copy(alpha = 0.035f) else Color.White.copy(alpha = 0.035f)
 
     BoxWithConstraints(modifier = modifier.fillMaxWidth().height(barHeight).clipToBounds()) {
         // The same photo, lined up with the card behind the bar, then blurred.
@@ -69,7 +70,7 @@ internal fun FrostedStrip(
                 repeat(GrainDots) {
                     drawCircle(
                         color = grain,
-                        radius = 0.6.dp.toPx(),
+                        radius = 0.5.dp.toPx(),
                         center = Offset(random.nextFloat() * size.width, random.nextFloat() * size.height),
                     )
                 }
