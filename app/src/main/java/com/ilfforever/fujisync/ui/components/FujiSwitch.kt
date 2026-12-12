@@ -17,10 +17,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.ilfforever.fujisync.ui.theme.Bg
+import com.ilfforever.fujisync.ui.theme.BorderStrong
 import com.ilfforever.fujisync.ui.theme.Gold
 import com.ilfforever.fujisync.ui.theme.TextMuted
 
-private val ToggleOffTrack = Color(0xFF2A2623)
+private val ToggleOffTrack: Color get() = BorderStrong
 
 /**
  * A plain on/off switch: gold track with a dark thumb when on, a dark track with a grey thumb

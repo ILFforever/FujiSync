@@ -1,5 +1,6 @@
 package com.ilfforever.fujisync.ui.profile
 
+import com.ilfforever.fujisync.ui.theme.TextMuted
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.layout.Column
@@ -28,7 +29,7 @@ private const val DEVELOPER_HANDLE = "ILFforever"
 private const val DEVELOPER_URL = "https://github.com/ILFforever"
 
 /** Between TextMuted and TextPrimary, so the note reads as a voice rather than a caption. */
-private val SupportBodyText = Color(0xFFA59E97)
+private val SupportBodyText: Color get() = TextMuted
 
 @Composable
 fun SupportScreen(onBack: () -> Unit) {
