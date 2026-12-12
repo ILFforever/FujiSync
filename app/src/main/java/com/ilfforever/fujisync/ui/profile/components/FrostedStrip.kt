@@ -15,19 +15,23 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.ilfforever.fujisync.ui.theme.ThemeState
+import kotlin.random.Random
 
-private val BlurRadius = 22.dp
+private val BlurRadius = 40.dp
+private const val GrainSeed = 11
+private const val GrainDots = 520
 
 /**
  * A frosted-glass bar along the bottom edge of a photo card. It runs the full width of the card
  * with a straight top edge; the card's own rounded clip gives it the rounded bottom corners.
- * It redraws [photo] blurred behind itself, then adds a light tint, a top highlight line and a
- * soft sheen. Below Android 12 the blur is skipped and only the tint remains.
+ * It redraws [photo] heavily blurred behind itself, then adds a milky matte tint, fine grain and a
+ * faint top edge. Below Android 12 the blur is skipped and only the tint remains.
  *
  * Place it aligned to the bottom of a card that is [photoHeight] + [barHeight] tall.
  *
@@ -43,9 +47,10 @@ internal fun FrostedStrip(
     content: @Composable BoxScope.() -> Unit,
 ) {
     val light = ThemeState.palette.isLight
-    val tint = if (light) Color.White.copy(alpha = 0.68f) else Color.White.copy(alpha = 0.075f)
-    val edge = if (light) Color.White.copy(alpha = 0.9f) else Color.White.copy(alpha = 0.16f)
-    val sheen = if (light) Color.White.copy(alpha = 0.35f) else Color.White.copy(alpha = 0.07f)
+    // Frost, not glass: a heavy blur under a milky, matte tint with fine grain and a soft edge.
+    val tint = if (light) Color(0xFFF6F2EC).copy(alpha = 0.80f) else Color(0xFFCFC8BF).copy(alpha = 0.16f)
+    val edge = if (light) Color.White.copy(alpha = 0.55f) else Color.White.copy(alpha = 0.08f)
+    val grain = if (light) Color.Black.copy(alpha = 0.06f) else Color.White.copy(alpha = 0.07f)
 
     BoxWithConstraints(modifier = modifier.fillMaxWidth().height(barHeight).clipToBounds()) {
         // The same photo, lined up with the card behind the bar, then blurred.
@@ -59,9 +64,16 @@ internal fun FrostedStrip(
         )
         Box(modifier = Modifier.matchParentSize().background(tint))
         Box(
-            modifier = Modifier
-                .matchParentSize()
-                .background(Brush.verticalGradient(listOf(sheen, Color.Transparent))),
+            modifier = Modifier.matchParentSize().drawBehind {
+                val random = Random(GrainSeed)
+                repeat(GrainDots) {
+                    drawCircle(
+                        color = grain,
+                        radius = 0.6.dp.toPx(),
+                        center = Offset(random.nextFloat() * size.width, random.nextFloat() * size.height),
+                    )
+                }
+            },
         )
         Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(edge).align(Alignment.TopStart))
         content()
