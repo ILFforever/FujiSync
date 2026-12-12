@@ -1,5 +1,9 @@
 package com.ilfforever.fujisync.ui.camera.components
 
+import com.ilfforever.fujisync.ui.theme.ThemeState
+import com.ilfforever.fujisync.ui.theme.PanelLow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
@@ -55,15 +59,32 @@ internal fun WelcomeTitle(body: String, modifier: Modifier = Modifier, bodyWidth
     }
 }
 
-/** A dimmed, greyscale camera photo that sits behind the welcome title. */
+/**
+ * The camera photo behind the welcome title. On dark themes it is a dim greyscale ghost; on
+ * Light it is shown close to full strength, with its left edge faded into the panel so it
+ * never fights the title text.
+ */
 @Composable
 internal fun WelcomeCameraShade(drawable: Int?, width: Dp, modifier: Modifier = Modifier) {
+    val light = ThemeState.palette.isLight
+    val panel = PanelLow
     Image(
         painter = painterResource(drawable ?: R.drawable.camera_xh2),
         contentDescription = null,
         contentScale = ContentScale.Fit,
-        colorFilter = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) }),
-        alpha = 0.38f,
-        modifier = modifier.width(width),
+        colorFilter = if (light) null else ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) }),
+        alpha = if (light) 0.95f else 0.38f,
+        modifier = modifier
+            .width(width)
+            .then(
+                if (light) {
+                    Modifier.drawWithContent {
+                        drawContent()
+                        drawRect(Brush.horizontalGradient(listOf(panel, panel.copy(alpha = 0f)), endX = size.width * 0.5f))
+                    }
+                } else {
+                    Modifier
+                },
+            ),
     )
 }
