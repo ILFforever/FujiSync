@@ -467,6 +467,8 @@ fun FujiSyncApp(
                         onImportBackupMerge = onImportBackupMerge,
                         onImportBackupReplace = onImportBackupReplace,
                         onDismissBackupMessage = onDismissBackupMessage,
+                        libraryRecipeCount = state.library.recipes.size,
+                        libraryPhotoCount = state.library.recipes.sumOf { it.referenceImageUris.size },
                         onShutterCheck = onShutterCheck,
                         onSmartRef = { showSmartRefGuide = true },
                         onSetSmartRefSimilarityPct = onSetSmartRefSimilarityPct,

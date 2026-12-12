@@ -1,25 +1,16 @@
 package com.ilfforever.fujisync.ui.profile.components
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredHeight
-import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -27,27 +18,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.ilfforever.fujisync.ui.camera.cameraDrawable
-import com.ilfforever.fujisync.ui.camera.cameraImageTuning
 import com.ilfforever.fujisync.ui.components.IconChevronRight
 import com.ilfforever.fujisync.ui.components.SectionLabel
 import com.ilfforever.fujisync.ui.theme.Border
 import com.ilfforever.fujisync.ui.theme.Gold
 import com.ilfforever.fujisync.ui.theme.PanelLow
 import com.ilfforever.fujisync.ui.theme.SansFamily
-import com.ilfforever.fujisync.ui.theme.TextDim
 import com.ilfforever.fujisync.ui.theme.TextMuted
 import com.ilfforever.fujisync.ui.theme.TextPrimary
 
@@ -116,7 +96,7 @@ private fun CameraHeroCard(camera: ProfileCameraUi, onClick: () -> Unit) {
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Box(modifier = Modifier.fillMaxWidth().height(HeroHeight)) {
-                CameraPhoto(camera)
+                CameraHeroImage(camera.model)
                 Text(
                     text = camera.nickname,
                     fontFamily = SansFamily,
@@ -140,67 +120,23 @@ private fun CameraHeroCard(camera: ProfileCameraUi, onClick: () -> Unit) {
             }
             Spacer(Modifier.height(StripHeight))
         }
+        // Frosted glass over the part of the photo that spills below the photo box.
         FrostedStrip(
             photoHeight = HeroHeight,
             barHeight = StripHeight,
             modifier = Modifier.align(Alignment.BottomStart),
-            photo = { CameraPhoto(camera) },
+            photo = { CameraHeroImage(camera.model) },
         ) {
             Row(modifier = Modifier.fillMaxWidth().height(StripHeight), verticalAlignment = Alignment.CenterVertically) {
-                FactCell(
+                CameraFactCell(
                     label = "Status",
                     value = if (camera.connected) "Connected" else "Not connected",
                     valueColor = if (camera.connected) Gold else TextPrimary.copy(alpha = 0.78f),
                     first = true,
                 )
-                FactCell(label = "Firmware", value = camera.firmware.ifBlank { "Unknown" })
-                FactCell(label = "Serial", value = shortSerial(camera.serial))
+                CameraFactCell(label = "Firmware", value = camera.firmware.ifBlank { "Unknown" })
+                CameraFactCell(label = "Serial", value = shortSerial(camera.serial))
             }
-        }
-    }
-}
-
-/** The camera picture, fading in from the left. Drawn twice: sharp here, blurred behind the frosted strip. */
-@Composable
-private fun BoxScope.CameraPhoto(camera: ProfileCameraUi) {
-    val drawableRes = cameraDrawable(camera.model) ?: return
-    val tuning = cameraImageTuning(camera.model)
-    Image(
-        painter = painterResource(drawableRes),
-        contentDescription = null,
-        contentScale = ContentScale.Fit,
-        modifier = Modifier
-            .align(Alignment.TopEnd)
-            .wrapContentSize(unbounded = true, align = Alignment.TopEnd)
-            .requiredWidth(tuning.width)
-            .requiredHeight(tuning.height)
-            .offset(x = tuning.offsetX, y = tuning.offsetY)
-            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-            .drawWithContent {
-                drawContent()
-                drawRect(
-                    brush = Brush.horizontalGradient(0f to Color.Transparent, 0.35f to Color.Black, 1f to Color.Black),
-                    blendMode = BlendMode.DstIn,
-                )
-            },
-    )
-}
-
-@Composable
-private fun RowScope.FactCell(
-    label: String,
-    value: String,
-    valueColor: Color = TextPrimary,
-    first: Boolean = false,
-) {
-    Row(modifier = Modifier.weight(1f).fillMaxHeight(), verticalAlignment = Alignment.CenterVertically) {
-        if (!first) Box(modifier = Modifier.width(1.dp).fillMaxHeight().padding(vertical = 10.dp).background(Border))
-        Column(
-            modifier = Modifier.padding(start = if (first) 16.dp else 12.dp, end = 6.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
-            Text(text = label, fontFamily = SansFamily, fontSize = 11.sp, color = TextMuted)
-            Text(text = value, fontFamily = SansFamily, fontSize = 13.sp, color = valueColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -225,9 +161,6 @@ private fun EmptyCameraCard() {
         )
     }
 }
-
-private fun shortSerial(serial: String): String =
-    if (serial.length > 6) "…" + serial.takeLast(4) else serial.ifBlank { "Unknown" }
 
 /**
  * Picks the camera to lead Profile with: the active session's camera if there is one (it stays

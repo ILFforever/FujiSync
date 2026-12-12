@@ -1,194 +1,113 @@
 package com.ilfforever.fujisync.ui.profile
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.ilfforever.fujisync.ui.adaptive.WideContentWidth
-import com.ilfforever.fujisync.ui.adaptive.tabletContentWidth
 import com.ilfforever.fujisync.ui.BackupUiState
-import com.ilfforever.fujisync.ui.components.BackChevron
-import com.ilfforever.fujisync.ui.theme.Bg
+import com.ilfforever.fujisync.ui.components.GoldButton
+import com.ilfforever.fujisync.ui.profile.components.BackupRestoreRow
+import com.ilfforever.fujisync.ui.profile.components.BackupStatsCard
+import com.ilfforever.fujisync.ui.profile.components.ProfileGroupLabel
+import com.ilfforever.fujisync.ui.profile.components.ProfileInsetDivider
+import com.ilfforever.fujisync.ui.profile.components.ProfilePanel
+import com.ilfforever.fujisync.ui.profile.components.ProfileSubPage
 import com.ilfforever.fujisync.ui.theme.Border
 import com.ilfforever.fujisync.ui.theme.Gold
-import com.ilfforever.fujisync.ui.theme.MonoFamily
 import com.ilfforever.fujisync.ui.theme.PanelLow
 import com.ilfforever.fujisync.ui.theme.SansFamily
-import com.ilfforever.fujisync.ui.theme.TextDim
 import com.ilfforever.fujisync.ui.theme.TextMuted
-import com.ilfforever.fujisync.ui.theme.TextPrimary
 
 @Composable
 internal fun BackupRestoreScreen(
     backup: BackupUiState,
+    recipeCount: Int,
+    photoCount: Int,
+    cameraCount: Int,
     onExportBackup: () -> Unit,
     onImportBackupMerge: () -> Unit,
     onImportBackupReplace: () -> Unit,
     onDismissBackupMessage: () -> Unit,
     onBack: () -> Unit,
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Bg)
-            .statusBarsPadding()
-            .navigationBarsPadding()
-            .tabletContentWidth(WideContentWidth),
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
+    val busy = backup.exporting || backup.importing
+
+    ProfileSubPage(title = "Backup and restore", onBack = onBack) {
+        Text(
+            text = "Keep a copy of your library somewhere safe, or move it to a new phone.",
+            fontFamily = SansFamily,
+            fontSize = 15.sp,
+            lineHeight = 21.sp,
+            color = TextMuted,
+            modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 6.dp),
+        )
+
+        ProfileGroupLabel("Save a copy")
+        BackupStatsCard(
+            recipeCount = recipeCount,
+            photoCount = photoCount,
+            cameraCount = cameraCount,
+            caption = "Saves one file with your recipes, photos and settings",
         ) {
-            BackChevron(onClick = onBack)
-            Text(
-                text = "BACKUP & RESTORE",
-                fontFamily = SansFamily,
-                fontWeight = FontWeight.Bold,
-                fontSize = 19.sp,
-                letterSpacing = 0.4.sp,
-                color = TextPrimary,
+            GoldButton(
+                label = if (backup.exporting) "Exporting…" else "Export backup",
+                onClick = onExportBackup,
+                enabled = !busy,
+                busy = backup.exporting,
             )
         }
 
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp),
-        ) {
-            Spacer(Modifier.height(8.dp))
-            Text(
-                text = "DATA",
-                fontFamily = MonoFamily,
-                fontSize = 10.sp,
-                letterSpacing = 2.sp,
-                color = TextDim,
-                modifier = Modifier.padding(bottom = 8.dp),
-            )
+        if (backup.exporting && backup.exportTotal > 0) {
+            Spacer(Modifier.height(12.dp))
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
+                    .clip(RoundedCornerShape(16.dp))
                     .background(PanelLow)
-                    .border(1.dp, Border, RoundedCornerShape(14.dp)),
+                    .padding(16.dp),
             ) {
-                BackupActionRow(
-                    label = if (backup.exporting) "Exporting..." else "Export backup",
-                    description = "Save recipes, settings, and reference images to a backup file.",
-                    enabled = !backup.exporting && !backup.importing,
-                    onClick = onExportBackup,
+                Text(
+                    text = "Packing ${backup.exportTotal - 1} photos…",
+                    fontFamily = SansFamily,
+                    fontSize = 13.sp,
+                    color = TextMuted,
                 )
-                ProfileDivider()
-                BackupActionRow(
-                    label = if (backup.importing) "Importing..." else "Merge backup",
-                    description = "Add cameras, groups, and film simulation recipes from a backup. Settings are updated.",
-                    enabled = !backup.exporting && !backup.importing,
-                    onClick = onImportBackupMerge,
-                )
-                ProfileDivider()
-                BackupActionRow(
-                    label = if (backup.importing) "Importing..." else "Replace all",
-                    description = "Replace current settings, cameras, groups, and film simulation recipes from a backup file.",
-                    enabled = !backup.exporting && !backup.importing,
-                    destructive = true,
-                    onClick = onImportBackupReplace,
+                Spacer(Modifier.height(10.dp))
+                LinearProgressIndicator(
+                    progress = { backup.exportProgress },
+                    modifier = Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)),
+                    color = Gold,
+                    trackColor = Border,
                 )
             }
-
-            if (backup.exporting && backup.exportTotal > 0) {
-                Spacer(Modifier.height(12.dp))
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(PanelLow)
-                        .border(1.dp, Border, RoundedCornerShape(14.dp))
-                        .padding(16.dp),
-                ) {
-                    Text(
-                        text = "Packing ${backup.exportTotal - 1} images…",
-                        fontFamily = SansFamily,
-                        fontSize = 13.sp,
-                        color = TextMuted,
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    LinearProgressIndicator(
-                        progress = { backup.exportProgress },
-                        modifier = Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)),
-                        color = Gold,
-                        trackColor = Border,
-                    )
-                }
-            }
-
-            Spacer(Modifier.height(40.dp))
         }
-    }
-}
 
-@Composable
-private fun BackupActionRow(
-    label: String,
-    description: String,
-    enabled: Boolean,
-    destructive: Boolean = false,
-    onClick: () -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 15.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = label,
-                fontFamily = SansFamily,
-                fontSize = 14.5.sp,
-                color = when {
-                    !enabled -> TextDim
-                    destructive -> Color(0xFFE05A4F)
-                    else -> TextPrimary
-                },
+        ProfileGroupLabel("Bring a backup in")
+        ProfilePanel {
+            BackupRestoreRow(
+                title = if (backup.importing) "Importing…" else "Add to my library",
+                detail = "Keeps what you have and adds anything new from the file",
+                enabled = !busy,
+                onClick = onImportBackupMerge,
             )
-            Spacer(Modifier.height(3.dp))
-            Text(
-                text = description,
-                fontFamily = SansFamily,
-                fontSize = 12.sp,
-                lineHeight = 16.sp,
-                color = TextDim,
+            ProfileInsetDivider()
+            BackupRestoreRow(
+                title = if (backup.importing) "Importing…" else "Replace my library",
+                detail = "Deletes what's on this phone first, then loads the file",
+                enabled = !busy,
+                destructive = true,
+                onClick = onImportBackupReplace,
             )
         }
-        Text(
-            text = "›",
-            fontFamily = MonoFamily,
-            fontSize = 14.sp,
-            color = if (enabled) TextMuted else TextDim,
-        )
     }
 }

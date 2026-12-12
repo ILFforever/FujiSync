@@ -73,3 +73,9 @@ val IconPencilLine = toolIcon("PencilLine") {
     line("M4 20h4L19 9l-4-4L4 16z")
     line("M13.5 6.5l4 4")
 }
+
+/** Opens outside the app: a box with an arrow leaving its top-right corner. */
+val IconExternal = toolIcon("External") {
+    line("M18 13.5V18a1.5 1.5 0 0 1-1.5 1.5h-10A1.5 1.5 0 0 1 5 18V7.5A1.5 1.5 0 0 1 6.5 6H11")
+    line("M14 4.5h5.5V10M19.5 4.5L11 13")
+}

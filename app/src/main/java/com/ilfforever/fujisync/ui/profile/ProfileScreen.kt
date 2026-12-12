@@ -113,6 +113,8 @@ fun ProfileScreen(
     onImportBackupMerge: () -> Unit = {},
     onImportBackupReplace: () -> Unit = {},
     onDismissBackupMessage: () -> Unit = {},
+    libraryRecipeCount: Int = 0,
+    libraryPhotoCount: Int = 0,
     onShutterCheck: () -> Unit = {},
     onSmartRef: () -> Unit = {},
     onSetSmartRefSimilarityPct: (Int) -> Unit = {},
@@ -249,6 +251,8 @@ fun ProfileScreen(
                 cameraFirmwares = cameraFirmwares,
                 activeCameraSerial = activeCameraSerial,
                 activeCameraModel = activeCameraModel,
+                activeCameraFirmware = activeCameraFirmware,
+                cameraConnected = cameraConnected,
                 onRenameCameraLabel = onRenameCameraLabel,
                 onDeleteCamera = onDeleteCamera,
                 onResetCameraLabel = onResetCameraLabel,
@@ -288,6 +292,9 @@ fun ProfileScreen(
         ) {
             BackupRestoreScreen(
                 backup = backup,
+                recipeCount = libraryRecipeCount,
+                photoCount = libraryPhotoCount,
+                cameraCount = cameraLabels.size,
                 onExportBackup = onExportBackup,
                 onImportBackupMerge = onImportBackupMerge,
                 onImportBackupReplace = onImportBackupReplace,
