@@ -407,7 +407,6 @@ fun FujiSyncApp(
                         onImportFromScreenshot = { showImportFromScreenshotGuide = true },
                         onImportFromQr = { showQrScanner = true },
                         onScanTileGuide = { showScanTileGuide = true },
-                        onComposeSet = { showComposeSetSheet = true },
                     )
                     AppTab.Profile -> ProfileScreen(
                         cameraLabels = state.camera.cameraLabels,
