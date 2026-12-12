@@ -79,6 +79,14 @@ val IconUSB = icon("USB") {
     stroke("m18 12 1-1 1 1-1 1Z")
 }
 
+// Battery with a charge bolt (Lucide battery-charging), for the phone-charging card.
+val IconBatteryCharging = icon("BatteryCharging") {
+    stroke("M15 7h1a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-2")
+    stroke("M6 7H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h1")
+    stroke("m11 7-3 5h4l-3 5")
+    stroke("M22 11v2")
+}
+
 val IconSearch = icon("Search") {
     stroke("m21 21-4.34-4.34")
     stroke(circle(11f, 11f, 8f))

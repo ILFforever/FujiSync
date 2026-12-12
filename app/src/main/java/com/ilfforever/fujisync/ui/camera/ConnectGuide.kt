@@ -46,7 +46,7 @@ import com.ilfforever.fujisync.ui.theme.TextMuted
 /**
  * The Camera tab with no camera plugged in. Before the first camera read it shows the
  * welcome cards; after that it shows the shortcuts. The scan button stays pinned below, and
- * the charging card floats just above it while the phone charges from the camera.
+ * the charging card floats over the bottom of the page while the phone charges from the camera.
  */
 @Composable
 fun ConnectGuide(
@@ -65,29 +65,23 @@ fun ConnectGuide(
 
     Box(modifier = Modifier.fillMaxSize().tabletContentWidth(ReadableWidth)) {
         Column(modifier = Modifier.fillMaxSize()) {
-            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .verticalScroll(rememberScrollState()),
-                ) {
-                    if (firstBoot) {
-                        Spacer(Modifier.height(12.dp))
-                        WelcomeSwipeCards()
-                    } else {
-                        WelcomeShortcuts(
-                            lastCameraDrawable = lastCameraModel?.let { cameraDrawable(it) },
-                            libraryCount = libraryCount,
-                            onOpenLibrary = onOpenLibrary,
-                            onOpenTransfer = onOpenTransfer,
-                        )
-                    }
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+            ) {
+                if (firstBoot) {
+                    Spacer(Modifier.height(12.dp))
+                    WelcomeSwipeCards()
+                } else {
+                    WelcomeShortcuts(
+                        lastCameraDrawable = lastCameraModel?.let { cameraDrawable(it) },
+                        libraryCount = libraryCount,
+                        onOpenLibrary = onOpenLibrary,
+                        onOpenTransfer = onOpenTransfer,
+                    )
                 }
-                ChargingCardOverlay(
-                    visible = showChargingCard,
-                    onDismiss = onDismissCharging,
-                    onHowToFix = { troubleshootOpen = true },
-                )
             }
 
             Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
@@ -119,6 +113,11 @@ fun ConnectGuide(
                 Spacer(Modifier.height(8.dp))
             }
         }
+        ChargingCardOverlay(
+            visible = showChargingCard,
+            onDismiss = onDismissCharging,
+            onHowToFix = { troubleshootOpen = true },
+        )
         if (troubleshootOpen) {
             TroubleshootSheet(onDismiss = { troubleshootOpen = false })
         }
@@ -126,7 +125,7 @@ fun ConnectGuide(
 }
 
 /**
- * The charging card, floating over the bottom of the content just above the scan button.
+ * The charging card, floating at the bottom of the page just above the tab bar.
  * A [BoxScope] receiver keeps [AnimatedVisibility] from clashing with the `ColumnScope` overload.
  */
 @Composable
@@ -140,7 +139,7 @@ private fun BoxScope.ChargingCardOverlay(visible: Boolean, onDismiss: () -> Unit
         ChargingWarningCard(
             onDismiss = onDismiss,
             onHowToFix = onHowToFix,
-            modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 4.dp),
+            modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp),
         )
     }
 }

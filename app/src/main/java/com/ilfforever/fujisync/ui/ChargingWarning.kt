@@ -30,13 +30,12 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.ilfforever.fujisync.ui.components.IconUSB
+import com.ilfforever.fujisync.ui.components.IconBatteryCharging
 import com.ilfforever.fujisync.ui.haptics.FujiHapticEffect
 import com.ilfforever.fujisync.ui.haptics.FujiHaptics
 import com.ilfforever.fujisync.ui.theme.BorderStrong
 import com.ilfforever.fujisync.ui.theme.Gold
 import com.ilfforever.fujisync.ui.theme.PanelHigh
-import com.ilfforever.fujisync.ui.theme.PanelLow
 import com.ilfforever.fujisync.ui.theme.SansFamily
 import com.ilfforever.fujisync.ui.theme.TextMuted
 import com.ilfforever.fujisync.ui.theme.TextPrimary
@@ -69,7 +68,7 @@ private fun Context.isCharging(): Boolean {
 
 /**
  * Floating card shown while the phone is charging from the camera instead of syncing.
- * It sits just above the scan button on the Camera tab (see [com.ilfforever.fujisync.ui.camera.ConnectGuide]).
+ * It floats at the bottom of the Camera tab, just above the tab bar (see [com.ilfforever.fujisync.ui.camera.ConnectGuide]).
  */
 @Composable
 internal fun ChargingWarningCard(
@@ -89,13 +88,13 @@ internal fun ChargingWarningCard(
             .border(1.dp, BorderStrong, shape)
             .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 6.dp),
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.Top) {
-            Box(
-                modifier = Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(PanelLow),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(IconUSB, contentDescription = null, tint = Gold, modifier = Modifier.size(20.dp))
-            }
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
+            Icon(
+                IconBatteryCharging,
+                contentDescription = null,
+                tint = Gold,
+                modifier = Modifier.padding(top = 1.dp).size(22.dp),
+            )
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
                     text = "The camera is charging your phone",
