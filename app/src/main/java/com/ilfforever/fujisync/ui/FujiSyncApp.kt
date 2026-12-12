@@ -151,7 +151,8 @@ fun FujiSyncApp(
     var showLiveSettingsBench by remember { mutableStateOf(false) }
     var showScanTileGuide by remember { mutableStateOf(false) }
     var showQrScanner by remember { mutableStateOf(false) }
-    var showComposeSetSheet by remember { mutableStateOf(false) }
+    // Recipes picked in Library for Compose a set; null while the sheet is closed.
+    var composeSetPicks by remember { mutableStateOf<List<LibraryRecipeUiModel>?>(null) }
     var cameraSheetRevealProgress by rememberSaveable { mutableStateOf(0f) }
     SideEffect { FujiHaptics.enabled = state.settings.hapticsEnabled }
 
@@ -373,7 +374,7 @@ fun FujiSyncApp(
                                 onImportFromScreenshot = { showImportFromScreenshotGuide = true },
                                 onImportFromQr = { showQrScanner = true },
                                 onScanTileGuide = { showScanTileGuide = true },
-                                onComposeSet = { showComposeSetSheet = true },
+                                onComposeSet = { picks -> composeSetPicks = picks },
                             )
                         }
                         if (libraryTwoPane) {
@@ -613,11 +614,12 @@ fun FujiSyncApp(
             }
         }
 
-        if (showComposeSetSheet) {
+        composeSetPicks?.let { picks ->
             com.ilfforever.fujisync.ui.camera.ComposeSetSheet(
                 libraryRecipes = state.library.recipes,
-                onDismiss = { showComposeSetSheet = false },
+                onDismiss = { composeSetPicks = null },
                 onSave = { label, slots -> onComposeSet(label, slots) },
+                preselected = picks,
             )
         }
     }

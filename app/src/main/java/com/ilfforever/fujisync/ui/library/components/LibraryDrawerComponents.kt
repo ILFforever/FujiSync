@@ -56,11 +56,9 @@ import com.ilfforever.fujisync.ui.components.IconEdit
 import com.ilfforever.fujisync.ui.components.IconImage
 import com.ilfforever.fujisync.ui.components.IconQrCode
 import com.ilfforever.fujisync.ui.components.IconScan
-import com.ilfforever.fujisync.ui.components.IconSort
 import com.ilfforever.fujisync.ui.haptics.FujiHapticEffect
 import com.ilfforever.fujisync.ui.haptics.FujiHaptics
 import com.ilfforever.fujisync.ui.theme.Gold
-import com.ilfforever.fujisync.ui.theme.Metal
 import com.ilfforever.fujisync.ui.theme.MonoFamily
 import com.ilfforever.fujisync.ui.theme.Steel
 import com.ilfforever.fujisync.ui.theme.SansFamily
@@ -78,7 +76,6 @@ internal fun AddRecipeDrawer(
     onImportFromScreenshot: () -> Unit,
     onImportFromQr: () -> Unit,
     onScanTileGuide: () -> Unit,
-    onComposeSet: () -> Unit = {},
     onDismiss: () -> Unit,
 ) {
     val motionEnabled = ValueAnimator.areAnimatorsEnabled()
@@ -179,14 +176,6 @@ internal fun AddRecipeDrawer(
                 DrawerOptionRow("QR code", "Import a shared FujiSync recipe", icon = IconQrCode, iconTint = Gold, onClick = onImportFromQr)
                 Box(Modifier.fillMaxWidth().height(1.dp).background(LibrarySheetBorder))
                 DrawerOptionRow("Scan tile", "Capture from app recipe tile", icon = IconScan, iconTint = Gold, onClick = onScanTileGuide)
-                Box(Modifier.fillMaxWidth().height(1.dp).background(LibrarySheetBorder))
-                DrawerOptionRow(
-                    label = "Compose camera set",
-                    subtitle = "Assign library recipes to C1–C7 slots",
-                    icon = IconSort,
-                    iconTint = Metal,
-                    onClick = onComposeSet,
-                )
                 Spacer(Modifier.height(8.dp))
             }
         }

@@ -1,15 +1,12 @@
 package com.ilfforever.fujisync.ui.library.components
 
 import android.animation.ValueAnimator
-import android.net.Uri
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,7 +14,6 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
@@ -26,13 +22,10 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -42,10 +35,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.TextStyle
@@ -57,14 +48,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.emoji2.emojipicker.EmojiPickerView
-import coil.compose.AsyncImage
-import coil.request.ImageRequest
-import com.ilfforever.fujisync.ui.components.IconCheck
 import com.ilfforever.fujisync.ui.components.IconFolder
 import com.ilfforever.fujisync.ui.components.IconSearch
-import com.ilfforever.fujisync.ui.components.IconStar
-import com.ilfforever.fujisync.ui.components.IconStarFilled
-import com.ilfforever.fujisync.ui.components.Pill
 import com.ilfforever.fujisync.ui.haptics.FujiHapticEffect
 import com.ilfforever.fujisync.ui.haptics.FujiHaptics
 import com.ilfforever.fujisync.ui.model.LibraryGroupUiModel
@@ -73,7 +58,6 @@ import com.ilfforever.fujisync.ui.theme.Bg
 import com.ilfforever.fujisync.ui.theme.Border
 import com.ilfforever.fujisync.ui.theme.Gold
 import com.ilfforever.fujisync.ui.theme.MonoFamily
-import com.ilfforever.fujisync.ui.theme.PanelLow
 import com.ilfforever.fujisync.ui.theme.SansFamily
 import com.ilfforever.fujisync.ui.theme.TextDim
 import com.ilfforever.fujisync.ui.theme.TextMuted
@@ -262,342 +246,6 @@ internal fun GroupHeader(label: String, count: Int, onBack: (() -> Unit)? = null
         )
     }
     BottomDivider()
-}
-
-@Composable
-@OptIn(ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
-internal fun LibraryRecipeRow(
-    recipe: LibraryRecipeUiModel,
-    groups: List<LibraryGroupUiModel>,
-    groupCounts: Map<String, Int>,
-    organizing: Boolean,
-    showImages: Boolean = false,
-    showCardImageCount: Boolean = true,
-    customGroupRecipeId: String?,
-    customGroupDraft: String,
-    onCustomGroupDraftChange: (String) -> Unit,
-    onStartCustomGroup: () -> Unit,
-    onCloseGroupPicker: () -> Unit,
-    onSaveCustomGroup: () -> Unit,
-    onChangeGroup: (String) -> Unit,
-    selected: Boolean,
-    selectionMode: Boolean,
-    onToggleSelection: () -> Unit,
-    onStartSelection: () -> Unit,
-    onOpenItem: () -> Unit,
-    onToggleFavorite: () -> Unit,
-) {
-    val context = LocalContext.current
-    val useCardLayout = showImages && recipe.referenceImageUris.isNotEmpty() && !organizing
-
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(if (selected) Gold.copy(alpha = 0.08f) else Color.Transparent)
-            .combinedClickable(
-                enabled = !organizing,
-                onClick = {
-                    if (selectionMode) onToggleSelection() else onOpenItem()
-                },
-                onLongClick = onStartSelection,
-            ),
-    ) {
-        if (useCardLayout) {
-            val count = recipe.referenceImageUris.size
-            val pagerState = rememberPagerState { count }
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(160.dp)
-                    .clipToBounds(),
-            ) {
-                HorizontalPager(
-                    state = pagerState,
-                    userScrollEnabled = count > 1,
-                    modifier = Modifier.fillMaxSize(),
-                ) { page ->
-                    AsyncImage(
-                        model = ImageRequest.Builder(context)
-                            .data(Uri.parse(recipe.referenceImageUris[page]))
-                            .crossfade(true)
-                            .build(),
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(PanelGroupBg),
-                    )
-                }
-                Row(
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(999.dp))
-                            .background(Bg.copy(alpha = 0.72f))
-                            .padding(horizontal = 8.dp, vertical = 4.dp),
-                    ) {
-                        Text(
-                            text = recipe.sim.uppercase(),
-                            fontFamily = MonoFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 9.sp,
-                            letterSpacing = 1.4.sp,
-                            color = TextMuted,
-                        )
-                    }
-                    if (selectionMode) {
-                        Box(
-                            modifier = Modifier.size(30.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            SelectionMark(selected = selected)
-                        }
-                    } else {
-                        IconButton(onClick = onToggleFavorite, modifier = Modifier.size(30.dp)) {
-                            Icon(
-                                if (recipe.favorite) IconStarFilled else IconStar,
-                                contentDescription = if (recipe.favorite) "Remove favorite" else "Add favorite",
-                                tint = if (recipe.favorite) Gold else TextPrimary.copy(alpha = 0.72f),
-                                modifier = Modifier.size(18.dp),
-                            )
-                        }
-                    }
-                }
-                if (count > 1 && showCardImageCount) {
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.BottomEnd)
-                            .padding(10.dp)
-                            .clip(RoundedCornerShape(999.dp))
-                            .background(Bg.copy(alpha = 0.72f))
-                            .padding(horizontal = 8.dp, vertical = 4.dp),
-                    ) {
-                        Text(
-                            text = "${pagerState.currentPage + 1} / $count",
-                            fontFamily = MonoFamily,
-                            fontSize = 9.sp,
-                            letterSpacing = 0.8.sp,
-                            color = TextMuted,
-                        )
-                    }
-                }
-            }
-        }
-
-        Box(modifier = Modifier.fillMaxWidth()) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 16.dp),
-            ) {
-                if (!useCardLayout) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = recipe.sim.uppercase(),
-                            fontFamily = MonoFamily,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 10.sp,
-                            letterSpacing = 1.4.sp,
-                            color = TextMuted,
-                        )
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(
-                                text = "SAVED ${recipe.saved.uppercase()}",
-                                fontFamily = MonoFamily,
-                                fontSize = 10.5.sp,
-                                letterSpacing = 1.sp,
-                                color = TextDim,
-                            )
-                            if (selectionMode) {
-                                Box(
-                                    modifier = Modifier.size(26.dp),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    SelectionMark(selected = selected)
-                                }
-                            } else {
-                                IconButton(onClick = onToggleFavorite, modifier = Modifier.size(26.dp)) {
-                                    Icon(
-                                        if (recipe.favorite) IconStarFilled else IconStar,
-                                        contentDescription = if (recipe.favorite) "Remove favorite" else "Add favorite",
-                                        tint = if (recipe.favorite) Gold else TextDim,
-                                        modifier = Modifier.size(18.dp),
-                                    )
-                                }
-                            }
-                        }
-                    }
-                    Spacer(Modifier.height(8.dp))
-                } else {
-                    Text(
-                        text = "SAVED ${recipe.saved.uppercase()}",
-                        fontFamily = MonoFamily,
-                        fontSize = 10.sp,
-                        letterSpacing = 1.sp,
-                        color = TextDim,
-                    )
-                    Spacer(Modifier.height(4.dp))
-                }
-                Text(
-                    text = recipe.name,
-                    fontFamily = SansFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 28.sp,
-                    letterSpacing = 0.1.sp,
-                    color = TextPrimary,
-                )
-
-                if (recipe.description.isNotBlank()) {
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        text = recipe.description,
-                        fontFamily = SansFamily,
-                        fontSize = 13.sp,
-                        lineHeight = 18.sp,
-                        color = TextDim,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                if (organizing) {
-                    Spacer(Modifier.height(12.dp))
-                    GroupAssignmentRow(
-                        recipe = recipe,
-                        groups = groups,
-                        groupCounts = groupCounts,
-                        customGroupRecipeId = customGroupRecipeId,
-                        customGroupDraft = customGroupDraft,
-                        onCustomGroupDraftChange = onCustomGroupDraftChange,
-                        onStartCustomGroup = onStartCustomGroup,
-                        onCloseGroupPicker = onCloseGroupPicker,
-                        onSaveCustomGroup = onSaveCustomGroup,
-                        onChangeGroup = onChangeGroup,
-                    )
-                }
-                if (!organizing) {
-                    Spacer(Modifier.height(12.dp))
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        recipe.pills.forEach { Pill(text = it) }
-                    }
-                }
-            }
-        }
-        BottomDivider()
-    }
-}
-
-@Composable
-internal fun SelectionMark(
-    selected: Boolean,
-    modifier: Modifier = Modifier,
-) {
-    val scale by animateFloatAsState(
-        targetValue = if (selected && ValueAnimator.areAnimatorsEnabled()) 1.03f else 1f,
-        animationSpec = tween(120, easing = FastOutSlowInEasing),
-        label = "library-selection-mark-scale",
-    )
-
-    Box(
-        modifier = modifier
-            .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-            }
-            .size(20.dp)
-            .clip(CircleShape)
-            .background(if (selected) Gold.copy(alpha = 0.95f) else Color.Transparent)
-            .border(1.dp, if (selected) Gold else TextDim.copy(alpha = 0.42f), CircleShape),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (selected) {
-            Icon(
-                IconCheck,
-                contentDescription = null,
-                tint = Bg,
-                modifier = Modifier.size(12.dp),
-            )
-        }
-    }
-}
-
-@Composable
-internal fun LibrarySelectionBar(
-    selectedCount: Int,
-    onClear: () -> Unit,
-    onAddToGroup: () -> Unit,
-    onDelete: () -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .navigationBarsPadding()
-            .padding(horizontal = 16.dp, vertical = 10.dp)
-            .clip(RoundedCornerShape(14.dp))
-            .background(PanelLow)
-            .border(1.dp, Border, RoundedCornerShape(14.dp))
-            .padding(start = 14.dp, end = 8.dp, top = 9.dp, bottom = 9.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = "SELECTED",
-                fontFamily = MonoFamily,
-                fontSize = 9.sp,
-                letterSpacing = 1.4.sp,
-                color = TextDim,
-            )
-            Spacer(Modifier.height(2.dp))
-            Text(
-                text = if (selectedCount == 1) "1 RECIPE" else "$selectedCount RECIPES",
-                fontFamily = SansFamily,
-                fontWeight = FontWeight.Bold,
-                fontSize = 13.sp,
-                letterSpacing = 0.8.sp,
-                color = TextPrimary,
-            )
-        }
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
-            SelectionAction(text = "GROUP", onClick = onAddToGroup)
-            SelectionAction(text = "DELETE", danger = true, onClick = onDelete)
-            SelectionAction(text = "DONE", onClick = onClear)
-        }
-    }
-}
-
-@Composable
-internal fun SelectionAction(
-    text: String,
-    danger: Boolean = false,
-    onClick: () -> Unit,
-) {
-    Text(
-        text = text,
-        fontFamily = SansFamily,
-        fontWeight = FontWeight.Bold,
-        fontSize = 10.sp,
-        letterSpacing = 1.25.sp,
-        color = if (danger) Color(0xFFE0684D) else Gold,
-        modifier = Modifier
-            .clip(RoundedCornerShape(999.dp))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 8.dp, vertical = 8.dp),
-    )
 }
 
 @Composable
