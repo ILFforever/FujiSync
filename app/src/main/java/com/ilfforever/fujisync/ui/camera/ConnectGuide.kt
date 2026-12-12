@@ -1,8 +1,15 @@
 package com.ilfforever.fujisync.ui.camera
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import com.ilfforever.fujisync.ui.ChargingWarningCard
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -38,7 +45,8 @@ import com.ilfforever.fujisync.ui.theme.TextMuted
 
 /**
  * The Camera tab with no camera plugged in. Before the first camera read it shows the
- * welcome cards; after that it shows the shortcuts. The scan button stays pinned below.
+ * welcome cards; after that it shows the shortcuts. The scan button stays pinned below, and
+ * the charging card floats over the bottom of the page while the phone charges from the camera.
  */
 @Composable
 fun ConnectGuide(
@@ -50,6 +58,8 @@ fun ConnectGuide(
     libraryCount: Int = 0,
     onOpenLibrary: () -> Unit = {},
     onOpenTransfer: () -> Unit = {},
+    showChargingCard: Boolean = false,
+    onDismissCharging: () -> Unit = {},
 ) {
     var troubleshootOpen by remember { mutableStateOf(false) }
     var howToConnectOpen by remember { mutableStateOf(false) }
@@ -105,11 +115,36 @@ fun ConnectGuide(
                 Spacer(Modifier.height(8.dp))
             }
         }
+        ChargingCardOverlay(
+            visible = showChargingCard,
+            onDismiss = onDismissCharging,
+            onHowToFix = { troubleshootOpen = true },
+        )
         if (howToConnectOpen) {
             HowToConnectScreen(onClose = { howToConnectOpen = false })
         }
         if (troubleshootOpen) {
             TroubleshootSheet(onDismiss = { troubleshootOpen = false })
         }
+    }
+}
+
+/**
+ * The charging card, floating at the bottom of the page just above the tab bar.
+ * A [BoxScope] receiver keeps [AnimatedVisibility] from clashing with the `ColumnScope` overload.
+ */
+@Composable
+private fun BoxScope.ChargingCardOverlay(visible: Boolean, onDismiss: () -> Unit, onHowToFix: () -> Unit) {
+    AnimatedVisibility(
+        visible = visible,
+        modifier = Modifier.align(Alignment.BottomCenter),
+        enter = slideInVertically { it / 2 } + fadeIn(),
+        exit = slideOutVertically { it / 2 } + fadeOut(),
+    ) {
+        ChargingWarningCard(
+            onDismiss = onDismiss,
+            onHowToFix = onHowToFix,
+            modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp),
+        )
     }
 }
