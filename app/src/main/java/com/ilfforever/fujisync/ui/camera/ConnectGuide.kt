@@ -52,6 +52,7 @@ fun ConnectGuide(
     onOpenTransfer: () -> Unit = {},
 ) {
     var troubleshootOpen by remember { mutableStateOf(false) }
+    var howToConnectOpen by remember { mutableStateOf(false) }
 
     Box(modifier = Modifier.fillMaxSize().tabletContentWidth(ReadableWidth)) {
         Column(modifier = Modifier.fillMaxSize()) {
@@ -70,6 +71,7 @@ fun ConnectGuide(
                         libraryCount = libraryCount,
                         onOpenLibrary = onOpenLibrary,
                         onOpenTransfer = onOpenTransfer,
+                        onOpenHowToConnect = { howToConnectOpen = true },
                     )
                 }
             }
@@ -102,6 +104,9 @@ fun ConnectGuide(
                 }
                 Spacer(Modifier.height(8.dp))
             }
+        }
+        if (howToConnectOpen) {
+            HowToConnectScreen(onClose = { howToConnectOpen = false })
         }
         if (troubleshootOpen) {
             TroubleshootSheet(onDismiss = { troubleshootOpen = false })
