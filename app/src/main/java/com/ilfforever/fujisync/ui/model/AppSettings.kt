@@ -5,6 +5,8 @@ data class AppSettings(
     val showCardImageCount: Boolean = false,
     /** Library cards show a one-line settings summary instead of the 4 x 2 grid. */
     val compactLibraryCards: Boolean = true,
+    /** Shows Developer tools in Profile. Only meaningful on builds that include dev tooling. */
+    val developerToolsEnabled: Boolean = false,
     val showReferenceImageBlur: Boolean = true,
     val hapticsEnabled: Boolean = true,
     val favoritesOnTop: Boolean = false,

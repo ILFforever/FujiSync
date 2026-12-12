@@ -209,6 +209,7 @@ class LocalStore(context: Context) {
             put("showLibraryImages", settings.showLibraryImages)
             put("showCardImageCount", settings.showCardImageCount)
             put("compactLibraryCards", settings.compactLibraryCards)
+            put("developerToolsEnabled", settings.developerToolsEnabled)
             put("showReferenceImageBlur", settings.showReferenceImageBlur)
             put("hapticsEnabled", settings.hapticsEnabled)
             put("favoritesOnTop", settings.favoritesOnTop)
@@ -230,6 +231,7 @@ class LocalStore(context: Context) {
                 showLibraryImages = o.optBoolean("showLibraryImages", true),
                 showCardImageCount = o.optBoolean("showCardImageCount", false),
                 compactLibraryCards = o.optBoolean("compactLibraryCards", true),
+                developerToolsEnabled = o.optBoolean("developerToolsEnabled", false),
                 showReferenceImageBlur = o.optBoolean("showReferenceImageBlur", true),
                 hapticsEnabled = o.optBoolean("hapticsEnabled", true),
                 favoritesOnTop = o.optBoolean("favoritesOnTop", false),
@@ -379,6 +381,7 @@ class LocalStore(context: Context) {
         put("showLibraryImages", settings.showLibraryImages)
         put("showCardImageCount", settings.showCardImageCount)
             put("compactLibraryCards", settings.compactLibraryCards)
+            put("developerToolsEnabled", settings.developerToolsEnabled)
         put("showReferenceImageBlur", settings.showReferenceImageBlur)
         put("hapticsEnabled", settings.hapticsEnabled)
         put("favoritesOnTop", settings.favoritesOnTop)
@@ -395,6 +398,7 @@ class LocalStore(context: Context) {
             showLibraryImages = o.optBoolean("showLibraryImages", true),
             showCardImageCount = o.optBoolean("showCardImageCount", false),
                 compactLibraryCards = o.optBoolean("compactLibraryCards", true),
+                developerToolsEnabled = o.optBoolean("developerToolsEnabled", false),
             showReferenceImageBlur = o.optBoolean("showReferenceImageBlur", true),
             hapticsEnabled = o.optBoolean("hapticsEnabled", true),
             favoritesOnTop = o.optBoolean("favoritesOnTop", false),

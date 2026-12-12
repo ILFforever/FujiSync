@@ -82,6 +82,7 @@ fun ProfileScreen(
     onToggleLibraryShowImages: () -> Unit = {},
     onToggleCardImageCount: () -> Unit = {},
     onToggleCompactLibraryCards: () -> Unit = {},
+    onToggleDeveloperTools: () -> Unit = {},
     onToggleReferenceImageBlur: () -> Unit = {},
     onToggleFavoritesOnTop: () -> Unit = {},
     onToggleHaptics: () -> Unit = {},
@@ -210,7 +211,7 @@ fun ProfileScreen(
                         onClick = { haptic(); aboutOpen = true },
                         showDivider = true,
                     )
-                    if (BuildConfig.DEV_TOOLS_ENABLED) {
+                    if (BuildConfig.DEV_TOOLS_ENABLED && settings.developerToolsEnabled) {
                         ProfileIconRow(
                             icon = IconTool,
                             title = "Developer tools",
@@ -231,7 +232,7 @@ fun ProfileScreen(
                     )
                 }
 
-                Spacer(Modifier.height(40.dp))
+                Spacer(Modifier.height(96.dp))
             }
         }
 
@@ -267,6 +268,7 @@ fun ProfileScreen(
                 onToggleLibraryShowImages = onToggleLibraryShowImages,
                 onToggleCardImageCount = onToggleCardImageCount,
                 onToggleCompactLibraryCards = onToggleCompactLibraryCards,
+                onToggleDeveloperTools = onToggleDeveloperTools,
                 onToggleReferenceImageBlur = onToggleReferenceImageBlur,
                 onToggleFavoritesOnTop = onToggleFavoritesOnTop,
                 onToggleHaptics = onToggleHaptics,

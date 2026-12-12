@@ -220,6 +220,7 @@ class MainActivity : ComponentActivity() {
                     onToggleLibraryShowImages = viewModel::handleToggleLibraryShowImages,
                     onToggleCardImageCount = viewModel::handleToggleCardImageCount,
                     onToggleCompactLibraryCards = viewModel::handleToggleCompactLibraryCards,
+                    onToggleDeveloperTools = viewModel::handleToggleDeveloperTools,
                     onToggleReferenceImageBlur = viewModel::handleToggleReferenceImageBlur,
                     onToggleFavoritesOnTop = viewModel::handleToggleFavoritesOnTop,
                     onToggleHaptics = viewModel::handleToggleHaptics,

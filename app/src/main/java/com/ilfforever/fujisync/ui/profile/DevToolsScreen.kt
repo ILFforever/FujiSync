@@ -1,5 +1,7 @@
 package com.ilfforever.fujisync.ui.profile
 
+import com.ilfforever.fujisync.ui.theme.ThemeState
+import com.ilfforever.fujisync.ui.profile.components.codeGridBackdrop
 import androidx.activity.compose.BackHandler
 import com.ilfforever.fujisync.ui.adaptive.WideContentWidth
 import com.ilfforever.fujisync.ui.adaptive.tabletContentWidth
@@ -52,8 +54,8 @@ import com.ilfforever.fujisync.ui.theme.TextMuted
 import com.ilfforever.fujisync.ui.theme.TextPrimary
 
 private const val MAX_PROPERTY_WRITE_DELAY_MS = 300L
-private val DevWarningRed = Color(0xFFFF6B5F)
-private val DevWarningBg = Color(0xFF241312)
+private val DevWarningRed: Color get() = if (ThemeState.palette.isLight) Color(0xFFB3261E) else Color(0xFFFF6B5F)
+private val DevWarningBg: Color get() = if (ThemeState.palette.isLight) Color(0xFFFBE9E6) else Color(0xFF241312)
 
 @Composable
 fun DevToolsScreen(
@@ -85,6 +87,7 @@ fun DevToolsScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(Bg)
+            .codeGridBackdrop()
             .statusBarsPadding()
             .navigationBarsPadding()
             .tabletContentWidth(WideContentWidth),

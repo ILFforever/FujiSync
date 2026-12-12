@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -101,72 +102,88 @@ internal fun ProfileCameraSection(
     }
 }
 
+private val HeroHeight = 150.dp
+private val StripHeight = 52.dp
+
 @Composable
 private fun CameraHeroCard(camera: ProfileCameraUi, onClick: () -> Unit) {
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
             .background(PanelLow)
             .clickable(onClick = onClick),
     ) {
-        Box(modifier = Modifier.fillMaxWidth().height(150.dp)) {
-            val drawableRes = cameraDrawable(camera.model)
-            if (drawableRes != null) {
-                val tuning = cameraImageTuning(camera.model)
-                Image(
-                    painter = painterResource(drawableRes),
-                    contentDescription = null,
-                    contentScale = ContentScale.Fit,
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .wrapContentSize(unbounded = true, align = Alignment.TopEnd)
-                        .requiredWidth(tuning.width)
-                        .requiredHeight(tuning.height)
-                        .offset(x = tuning.offsetX, y = tuning.offsetY)
-                        .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-                        .drawWithContent {
-                            drawContent()
-                            drawRect(
-                                brush = Brush.horizontalGradient(0f to Color.Transparent, 0.35f to Color.Black, 1f to Color.Black),
-                                blendMode = BlendMode.DstIn,
-                            )
-                        },
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Box(modifier = Modifier.fillMaxWidth().height(HeroHeight)) {
+                CameraPhoto(camera)
+                Text(
+                    text = camera.nickname,
+                    fontFamily = SansFamily,
+                    fontSize = 14.sp,
+                    color = TextMuted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.align(Alignment.TopStart).padding(start = 18.dp, top = 16.dp, end = 140.dp),
+                )
+                Text(
+                    text = camera.model,
+                    fontFamily = SansFamily,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 48.sp,
+                    lineHeight = 50.sp,
+                    letterSpacing = (-1).sp,
+                    color = TextPrimary,
+                    maxLines = 1,
+                    modifier = Modifier.align(Alignment.BottomStart).padding(start = 18.dp, bottom = 10.dp),
                 )
             }
-            Text(
-                text = camera.nickname,
-                fontFamily = SansFamily,
-                fontSize = 14.sp,
-                color = TextMuted,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.align(Alignment.TopStart).padding(start = 18.dp, top = 16.dp, end = 140.dp),
-            )
-            Text(
-                text = camera.model,
-                fontFamily = SansFamily,
-                fontWeight = FontWeight.Medium,
-                fontSize = 48.sp,
-                lineHeight = 50.sp,
-                letterSpacing = (-1).sp,
-                color = TextPrimary,
-                maxLines = 1,
-                modifier = Modifier.align(Alignment.BottomStart).padding(start = 18.dp, bottom = 10.dp),
-            )
+            Spacer(Modifier.height(StripHeight))
         }
-        Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(Border))
-        Row(modifier = Modifier.fillMaxWidth().height(52.dp), verticalAlignment = Alignment.CenterVertically) {
-            FactCell(
-                label = "Status",
-                value = if (camera.connected) "Connected" else "Not connected",
-                valueColor = if (camera.connected) Gold else TextMuted,
-                first = true,
-            )
-            FactCell(label = "Firmware", value = camera.firmware.ifBlank { "Unknown" })
-            FactCell(label = "Serial", value = shortSerial(camera.serial))
+        FrostedStrip(
+            photoHeight = HeroHeight,
+            barHeight = StripHeight,
+            modifier = Modifier.align(Alignment.BottomStart),
+            photo = { CameraPhoto(camera) },
+        ) {
+            Row(modifier = Modifier.fillMaxWidth().height(StripHeight), verticalAlignment = Alignment.CenterVertically) {
+                FactCell(
+                    label = "Status",
+                    value = if (camera.connected) "Connected" else "Not connected",
+                    valueColor = if (camera.connected) Gold else TextMuted,
+                    first = true,
+                )
+                FactCell(label = "Firmware", value = camera.firmware.ifBlank { "Unknown" })
+                FactCell(label = "Serial", value = shortSerial(camera.serial))
+            }
         }
     }
+}
+
+/** The camera picture, fading in from the left. Drawn twice: sharp here, blurred behind the frosted strip. */
+@Composable
+private fun BoxScope.CameraPhoto(camera: ProfileCameraUi) {
+    val drawableRes = cameraDrawable(camera.model) ?: return
+    val tuning = cameraImageTuning(camera.model)
+    Image(
+        painter = painterResource(drawableRes),
+        contentDescription = null,
+        contentScale = ContentScale.Fit,
+        modifier = Modifier
+            .align(Alignment.TopEnd)
+            .wrapContentSize(unbounded = true, align = Alignment.TopEnd)
+            .requiredWidth(tuning.width)
+            .requiredHeight(tuning.height)
+            .offset(x = tuning.offsetX, y = tuning.offsetY)
+            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+            .drawWithContent {
+                drawContent()
+                drawRect(
+                    brush = Brush.horizontalGradient(0f to Color.Transparent, 0.35f to Color.Black, 1f to Color.Black),
+                    blendMode = BlendMode.DstIn,
+                )
+            },
+    )
 }
 
 @Composable

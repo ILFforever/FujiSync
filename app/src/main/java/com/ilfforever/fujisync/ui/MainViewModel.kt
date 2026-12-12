@@ -460,6 +460,11 @@ class MainViewModel @Inject constructor(
         persistSettings()
     }
 
+    fun handleToggleDeveloperTools() {
+        _uiState.update { it.copy(settings = it.settings.copy(developerToolsEnabled = !it.settings.developerToolsEnabled)) }
+        persistSettings()
+    }
+
     fun handleToggleCompactLibraryCards() {
         _uiState.update { it.copy(settings = it.settings.copy(compactLibraryCards = !it.settings.compactLibraryCards)) }
         persistSettings()
