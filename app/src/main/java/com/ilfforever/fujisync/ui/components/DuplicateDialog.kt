@@ -133,15 +133,7 @@ fun DuplicateDialog(
                     .clickable(onClick = {})
                     .navigationBarsPadding(),
             ) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.CenterHorizontally)
-                        .padding(top = 14.dp)
-                        .width(38.dp)
-                        .height(3.dp)
-                        .clip(RoundedCornerShape(99.dp))
-                        .background(TextDim.copy(alpha = 0.55f)),
-                )
+                Spacer(Modifier.height(17.dp))
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()

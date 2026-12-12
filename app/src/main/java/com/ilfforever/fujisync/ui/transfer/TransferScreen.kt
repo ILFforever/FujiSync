@@ -187,7 +187,7 @@ private fun BringInSection(
             TransferListRow(
                 icon = IconScan,
                 title = "Scan from anywhere",
-                hint = "Quick settings tile",
+                hint = "Scan any recipe from quick settings",
                 onClick = onScanTileGuide,
                 showDivider = true,
             )

@@ -26,7 +26,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -140,15 +139,7 @@ internal fun AddRecipeDrawer(
                         ) { _, amount -> dragOffset = (dragOffset + amount).coerceAtLeast(0f) }
                     },
             ) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.CenterHorizontally)
-                        .padding(top = 14.dp)
-                        .width(38.dp)
-                        .height(3.dp)
-                        .clip(RoundedCornerShape(99.dp))
-                        .background(TextDim.copy(alpha = 0.55f)),
-                )
+                Spacer(Modifier.height(17.dp))
                 Column(modifier = Modifier.padding(horizontal = 22.dp, vertical = 16.dp)) {
                     Text(
                         text = "ADD RECIPE",

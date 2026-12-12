@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -34,10 +33,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.material3.Icon
+import com.ilfforever.fujisync.ui.camera.components.recipeSettingsSentence
 import com.ilfforever.fujisync.ui.components.FilmSimBadgeImage
-import com.ilfforever.fujisync.ui.components.FilmSimLabel
 import com.ilfforever.fujisync.ui.components.IconChevronRight
-import com.ilfforever.fujisync.ui.components.Pill
 import com.ilfforever.fujisync.ui.components.PrimaryCTA
 import com.ilfforever.fujisync.ui.components.PropRow
 import com.ilfforever.fujisync.ui.components.recipePropertyRows
@@ -67,44 +65,70 @@ internal fun SheetContent(
 
     Box(modifier = Modifier.fillMaxWidth().fillMaxHeight()) {
     Column(modifier = Modifier.fillMaxWidth().fillMaxHeight()) {
-        Column(modifier = Modifier.padding(top = 6.dp, start = 20.dp, end = 20.dp, bottom = 0.dp)) {
+        Column(modifier = Modifier.padding(top = 12.dp, start = 20.dp, end = 20.dp, bottom = 0.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                FilmSimLabel(sim = recipe.sim, imageSize = 22.dp)
+                // Slot and film simulation, kept grey so the recipe name leads.
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    FilmSimBadgeImage(sim = recipe.sim, size = 28.dp)
+                    Text(text = recipe.slot, fontFamily = SansFamily, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = TextMuted)
+                    Text(
+                        text = recipe.sim,
+                        fontFamily = SansFamily,
+                        fontSize = 14.sp,
+                        color = TextMuted,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
                 val addToLibAlpha = (1f - sheetRevealProgress * 2f).coerceIn(0f, 1f)
                 if (addToLibAlpha > 0f) {
                     Row(
                         modifier = Modifier
+                            .height(48.dp)
                             .graphicsLayer { alpha = addToLibAlpha }
                             .clickable(onClick = onSaveToLibrary)
-                            .clip(RoundedCornerShape(999.dp))
-                            .padding(horizontal = 6.dp, vertical = 5.dp),
+                            .padding(start = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            text = if (librarySaveConfirmed) "SAVED" else "SAVE",
+                            text = if (librarySaveConfirmed) "Saved" else "Save",
                             fontFamily = SansFamily,
                             fontWeight = FontWeight.SemiBold,
-                            fontSize = 11.sp,
-                            letterSpacing = 1.8.sp,
+                            fontSize = 15.sp,
                             color = if (librarySaveConfirmed) TextMuted else Gold,
                         )
                         if (!librarySaveConfirmed) {
                             Spacer(Modifier.width(4.dp))
-                            Icon(IconChevronRight, contentDescription = null, tint = Gold, modifier = Modifier.width(11.dp).height(11.dp))
+                            Icon(IconChevronRight, contentDescription = null, tint = Gold, modifier = Modifier.width(12.dp).height(12.dp))
                         }
                     }
                 }
             }
-            Spacer(Modifier.height(8.dp))
-            Text(text = recipe.name, fontFamily = SansFamily, fontWeight = FontWeight.Bold, fontSize = 26.sp, letterSpacing = 0.1.sp, color = TextPrimary)
-            Spacer(Modifier.height(10.dp))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                recipe.pills.forEach { Pill(text = it, large = true) }
-            }
+            Text(
+                text = recipe.name,
+                fontFamily = SansFamily,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 28.sp,
+                lineHeight = 34.sp,
+                letterSpacing = (-0.4).sp,
+                color = TextPrimary,
+            )
+            Text(
+                text = recipeSettingsSentence(recipe),
+                fontFamily = SansFamily,
+                fontSize = 13.sp,
+                lineHeight = 18.sp,
+                color = TextMuted,
+                modifier = Modifier.padding(top = 4.dp),
+            )
         }
 
         Spacer(Modifier.height(16.dp))
@@ -150,7 +174,7 @@ internal fun SheetContent(
         modifier = Modifier
             .fillMaxWidth()
             .height(52.dp)
-            .offset(y = PEEK_HEIGHT - DRAG_HANDLE_HEIGHT - 52.dp)
+            .offset(y = PEEK_HEIGHT - 52.dp)
             .graphicsLayer { alpha = (1f - sheetRevealProgress).coerceIn(0f, 1f) }
             .background(Brush.verticalGradient(listOf(Color.Transparent, PanelLow))),
     )

@@ -721,15 +721,7 @@ internal fun SheetIdentityRow(
                         .background(LibrarySheetBg)
                         .navigationBarsPadding(),
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.CenterHorizontally)
-                            .padding(top = 12.dp, bottom = 8.dp)
-                            .width(36.dp)
-                            .height(3.dp)
-                            .clip(RoundedCornerShape(99.dp))
-                            .background(TextDim.copy(alpha = 0.55f)),
-                    )
+                    Spacer(Modifier.height(15.dp))
                     AndroidView(
                         factory = { ctx ->
                             EmojiPickerView(ctx).apply {
