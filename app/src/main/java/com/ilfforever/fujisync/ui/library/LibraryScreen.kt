@@ -69,7 +69,7 @@ import com.ilfforever.fujisync.ui.library.components.BulkGroupDialog
 import com.ilfforever.fujisync.ui.library.components.CreateLibraryGroupDialog
 import com.ilfforever.fujisync.ui.library.components.GroupHeader
 import com.ilfforever.fujisync.ui.library.components.LibraryEmptySearchState
-import com.ilfforever.fujisync.ui.library.components.LibraryFilterDialog
+import com.ilfforever.fujisync.ui.library.components.LibraryFilterSheet
 import com.ilfforever.fujisync.ui.library.components.LibraryFolderGridItem
 import com.ilfforever.fujisync.ui.library.components.LibraryGroupCard
 import com.ilfforever.fujisync.ui.library.components.LibraryGroupEditorSheet
@@ -596,36 +596,34 @@ fun LibraryScreen(
                     onDismiss = { showAddDrawer = false },
                 )
         }
-    }
 
-    if (state.filterOpen) {
-        LibraryFilterDialog(
-            sortBy = state.data.sort,
-            onChangeSort = { vm.setSort(it) },
-            filterFavorites = state.filterFavorites,
-            onToggleFilterFavorites = { vm.setFilterFavorites(!state.filterFavorites) },
-            photoFilter = state.filterPhotoState,
-            onChangePhotoFilter = { vm.setFilterPhotoState(it) },
-            groups = state.visibleGroups,
-            groupCounts = groupCounts,
-            selectedGroupId = state.filterGroupId,
-            onSelectGroup = { vm.setFilterGroupId(it) },
-            sourceOptions = state.sourceOptions,
-            selectedSourceKey = state.filterSourceKey,
-            onSelectSource = { vm.setFilterSourceKey(it) },
-            filmSimOptions = state.filmSimOptions,
-            selectedFilmSim = state.filterFilmSim,
-            onSelectFilmSim = { vm.setFilterFilmSim(it) },
-            activeFilterCount = state.activeFilterCount,
-            onClearFilters = {
-                haptic(FujiHapticEffect.SheetDismiss)
-                vm.clearFilters()
-            },
-            onDismiss = {
-                haptic(FujiHapticEffect.SheetDismiss)
-                vm.setFilterOpen(false)
-            },
-        )
+        if (state.filterOpen) {
+            LibraryFilterSheet(
+                sortBy = state.data.sort,
+                onChangeSort = { vm.setSort(it) },
+                filterFavorites = state.filterFavorites,
+                onToggleFilterFavorites = { vm.setFilterFavorites(!state.filterFavorites) },
+                photoFilter = state.filterPhotoState,
+                onChangePhotoFilter = { vm.setFilterPhotoState(it) },
+                groups = state.visibleGroups,
+                groupCounts = groupCounts,
+                selectedGroupId = state.filterGroupId,
+                onSelectGroup = { vm.setFilterGroupId(it) },
+                sourceOptions = state.sourceOptions,
+                selectedSourceKey = state.filterSourceKey,
+                onSelectSource = { vm.setFilterSourceKey(it) },
+                filmSimOptions = state.filmSimOptions,
+                selectedFilmSim = state.filterFilmSim,
+                onSelectFilmSim = { vm.setFilterFilmSim(it) },
+                activeFilterCount = state.activeFilterCount,
+                resultCount = state.sorted.size,
+                onClearFilters = {
+                    haptic(FujiHapticEffect.SheetDismiss)
+                    vm.clearFilters()
+                },
+                onDismiss = { vm.setFilterOpen(false) },
+            )
+        }
     }
 
     if (state.pendingBatchDelete) {
