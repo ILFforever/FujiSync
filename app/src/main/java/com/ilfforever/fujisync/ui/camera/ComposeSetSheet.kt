@@ -100,6 +100,8 @@ fun ComposeSetSheet(
     libraryRecipes: List<LibraryRecipeUiModel>,
     onDismiss: () -> Unit,
     onSave: (label: String, slots: List<RecipeUiModel>) -> Unit,
+    /** Recipes picked in Library; they fill C1 onward so the person only adjusts. */
+    preselected: List<LibraryRecipeUiModel> = emptyList(),
 ) {
     val motionEnabled = ValueAnimator.areAnimatorsEnabled()
     val scope = rememberCoroutineScope()
@@ -108,7 +110,11 @@ fun ComposeSetSheet(
         "Custom · " + LocalDate.now().format(DateTimeFormatter.ofPattern("MMM d", Locale.US))
     }
     var label by remember { mutableStateOf(defaultLabel) }
-    val assignments = remember { mutableStateMapOf<Int, LibraryRecipeUiModel>() }
+    val assignments = remember {
+        mutableStateMapOf<Int, LibraryRecipeUiModel>().apply {
+            preselected.take(slotLabels.size).forEachIndexed { index, recipe -> put(index, recipe) }
+        }
+    }
     var phase by remember { mutableStateOf<ComposePhase>(ComposePhase.Assigning) }
     var searchQuery by remember { mutableStateOf("") }
     val context = LocalContext.current
@@ -153,15 +159,7 @@ fun ComposeSetSheet(
                 .clickable(onClick = {})
                 .navigationBarsPadding(),
         ) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.CenterHorizontally)
-                    .padding(top = 14.dp)
-                    .width(38.dp)
-                    .height(3.dp)
-                    .clip(RoundedCornerShape(99.dp))
-                    .background(TextDim.copy(alpha = 0.55f)),
-            )
+            Spacer(Modifier.height(17.dp))
 
             AnimatedContent(
                 targetState = phase,

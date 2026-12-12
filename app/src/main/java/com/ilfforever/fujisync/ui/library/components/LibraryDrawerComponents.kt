@@ -26,7 +26,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -56,11 +55,9 @@ import com.ilfforever.fujisync.ui.components.IconEdit
 import com.ilfforever.fujisync.ui.components.IconImage
 import com.ilfforever.fujisync.ui.components.IconQrCode
 import com.ilfforever.fujisync.ui.components.IconScan
-import com.ilfforever.fujisync.ui.components.IconSort
 import com.ilfforever.fujisync.ui.haptics.FujiHapticEffect
 import com.ilfforever.fujisync.ui.haptics.FujiHaptics
 import com.ilfforever.fujisync.ui.theme.Gold
-import com.ilfforever.fujisync.ui.theme.Metal
 import com.ilfforever.fujisync.ui.theme.MonoFamily
 import com.ilfforever.fujisync.ui.theme.Steel
 import com.ilfforever.fujisync.ui.theme.SansFamily
@@ -78,7 +75,6 @@ internal fun AddRecipeDrawer(
     onImportFromScreenshot: () -> Unit,
     onImportFromQr: () -> Unit,
     onScanTileGuide: () -> Unit,
-    onComposeSet: () -> Unit = {},
     onDismiss: () -> Unit,
 ) {
     val motionEnabled = ValueAnimator.areAnimatorsEnabled()
@@ -143,15 +139,7 @@ internal fun AddRecipeDrawer(
                         ) { _, amount -> dragOffset = (dragOffset + amount).coerceAtLeast(0f) }
                     },
             ) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.CenterHorizontally)
-                        .padding(top = 14.dp)
-                        .width(38.dp)
-                        .height(3.dp)
-                        .clip(RoundedCornerShape(99.dp))
-                        .background(TextDim.copy(alpha = 0.55f)),
-                )
+                Spacer(Modifier.height(17.dp))
                 Column(modifier = Modifier.padding(horizontal = 22.dp, vertical = 16.dp)) {
                     Text(
                         text = "ADD RECIPE",
@@ -179,14 +167,6 @@ internal fun AddRecipeDrawer(
                 DrawerOptionRow("QR code", "Import a shared FujiSync recipe", icon = IconQrCode, iconTint = Gold, onClick = onImportFromQr)
                 Box(Modifier.fillMaxWidth().height(1.dp).background(LibrarySheetBorder))
                 DrawerOptionRow("Scan tile", "Capture from app recipe tile", icon = IconScan, iconTint = Gold, onClick = onScanTileGuide)
-                Box(Modifier.fillMaxWidth().height(1.dp).background(LibrarySheetBorder))
-                DrawerOptionRow(
-                    label = "Compose camera set",
-                    subtitle = "Assign library recipes to C1–C7 slots",
-                    icon = IconSort,
-                    iconTint = Metal,
-                    onClick = onComposeSet,
-                )
                 Spacer(Modifier.height(8.dp))
             }
         }

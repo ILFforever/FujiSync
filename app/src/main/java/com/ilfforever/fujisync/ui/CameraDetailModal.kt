@@ -26,8 +26,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Text
@@ -136,19 +134,8 @@ internal fun BoxScope.CameraDetailModal(
                         )
                     },
             ) {
-                // Pill — visual only, gesture is on the parent Column
-                Box(
-                    modifier = Modifier.fillMaxWidth().height(36.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .width(40.dp)
-                            .height(3.dp)
-                            .clip(RoundedCornerShape(99.dp))
-                            .background(TextDim.copy(alpha = 0.55f)),
-                    )
-                }
+                // Top space where the handle bar was; the drag gesture is on the parent Column.
+                Spacer(Modifier.fillMaxWidth().height(36.dp))
 
                 // Header — model ID + custom name + DONE
                 Row(

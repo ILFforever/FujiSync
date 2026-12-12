@@ -1,5 +1,8 @@
 package com.ilfforever.fujisync.ui.camera
 
+import com.ilfforever.fujisync.ui.camera.components.CustomSlotBoard
+import com.ilfforever.fujisync.ui.camera.components.HomeSetButtons
+import com.ilfforever.fujisync.ui.camera.components.RearrangeRecipesRow
 import android.animation.ValueAnimator
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -73,7 +76,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalContext
@@ -86,14 +88,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ilfforever.fujisync.R
 import com.ilfforever.fujisync.domain.model.CameraSlot
-import com.ilfforever.fujisync.ui.components.DragHandle
 import com.ilfforever.fujisync.ui.components.FilmSimBadgeImage
-import com.ilfforever.fujisync.ui.components.IconArrowDown
-import com.ilfforever.fujisync.ui.components.IconChevronRight
 import com.ilfforever.fujisync.ui.components.IconDragHandle
-import com.ilfforever.fujisync.ui.components.IconRefresh
-import com.ilfforever.fujisync.ui.components.IconReorder
-import com.ilfforever.fujisync.ui.components.IconSort
 import com.ilfforever.fujisync.ui.components.MetaRow
 import com.ilfforever.fujisync.ui.components.SectionLabel
 import com.ilfforever.fujisync.ui.model.LibraryRecipeSource
@@ -117,7 +113,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 internal val PEEK_HEIGHT = 165.dp
-internal val DRAG_HANDLE_HEIGHT = 24.dp
 private val CAMERA_CARD_HEIGHT = 166.dp
 
 internal data class CameraImageTuning(
@@ -227,7 +222,8 @@ fun CameraConnected(
             containerColor = Bg,
             sheetTonalElevation = 0.dp,
             sheetShadowElevation = 0.dp,
-            sheetDragHandle = { Box { DragHandle() } },
+            sheetDragHandle = null,
+            sheetShape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
             sheetContent = {
                 val selectedCamera = cameras[pagerState.currentPage]
                 SheetContent(
@@ -272,21 +268,20 @@ fun CameraConnected(
                         )
                     }
 
-                    ActionButtons(
+                    HomeSetButtons(
                         hasSlotBackup = hasSlotBackup,
                         onBackupSlots = { showBackupSheet = true },
                         onRestoreSlots = { showRestoreSheet = true },
                     )
 
-                    CustomSlotSection(
+                    CustomSlotBoard(
                         slots = slots,
                         selectedSlotIdx = selectedSlotIdx,
                         onSelectSlot = onSelectSlot,
                         onSaveAllToLibrary = { showSaveAllSheet = true },
-                        saveAllSlotsConfirmed = saveAllSlotsConfirmed,
                     )
 
-                    RearrangeRecipesButton(
+                    RearrangeRecipesRow(
                         enabled = !writeBusy && slots.size >= CameraSlot.entries.size,
                         onClick = { showRearrangeSheet = true },
                     )
@@ -363,7 +358,7 @@ fun CameraConnected(
 }
 
 // ── Camera image resource per model ──────────────────────────────
-private fun cameraDrawable(model: String): Int? = when {
+internal fun cameraDrawable(model: String): Int? = when {
     model.contains("X-T30 III", ignoreCase = true) || model.contains("XT30III", ignoreCase = true) -> R.drawable.camera_xt30iii
     model.contains("X-T30 II", ignoreCase = true)  || model.contains("XT30II", ignoreCase = true)  -> R.drawable.camera_xt30ii
     model.contains("X-T30", ignoreCase = true)     || model.contains("XT30", ignoreCase = true)    -> R.drawable.camera_xt30
@@ -473,217 +468,6 @@ private fun CameraCard(
 }
 
 // ── Action buttons (Backup / Restore) ─────────────────────────────
-@Composable
-private fun ActionButtons(
-    hasSlotBackup: Boolean = false,
-    onBackupSlots: () -> Unit,
-    onRestoreSlots: () -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .border(1.dp, Border, RoundedCornerShape(12.dp))
-            .background(PanelLow),
-    ) {
-        ActionButton(icon = IconSort, label = "Backup Sets", onClick = onBackupSlots, modifier = Modifier.weight(1f))
-        Box(modifier = Modifier.width(1.dp).height(44.dp).background(Border))
-        ActionButton(icon = IconRefresh, label = "Restore Sets", enabled = hasSlotBackup, onClick = onRestoreSlots, modifier = Modifier.weight(1f))
-    }
-}
-
-@Composable
-private fun ActionButton(
-    icon: ImageVector,
-    label: String,
-    onClick: () -> Unit = {},
-    enabled: Boolean = true,
-    modifier: Modifier = Modifier,
-) {
-    Row(
-        modifier = modifier.clickable(enabled = enabled, onClick = onClick).padding(vertical = 14.dp),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        androidx.compose.material3.Icon(icon, contentDescription = null, tint = if (enabled) Gold else TextMuted, modifier = Modifier.size(14.dp))
-        Spacer(Modifier.width(8.dp))
-        Text(text = label.uppercase(), fontFamily = SansFamily, fontWeight = FontWeight.SemiBold, fontSize = 11.5.sp, letterSpacing = 1.2.sp, color = if (enabled) TextMuted else TextMuted.copy(alpha = 0.4f))
-    }
-}
-
-// ── Slot board ────────────────────────────────────────────────────
-@Composable
-private fun CustomSlotSection(
-    slots: List<RecipeUiModel>,
-    selectedSlotIdx: Int,
-    onSelectSlot: (Int) -> Unit,
-    onSaveAllToLibrary: () -> Unit = {},
-    saveAllSlotsConfirmed: Boolean = false,
-    modifier: Modifier = Modifier,
-) {
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(PanelLow)
-            .border(1.dp, Border, RoundedCornerShape(14.dp))
-            .padding(top = 13.dp, bottom = 13.dp),
-    ) {
-        SectionLabel(text = "Custom Slots", modifier = Modifier.padding(horizontal = 14.dp))
-        Spacer(Modifier.height(10.dp))
-        CompactSlotGrid(
-            slots = slots,
-            selectedSlotIdx = selectedSlotIdx,
-            onSelectSlot = onSelectSlot,
-            onSaveAllToLibrary = onSaveAllToLibrary,
-            saveAllSlotsConfirmed = saveAllSlotsConfirmed,
-            modifier = Modifier.padding(horizontal = 12.dp),
-        )
-    }
-}
-
-@Composable
-private fun CompactSlotGrid(
-    slots: List<RecipeUiModel>,
-    selectedSlotIdx: Int,
-    onSelectSlot: (Int) -> Unit,
-    onSaveAllToLibrary: () -> Unit = {},
-    saveAllSlotsConfirmed: Boolean = false,
-    modifier: Modifier = Modifier,
-) {
-    val firstRow = slots.take(4)
-    val secondRow = slots.drop(4).take(3)
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            firstRow.forEachIndexed { idx, slot ->
-                CompactSlotChip(recipe = slot, active = idx == selectedSlotIdx, onClick = { onSelectSlot(idx) }, modifier = Modifier.weight(1f))
-            }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            secondRow.forEachIndexed { localIdx, slot ->
-                val idx = localIdx + 4
-                CompactSlotChip(recipe = slot, active = idx == selectedSlotIdx, onClick = { onSelectSlot(idx) }, modifier = Modifier.weight(1f))
-            }
-            repeat(3 - secondRow.size) { Spacer(Modifier.weight(1f)) }
-            SaveAllSlotChip(confirmed = saveAllSlotsConfirmed, onClick = onSaveAllToLibrary, modifier = Modifier.weight(1f))
-        }
-    }
-}
-
-@Composable
-private fun SaveAllSlotChip(
-    confirmed: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val borderColor = Gold.copy(alpha = 0.36f)
-    val labelColor = Gold
-    Box(
-        modifier = modifier
-            .height(62.dp)
-            .clip(RoundedCornerShape(11.dp))
-            .background(Gold.copy(alpha = 0.08f))
-            .border(1.dp, borderColor, RoundedCornerShape(11.dp))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 9.dp),
-    ) {
-        Box(
-            modifier = Modifier
-                .size(18.dp)
-                .align(Alignment.TopEnd)
-                .clip(RoundedCornerShape(6.dp))
-                .background(Gold.copy(alpha = 0.1f)),
-            contentAlignment = Alignment.Center,
-        ) {
-            androidx.compose.material3.Icon(
-                imageVector = IconArrowDown,
-                contentDescription = null,
-                tint = Gold,
-                modifier = Modifier.size(11.dp),
-            )
-        }
-        Column(modifier = Modifier.align(Alignment.BottomStart)) {
-            Text(
-                text = "SAVE",
-                fontFamily = MonoFamily,
-                fontWeight = FontWeight.Bold,
-                fontSize = 9.5.sp,
-                letterSpacing = 0.7.sp,
-                color = labelColor,
-                maxLines = 1,
-            )
-            Spacer(Modifier.height(2.dp))
-            Text(
-                text = "ALL",
-                fontFamily = MonoFamily,
-                fontWeight = FontWeight.Bold,
-                fontSize = 9.5.sp,
-                letterSpacing = 0.7.sp,
-                color = labelColor,
-                maxLines = 1,
-            )
-        }
-    }
-}
-
-@Composable
-private fun RearrangeRecipesButton(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-) {
-    val iconTint = if (enabled) Gold else TextMuted.copy(alpha = 0.4f)
-    val textColor = if (enabled) TextMuted else TextMuted.copy(alpha = 0.4f)
-    val dimColor = if (enabled) TextDim else TextDim.copy(alpha = 0.35f)
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(48.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(PanelLow)
-            .border(1.dp, if (enabled) Border else Border.copy(alpha = 0.45f), RoundedCornerShape(12.dp))
-            .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(28.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(if (enabled) Gold.copy(alpha = 0.1f) else Gold.copy(alpha = 0.04f)),
-                contentAlignment = Alignment.Center,
-            ) {
-                androidx.compose.material3.Icon(
-                    imageVector = IconReorder,
-                    contentDescription = null,
-                    tint = iconTint,
-                    modifier = Modifier.size(14.dp),
-                )
-            }
-            Text(
-                text = "REARRANGE RECIPES",
-                fontFamily = SansFamily,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 11.5.sp,
-                letterSpacing = 1.1.sp,
-                color = textColor,
-                maxLines = 1,
-            )
-        }
-        androidx.compose.material3.Icon(
-            imageVector = IconChevronRight,
-            contentDescription = null,
-            tint = iconTint,
-            modifier = Modifier.size(13.dp),
-        )
-    }
-}
-
 @Composable
 private fun RearrangeRecipesSheet(
     slots: List<RecipeUiModel>,
@@ -1065,30 +849,5 @@ private fun List<RecipeUiModel>.moveItem(from: Int, to: Int): List<RecipeUiModel
     if (from !in indices || to !in indices || from == to) return this
     return toMutableList().apply {
         add(to, removeAt(from))
-    }
-}
-
-@Composable
-private fun CompactSlotChip(
-    recipe: RecipeUiModel,
-    active: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Box(
-        modifier = modifier
-            .height(62.dp)
-            .clip(RoundedCornerShape(11.dp))
-            .background(if (active) PanelHigh else PanelLow)
-            .border(1.dp, if (active) Gold else Border, RoundedCornerShape(11.dp))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 8.dp, vertical = 8.dp),
-    ) {
-        FilmSimBadgeImage(sim = recipe.sim, size = 24.dp, modifier = Modifier.align(Alignment.TopEnd))
-        Column(modifier = Modifier.align(Alignment.BottomStart)) {
-            Text(text = recipe.slot, fontFamily = MonoFamily, fontWeight = FontWeight.Bold, fontSize = 10.5.sp, letterSpacing = 0.4.sp, color = Gold)
-            Spacer(Modifier.height(3.dp))
-            Text(text = recipe.name, fontFamily = SansFamily, fontWeight = FontWeight.SemiBold, fontSize = 10.sp, letterSpacing = 0.3.sp, color = if (active) TextPrimary else TextMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
     }
 }

@@ -17,9 +17,10 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -29,15 +30,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.ilfforever.fujisync.ui.components.FilmSimBadgeImage
 import com.ilfforever.fujisync.ui.components.SectionLabel
 import com.ilfforever.fujisync.ui.theme.Bg
 import com.ilfforever.fujisync.ui.theme.Border
 import com.ilfforever.fujisync.ui.theme.Gold
 import com.ilfforever.fujisync.ui.theme.GoldDim
-import com.ilfforever.fujisync.ui.theme.MonoFamily
 import com.ilfforever.fujisync.ui.theme.PanelHigh
 import com.ilfforever.fujisync.ui.theme.PanelLow
 import com.ilfforever.fujisync.ui.theme.SansFamily
@@ -91,19 +93,13 @@ internal fun EditorSection(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 4.dp, vertical = 10.dp),
+            .padding(start = 4.dp, end = 4.dp, top = 14.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         SectionLabel(text = title)
         if (optional) {
-            Text(
-                text = "OPTIONAL",
-                fontFamily = MonoFamily,
-                fontSize = 9.sp,
-                letterSpacing = 1.4.sp,
-                color = TextDim,
-            )
+            Text(text = "Optional", fontFamily = SansFamily, fontSize = 12.sp, color = TextDim)
         }
     }
     Column(
@@ -112,14 +108,16 @@ internal fun EditorSection(
             .clip(RoundedCornerShape(14.dp))
             .background(PanelLow)
             .border(1.dp, Border, RoundedCornerShape(14.dp))
-            .padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
         content = content,
     )
-    Spacer(Modifier.height(16.dp))
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+/**
+ * Film simulation family as underlined text tabs, then the family's sims as tiles.
+ * The chosen sim gets a gold border.
+ */
 @Composable
 internal fun FilmSimulationPicker(
     selected: String,
@@ -129,86 +127,84 @@ internal fun FilmSimulationPicker(
 ) {
     val family = filmSimFamilies.firstOrNull { it.label == selectedFamily } ?: filmSimFamilyFor(selected)
 
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(7.dp),
-        verticalArrangement = Arrangement.spacedBy(7.dp),
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(20.dp),
     ) {
         filmSimFamilies.forEach { item ->
             val active = item.label == family.label
-            Row(
+            Column(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(999.dp))
-                    .background(if (active) GoldDim else Color.Transparent)
-                    .border(1.dp, if (active) Gold else Border, RoundedCornerShape(999.dp))
                     .clickable { onFamilySelect(item.label) }
-                    .padding(horizontal = 11.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(7.dp),
+                    .padding(vertical = 4.dp),
+                horizontalAlignment = Alignment.Start,
             ) {
                 Text(
-                    text = item.label.uppercase(),
-                    fontFamily = MonoFamily,
-                    fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
-                    fontSize = 10.sp,
-                    letterSpacing = 1.1.sp,
-                    color = if (active) Gold else TextMuted,
+                    text = item.label,
+                    fontFamily = SansFamily,
+                    fontWeight = if (active) FontWeight.Medium else FontWeight.Normal,
+                    fontSize = 14.sp,
+                    color = if (active) TextPrimary else TextMuted,
+                    maxLines = 1,
                 )
-                Text(
-                    text = item.sims.size.toString(),
-                    fontFamily = MonoFamily,
-                    fontSize = 10.sp,
-                    color = if (active) Gold else TextDim,
+                Spacer(Modifier.height(6.dp))
+                Box(
+                    modifier = Modifier
+                        .width(if (active) 24.dp else 0.dp)
+                        .height(2.dp)
+                        .background(Gold),
                 )
             }
         }
     }
 
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(1.dp)
-            .background(Border),
-    )
-
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        family.sims.forEach { option ->
-            val active = option == selected
-            Row(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(if (active) Gold else PanelHigh)
-                    .border(1.dp, if (active) Gold else Border, RoundedCornerShape(10.dp))
-                    .clickable { onSelect(option) }
-                    .padding(start = 10.dp, end = 13.dp, top = 10.dp, bottom = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                if (active) {
-                    Box(
-                        modifier = Modifier
-                            .size(6.dp)
-                            .clip(RoundedCornerShape(99.dp))
-                            .background(Bg),
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        family.sims.chunked(2).forEach { pair ->
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                pair.forEach { option ->
+                    FilmSimTile(
+                        sim = option,
+                        active = option == selected,
+                        onClick = { onSelect(option) },
+                        modifier = Modifier.weight(1f),
                     )
                 }
-                Text(
-                    text = option,
-                    fontFamily = SansFamily,
-                    fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
-                    fontSize = 13.5.sp,
-                    color = if (active) Bg else TextMuted,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                if (pair.size == 1) Spacer(Modifier.weight(1f))
             }
         }
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun FilmSimTile(sim: String, active: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val shape = RoundedCornerShape(10.dp)
+    Row(
+        modifier = modifier
+            .heightIn(min = 48.dp)
+            .clip(shape)
+            .background(PanelHigh)
+            .border(if (active) 1.5.dp else 1.dp, if (active) Gold else Border, shape)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        FilmSimBadgeImage(sim = sim, size = 20.dp)
+        Text(
+            text = sim,
+            fontFamily = SansFamily,
+            fontWeight = if (active) FontWeight.Medium else FontWeight.Normal,
+            fontSize = 13.5.sp,
+            lineHeight = 17.sp,
+            color = if (active) TextPrimary else TextMuted,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
 @Composable
 internal fun GrainEffectControl(
     icon: ImageVector,
@@ -225,14 +221,15 @@ internal fun GrainEffectControl(
         else -> "Small"
     }
 
-    ControlLabel(label = "Grain Effect", icon = icon)
-    ChipGrid(options = listOf("Off", "Weak", "Strong"), selected = strength) { newStrength ->
-        if (newStrength == "Off") onSelect("Off")
-        else onSelect("$newStrength $size")
-    }
-    Spacer(Modifier.height(6.dp))
-    ChipGrid(options = listOf("Small", "Large"), selected = size, enabled = strength != "Off") { newSize ->
-        onSelect("$strength $newSize")
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        ControlLabel(label = "Grain Effect", icon = icon)
+        ChipGrid(options = listOf("Off", "Weak", "Strong"), selected = strength) { newStrength ->
+            if (newStrength == "Off") onSelect("Off")
+            else onSelect("$newStrength $size")
+        }
+        ChipGrid(options = listOf("Small", "Large"), selected = size, enabled = strength != "Off") { newSize ->
+            onSelect("$strength $newSize")
+        }
     }
 }
 
@@ -245,11 +242,16 @@ internal fun ChipControl(
     enabled: Boolean = true,
     onSelect: (String) -> Unit,
 ) {
-    ControlLabel(label = label, icon = icon, enabled = enabled)
-    ChipGrid(options = options, selected = selected, enabled = enabled, onSelect = onSelect)
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        ControlLabel(label = label, icon = icon, enabled = enabled)
+        ChipGrid(options = options, selected = selected, enabled = enabled, onSelect = onSelect)
+    }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+/**
+ * The options as one joined segmented control, with a gold fill on the chosen one.
+ * Short option lists sit on one row; long labels wrap to two per row.
+ */
 @Composable
 internal fun ChipGrid(
     options: List<String>,
@@ -257,50 +259,52 @@ internal fun ChipGrid(
     enabled: Boolean = true,
     onSelect: (String) -> Unit,
 ) {
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+    val perRow = if (options.size <= 4 && options.all { it.length <= 9 }) options.size else 2
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(10.dp))
+            .background(if (enabled) PanelHigh else PanelLow)
+            .padding(3.dp),
+        verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
-        options.forEach { option ->
-            val active = option == selected
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(
-                        when {
-                            !enabled && active -> GoldDim.copy(alpha = 0.28f)
-                            !enabled -> PanelLow
-                            active -> Gold
-                            else -> PanelHigh
-                        },
-                    )
-                    .border(
-                        1.dp,
-                        when {
-                            !enabled -> Color.Transparent
-                            active -> Gold
-                            else -> Border
-                        },
-                        RoundedCornerShape(8.dp),
-                    )
-                    .clickable(enabled = enabled) { onSelect(option) }
-                    .padding(horizontal = 13.dp, vertical = 11.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = option,
-                    fontFamily = SansFamily,
-                    fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
-                    fontSize = 13.5.sp,
-                    color = when {
-                        !enabled && active -> Gold.copy(alpha = 0.82f)
-                        !enabled -> TextDim
-                        active -> Bg
-                        else -> TextMuted
-                    },
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+        options.chunked(perRow.coerceAtLeast(1)).forEach { rowOptions ->
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                rowOptions.forEach { option ->
+                    val active = option == selected
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 38.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(
+                                when {
+                                    active && enabled -> Gold
+                                    active -> GoldDim.copy(alpha = 0.28f)
+                                    else -> Color.Transparent
+                                },
+                            )
+                            .clickable(enabled = enabled) { onSelect(option) }
+                            .padding(horizontal = 6.dp, vertical = 8.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = option,
+                            fontFamily = SansFamily,
+                            fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
+                            fontSize = 13.sp,
+                            color = when {
+                                active && enabled -> Bg
+                                active -> Gold.copy(alpha = 0.82f)
+                                !enabled -> TextDim
+                                else -> TextMuted
+                            },
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+                repeat(perRow - rowOptions.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }
@@ -320,28 +324,16 @@ internal fun StepperControl(
 ) {
     Row(
         modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         ControlLabel(label = label, icon = icon, modifier = Modifier.weight(1f))
-        Row(
-            modifier = Modifier
-                .clip(RoundedCornerShape(9.dp))
-                .border(1.dp, Border, RoundedCornerShape(9.dp)),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            StepButton("−", enabled = value > min) { onValueChange((value - step).coerceAtLeast(min)) }
-            Box(
-                modifier = Modifier
-                    .width(68.dp)
-                    .height(42.dp)
-                    .background(Color(0xFF0A0908)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(valueText, fontFamily = MonoFamily, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = TextPrimary)
-            }
-            StepButton("+", enabled = value < max) { onValueChange((value + step).coerceAtMost(max)) }
-        }
+        InlineStepper(
+            valueText = valueText,
+            canDecrease = value > min,
+            canIncrease = value < max,
+            onDecrease = { onValueChange((value - step).coerceAtLeast(min)) },
+            onIncrease = { onValueChange((value + step).coerceAtMost(max)) },
+        )
     }
 }
 
@@ -357,28 +349,46 @@ internal fun HalfStepControl(
 ) {
     Row(
         modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         ControlLabel(label = label, icon = icon, modifier = Modifier.weight(1f))
-        Row(
-            modifier = Modifier
-                .clip(RoundedCornerShape(9.dp))
-                .border(1.dp, Border, RoundedCornerShape(9.dp)),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            StepButton("−", enabled = value > min) { onValueChange((value - 0.5f).coerceAtLeast(min)) }
-            Box(
-                modifier = Modifier
-                    .width(68.dp)
-                    .height(42.dp)
-                    .background(Color(0xFF0A0908)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(value.signedDisplay(), fontFamily = MonoFamily, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = TextPrimary)
-            }
-            StepButton("+", enabled = value < max) { onValueChange((value + 0.5f).coerceAtMost(max)) }
-        }
+        InlineStepper(
+            valueText = value.signedDisplay(),
+            canDecrease = value > min,
+            canIncrease = value < max,
+            onDecrease = { onValueChange((value - 0.5f).coerceAtLeast(min)) },
+            onIncrease = { onValueChange((value + 0.5f).coerceAtMost(max)) },
+        )
+    }
+}
+
+/** − value + on one line, shared by every stepper in the editor. */
+@Composable
+internal fun InlineStepper(
+    valueText: String,
+    canDecrease: Boolean,
+    canIncrease: Boolean,
+    onDecrease: () -> Unit,
+    onIncrease: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        StepButton("−", enabled = canDecrease, onClick = onDecrease)
+        Text(
+            text = valueText,
+            fontFamily = SansFamily,
+            fontWeight = FontWeight.Medium,
+            fontSize = 15.sp,
+            color = TextPrimary,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            modifier = Modifier.width(60.dp),
+        )
+        StepButton("+", enabled = canIncrease, onClick = onIncrease)
     }
 }
 
@@ -386,32 +396,31 @@ internal fun HalfStepControl(
 internal fun StepButton(label: String, enabled: Boolean, onClick: () -> Unit) {
     Box(
         modifier = Modifier
-            .size(width = 44.dp, height = 42.dp)
-            .background(if (enabled) PanelHigh else PanelLow)
+            .size(36.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .background(PanelHigh)
             .clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Text(label, fontFamily = SansFamily, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = if (enabled) TextPrimary else TextDim)
+        Text(label, fontFamily = SansFamily, fontSize = 18.sp, color = if (enabled) TextPrimary else TextDim)
     }
 }
 
+/** A control's name. The icon parameter is kept for callers; the restyle shows text only. */
 @Composable
 internal fun ControlLabel(
     label: String,
-    icon: ImageVector?,
+    @Suppress("UNUSED_PARAMETER") icon: ImageVector?,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
-    Row(
+    Text(
+        text = label,
+        fontFamily = SansFamily,
+        fontSize = 14.sp,
+        color = if (enabled) TextPrimary else TextDim,
         modifier = modifier,
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        if (icon != null) {
-            Icon(icon, contentDescription = null, tint = if (enabled) Gold else TextDim, modifier = Modifier.size(18.dp))
-        }
-        Text(label, fontFamily = SansFamily, fontSize = 14.5.sp, color = if (enabled) TextPrimary else TextDim)
-    }
+    )
 }
 
 @Composable
@@ -429,12 +438,10 @@ internal fun OptionalFieldHeader(
         ControlLabel(label = label, icon = icon)
         if (isSet) {
             Text(
-                text = "CLEAR",
-                fontFamily = MonoFamily,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 10.sp,
-                letterSpacing = 1.2.sp,
-                color = TextMuted,
+                text = "Clear",
+                fontFamily = SansFamily,
+                fontSize = 13.sp,
+                color = Gold,
                 modifier = Modifier
                     .clip(RoundedCornerShape(6.dp))
                     .clickable(onClick = onClear)
@@ -456,25 +463,26 @@ internal fun SensorGenCheckboxes(
     ) {
         (1..5).forEach { gen ->
             val active = gen in selected
+            val shape = RoundedCornerShape(10.dp)
             Box(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(if (active) Gold else PanelHigh)
-                    .border(1.dp, if (active) Gold else Border, RoundedCornerShape(8.dp))
+                    .clip(shape)
+                    .background(PanelHigh)
+                    .border(if (active) 1.5.dp else 1.dp, if (active) Gold else Border, shape)
                     .clickable {
                         onChanged(
                             if (active) selected - gen else (selected + gen).sorted()
                         )
                     }
-                    .padding(horizontal = 13.dp, vertical = 11.dp),
+                    .padding(horizontal = 13.dp, vertical = 10.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
                     text = "X-Trans $gen",
                     fontFamily = SansFamily,
-                    fontWeight = FontWeight.SemiBold,
+                    fontWeight = if (active) FontWeight.Medium else FontWeight.Normal,
                     fontSize = 13.5.sp,
-                    color = if (active) Bg else TextMuted,
+                    color = if (active) TextPrimary else TextMuted,
                     maxLines = 1,
                 )
             }
