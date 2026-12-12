@@ -274,6 +274,8 @@ fun FujiSyncApp(
     Box(modifier = Modifier.fillMaxSize().background(Bg)) {
         val isCharging = rememberIsPhoneCharging()
         var chargingBannerDismissed by remember { mutableStateOf(false) }
+        // The How to connect page covers the app header, so its close button sits at the top.
+        var howToConnectOpen by remember { mutableStateOf(false) }
         LaunchedEffect(isCharging) {
             if (!isCharging) chargingBannerDismissed = false
         }
@@ -298,7 +300,7 @@ fun FujiSyncApp(
             AppNavRail(tab = state.tab, onTabChange = ::handleTabChange)
         }
         Column(modifier = Modifier.fillMaxSize()) {
-            if (state.tab == AppTab.Camera) {
+            if (state.tab == AppTab.Camera && !howToConnectOpen) {
                 AppHeader(
                     connected = state.camera.connected,
                     cameraModel = state.camera.cameraModel,
@@ -368,6 +370,8 @@ fun FujiSyncApp(
                                 !state.update.showUpdateDialog,
                             onDismissCharging = { chargingBannerDismissed = true },
                             onScanErrorFaded = onScanErrorFaded,
+                            howToConnectOpen = howToConnectOpen,
+                            onHowToConnectOpenChange = { howToConnectOpen = it },
                         )
                         }
                     }

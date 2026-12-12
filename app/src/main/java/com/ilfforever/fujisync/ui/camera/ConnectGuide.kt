@@ -62,9 +62,10 @@ fun ConnectGuide(
     showChargingCard: Boolean = false,
     onDismissCharging: () -> Unit = {},
     onScanErrorFaded: () -> Unit = {},
+    howToConnectOpen: Boolean = false,
+    onHowToConnectOpenChange: (Boolean) -> Unit = {},
 ) {
     var troubleshootOpen by remember { mutableStateOf(false) }
-    var howToConnectOpen by remember { mutableStateOf(false) }
 
     Box(modifier = Modifier.fillMaxSize().tabletContentWidth(ReadableWidth)) {
         Column(modifier = Modifier.fillMaxSize()) {
@@ -83,7 +84,7 @@ fun ConnectGuide(
                         libraryCount = libraryCount,
                         onOpenLibrary = onOpenLibrary,
                         onOpenTransfer = onOpenTransfer,
-                        onOpenHowToConnect = { howToConnectOpen = true },
+                        onOpenHowToConnect = { onHowToConnectOpenChange(true) },
                     )
                 }
             }
@@ -115,7 +116,7 @@ fun ConnectGuide(
             onHowToFix = { troubleshootOpen = true },
         )
         if (howToConnectOpen) {
-            HowToConnectScreen(onClose = { howToConnectOpen = false })
+            HowToConnectScreen(onClose = { onHowToConnectOpenChange(false) })
         }
         if (troubleshootOpen) {
             TroubleshootSheet(onDismiss = { troubleshootOpen = false })
