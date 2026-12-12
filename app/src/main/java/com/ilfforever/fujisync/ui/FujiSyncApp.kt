@@ -415,6 +415,8 @@ fun FujiSyncApp(
                         cameraFirmwares = state.camera.cameraFirmwares,
                         activeCameraSerial = state.camera.cameraSerial,
                         activeCameraModel = state.camera.cameraModel,
+                        activeCameraFirmware = state.camera.firmware,
+                        cameraConnected = state.camera.connected,
                         onRenameCameraLabel = onRenameCameraLabel,
                         onDeleteCamera = onDeleteCamera,
                         onResetCameraLabel = onResetCameraLabel,

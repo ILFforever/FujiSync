@@ -363,7 +363,7 @@ fun CameraConnected(
 }
 
 // ── Camera image resource per model ──────────────────────────────
-private fun cameraDrawable(model: String): Int? = when {
+internal fun cameraDrawable(model: String): Int? = when {
     model.contains("X-T30 III", ignoreCase = true) || model.contains("XT30III", ignoreCase = true) -> R.drawable.camera_xt30iii
     model.contains("X-T30 II", ignoreCase = true)  || model.contains("XT30II", ignoreCase = true)  -> R.drawable.camera_xt30ii
     model.contains("X-T30", ignoreCase = true)     || model.contains("XT30", ignoreCase = true)    -> R.drawable.camera_xt30
