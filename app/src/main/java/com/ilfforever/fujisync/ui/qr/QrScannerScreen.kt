@@ -52,6 +52,10 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import com.ilfforever.fujisync.data.qr.RecipeQr
+import com.ilfforever.fujisync.ui.qr.components.ScannerBottomPanel
+import com.ilfforever.fujisync.ui.qr.components.ScannerPermissionContent
+import com.ilfforever.fujisync.ui.qr.components.ScannerTopBar
+import com.ilfforever.fujisync.ui.qr.components.ScannerViewfinder
 import com.ilfforever.fujisync.ui.components.IconCamera
 import com.ilfforever.fujisync.ui.components.IconClose
 import com.ilfforever.fujisync.ui.components.IconImage
@@ -93,7 +97,7 @@ fun QrScannerScreen(
     }
 
     if (!hasCameraPermission) {
-        QrScannerPermissionScreen(
+        ScannerPermissionContent(
             onClose = onClose,
             onRequestPermission = { permissionLauncher.launch(Manifest.permission.CAMERA) },
             onOpenImage = onOpenImage,
@@ -168,190 +172,12 @@ private fun QrScannerCameraScreen(
             factory = { previewView },
             modifier = Modifier.fillMaxSize(),
         )
-        ScannerFrame(modifier = Modifier.align(Alignment.Center))
+        ScannerViewfinder()
         ScannerTopBar(onClose = onClose)
-        ScannerBottomBar(
+        ScannerBottomPanel(
             onOpenImage = onOpenImage,
             modifier = Modifier.align(Alignment.BottomCenter),
         )
-    }
-}
-
-@Composable
-private fun QrScannerPermissionScreen(
-    onClose: () -> Unit,
-    onRequestPermission: () -> Unit,
-    onOpenImage: () -> Unit,
-) {
-    Box(modifier = Modifier.fillMaxSize().background(Bg)) {
-        ScannerTopBar(onClose = onClose)
-        Column(
-            modifier = Modifier
-                .align(Alignment.Center)
-                .fillMaxWidth()
-                .padding(horizontal = 28.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(76.dp)
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(PanelLow)
-                    .border(1.dp, Border, RoundedCornerShape(18.dp)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(IconCamera, contentDescription = null, tint = Gold, modifier = Modifier.size(28.dp))
-            }
-            Text(
-                text = "CAMERA ACCESS",
-                fontFamily = MonoFamily,
-                fontSize = 10.sp,
-                letterSpacing = 2.sp,
-                color = TextDim,
-            )
-            Text(
-                text = "Allow camera access to scan FujiSync recipe QR codes in real time.",
-                fontFamily = SansFamily,
-                fontSize = 14.sp,
-                lineHeight = 20.sp,
-                color = TextMuted,
-                modifier = Modifier.padding(horizontal = 10.dp),
-            )
-            PrimaryCTA(label = "Allow Camera", onClick = onRequestPermission)
-            Row(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(12.dp))
-                    .clickable(onClick = onOpenImage)
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Icon(IconImage, contentDescription = null, tint = Gold, modifier = Modifier.size(16.dp))
-                Text(
-                    text = "OPEN IMAGE",
-                    fontFamily = MonoFamily,
-                    fontSize = 10.sp,
-                    letterSpacing = 1.4.sp,
-                    color = Gold,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun ScannerTopBar(onClose: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .statusBarsPadding()
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column {
-            Text(
-                text = "QR SCANNER",
-                fontFamily = MonoFamily,
-                fontSize = 10.sp,
-                letterSpacing = 1.8.sp,
-                color = TextDim,
-            )
-            Spacer(Modifier.height(4.dp))
-            Text(
-                text = "Scan with camera",
-                fontFamily = SansFamily,
-                fontWeight = FontWeight.Bold,
-                fontSize = 21.sp,
-                color = TextPrimary,
-            )
-        }
-        Box(
-            modifier = Modifier
-                .size(38.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(Color.Black.copy(alpha = 0.42f))
-                .border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(12.dp))
-                .clickable(onClick = onClose),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(IconClose, contentDescription = "Close", tint = TextPrimary, modifier = Modifier.size(18.dp))
-        }
-    }
-}
-
-@Composable
-private fun ScannerBottomBar(
-    onOpenImage: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .navigationBarsPadding()
-            .padding(horizontal = 18.dp, vertical = 22.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Box(
-            modifier = Modifier
-                .clip(RoundedCornerShape(12.dp))
-                .background(Color.Black.copy(alpha = 0.42f))
-                .border(1.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(12.dp))
-                .padding(horizontal = 14.dp, vertical = 10.dp),
-        ) {
-            Text(
-                text = "Hold the QR inside the frame. Import starts automatically.",
-                fontFamily = SansFamily,
-                fontSize = 12.5.sp,
-                color = TextPrimary,
-            )
-        }
-        Row(
-            modifier = Modifier
-                .clip(RoundedCornerShape(999.dp))
-                .background(PanelHigh.copy(alpha = 0.94f))
-                .border(1.dp, Border, RoundedCornerShape(999.dp))
-                .clickable(onClick = onOpenImage)
-                .padding(horizontal = 14.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Icon(IconImage, contentDescription = null, tint = Gold, modifier = Modifier.size(15.dp))
-            Text(
-                text = "OPEN IMAGE",
-                fontFamily = MonoFamily,
-                fontSize = 10.sp,
-                letterSpacing = 1.4.sp,
-                color = Gold,
-            )
-        }
-    }
-}
-
-@Composable
-private fun ScannerFrame(modifier: Modifier = Modifier) {
-    Box(
-        modifier = modifier
-            .size(260.dp)
-            .clip(RoundedCornerShape(28.dp))
-            .border(1.dp, Gold.copy(alpha = 0.7f), RoundedCornerShape(28.dp)),
-    ) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val corner = 42.dp.toPx()
-            val inset = 13.dp.toPx()
-            val stroke = 3.dp.toPx()
-            val gold = Gold
-            drawLine(gold, Offset(inset, inset), Offset(inset + corner, inset), stroke)
-            drawLine(gold, Offset(inset, inset), Offset(inset, inset + corner), stroke)
-            drawLine(gold, Offset(size.width - inset, inset), Offset(size.width - inset - corner, inset), stroke)
-            drawLine(gold, Offset(size.width - inset, inset), Offset(size.width - inset, inset + corner), stroke)
-            drawLine(gold, Offset(inset, size.height - inset), Offset(inset + corner, size.height - inset), stroke)
-            drawLine(gold, Offset(inset, size.height - inset), Offset(inset, size.height - inset - corner), stroke)
-            drawLine(gold, Offset(size.width - inset, size.height - inset), Offset(size.width - inset - corner, size.height - inset), stroke)
-            drawLine(gold, Offset(size.width - inset, size.height - inset), Offset(size.width - inset, size.height - inset - corner), stroke)
-        }
     }
 }
 
