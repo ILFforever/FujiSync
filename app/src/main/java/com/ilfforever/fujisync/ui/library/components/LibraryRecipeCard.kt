@@ -71,6 +71,7 @@ internal fun LibraryRecipeRow(
     organizing: Boolean,
     showImages: Boolean = false,
     showCardImageCount: Boolean = true,
+    compactCards: Boolean = true,
     customGroupRecipeId: String?,
     customGroupDraft: String,
     onCustomGroupDraftChange: (String) -> Unit,
@@ -161,7 +162,7 @@ internal fun LibraryRecipeRow(
                 color = TextPrimary,
                 modifier = Modifier.padding(top = 4.dp),
             )
-            if (showPhoto && recipe.description.isNotBlank()) {
+            if ((showPhoto || !compactCards) && recipe.description.isNotBlank()) {
                 Text(
                     text = recipe.description,
                     fontFamily = SansFamily,
@@ -187,7 +188,7 @@ internal fun LibraryRecipeRow(
                     onSaveCustomGroup = onSaveCustomGroup,
                     onChangeGroup = onChangeGroup,
                 )
-            } else if (!showPhoto && cells.isNotEmpty()) {
+            } else if (compactCards && cells.isNotEmpty()) {
                 LibraryRecipeSummaryLine(cells = cells, modifier = Modifier.padding(top = 8.dp, end = 8.dp))
             } else if (cells.isEmpty() && recipe.pills.isNotEmpty()) {
                 // Older recipes only carry the short summary, so show it as one quiet line.
@@ -202,7 +203,7 @@ internal fun LibraryRecipeRow(
             }
         }
 
-        if (showPhoto && !organizing && cells.isNotEmpty()) {
+        if (!compactCards && !organizing && cells.isNotEmpty()) {
             LibraryRecipeSettingsGrid(cells = cells, modifier = Modifier.padding(horizontal = 6.dp))
         }
     }

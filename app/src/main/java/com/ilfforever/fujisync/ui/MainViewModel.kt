@@ -460,6 +460,11 @@ class MainViewModel @Inject constructor(
         persistSettings()
     }
 
+    fun handleToggleCompactLibraryCards() {
+        _uiState.update { it.copy(settings = it.settings.copy(compactLibraryCards = !it.settings.compactLibraryCards)) }
+        persistSettings()
+    }
+
     fun handleToggleCardImageCount() {
         _uiState.update { it.copy(settings = it.settings.copy(showCardImageCount = !it.settings.showCardImageCount)) }
         persistSettings()

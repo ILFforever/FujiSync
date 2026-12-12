@@ -3,6 +3,8 @@ package com.ilfforever.fujisync.ui.model
 data class AppSettings(
     val showLibraryImages: Boolean = true,
     val showCardImageCount: Boolean = false,
+    /** Library cards show a one-line settings summary instead of the 4 x 2 grid. */
+    val compactLibraryCards: Boolean = true,
     val showReferenceImageBlur: Boolean = true,
     val hapticsEnabled: Boolean = true,
     val favoritesOnTop: Boolean = false,

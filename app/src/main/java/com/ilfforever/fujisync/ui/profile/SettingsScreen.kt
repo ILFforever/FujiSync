@@ -57,6 +57,7 @@ fun SettingsScreen(
     settings: AppSettings,
     onToggleLibraryShowImages: () -> Unit,
     onToggleCardImageCount: () -> Unit = {},
+    onToggleCompactLibraryCards: () -> Unit = {},
     onToggleReferenceImageBlur: () -> Unit = {},
     onToggleFavoritesOnTop: () -> Unit = {},
     onToggleHaptics: () -> Unit = {},
@@ -130,6 +131,13 @@ fun SettingsScreen(
                     description = "Display the first reference photo on each library card",
                     enabled = settings.showLibraryImages,
                     onClick = onToggleLibraryShowImages,
+                )
+                Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(Border))
+                SettingsToggleRow(
+                    label = "Compact library cards",
+                    description = "Show a one-line settings summary on each card instead of the full grid",
+                    enabled = settings.compactLibraryCards,
+                    onClick = onToggleCompactLibraryCards,
                 )
                 Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(Border))
                 SettingsToggleRow(

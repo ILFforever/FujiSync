@@ -90,6 +90,7 @@ import com.ilfforever.fujisync.ui.theme.TextPrimary
 fun LibraryScreen(
     showImages: Boolean = false,
     showCardImageCount: Boolean = true,
+    compactCards: Boolean = true,
     favoritesOnTop: Boolean = false,
     scrollToTopSignal: Boolean = false,
     onOpenItem: (LibraryRecipeUiModel) -> Unit,
@@ -435,6 +436,7 @@ fun LibraryScreen(
                                 organizing = state.organizing,
                                 showImages = showImages,
                                 showCardImageCount = showCardImageCount,
+                                compactCards = compactCards,
                                 customGroupRecipeId = state.customGroupRecipeId,
                                 customGroupDraft = state.customGroupDraft,
                                 onCustomGroupDraftChange = vm::setCustomGroupDraft,
@@ -474,6 +476,7 @@ fun LibraryScreen(
                             organizing = state.organizing,
                             showImages = showImages,
                             showCardImageCount = showCardImageCount,
+                                compactCards = compactCards,
                             customGroupRecipeId = state.customGroupRecipeId,
                             customGroupDraft = state.customGroupDraft,
                             onCustomGroupDraftChange = vm::setCustomGroupDraft,

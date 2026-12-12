@@ -98,6 +98,7 @@ fun FujiSyncApp(
     onToggleFavorite: (String) -> Unit,
     onToggleLibraryShowImages: () -> Unit,
     onToggleCardImageCount: () -> Unit = {},
+    onToggleCompactLibraryCards: () -> Unit = {},
     onToggleReferenceImageBlur: () -> Unit = {},
     onToggleFavoritesOnTop: () -> Unit = {},
     onToggleHaptics: () -> Unit = {},
@@ -374,6 +375,7 @@ fun FujiSyncApp(
                             LibraryScreen(
                                 showImages = state.settings.showLibraryImages,
                                 showCardImageCount = state.settings.showCardImageCount,
+                                compactCards = state.settings.compactLibraryCards,
                                 favoritesOnTop = state.settings.favoritesOnTop,
                                 scrollToTopSignal = state.library.saveConfirmed,
                                 onOpenItem = onOpenLibraryItem,
@@ -432,6 +434,7 @@ fun FujiSyncApp(
                         settings = state.settings,
                         onToggleLibraryShowImages = onToggleLibraryShowImages,
                         onToggleCardImageCount = onToggleCardImageCount,
+                        onToggleCompactLibraryCards = onToggleCompactLibraryCards,
                         onToggleReferenceImageBlur = onToggleReferenceImageBlur,
                         onToggleFavoritesOnTop = onToggleFavoritesOnTop,
                         onToggleHaptics = onToggleHaptics,

@@ -208,6 +208,7 @@ class LocalStore(context: Context) {
         write("settings.json", JSONObject().apply {
             put("showLibraryImages", settings.showLibraryImages)
             put("showCardImageCount", settings.showCardImageCount)
+            put("compactLibraryCards", settings.compactLibraryCards)
             put("showReferenceImageBlur", settings.showReferenceImageBlur)
             put("hapticsEnabled", settings.hapticsEnabled)
             put("favoritesOnTop", settings.favoritesOnTop)
@@ -228,6 +229,7 @@ class LocalStore(context: Context) {
             AppSettings(
                 showLibraryImages = o.optBoolean("showLibraryImages", true),
                 showCardImageCount = o.optBoolean("showCardImageCount", false),
+                compactLibraryCards = o.optBoolean("compactLibraryCards", true),
                 showReferenceImageBlur = o.optBoolean("showReferenceImageBlur", true),
                 hapticsEnabled = o.optBoolean("hapticsEnabled", true),
                 favoritesOnTop = o.optBoolean("favoritesOnTop", false),
@@ -376,6 +378,7 @@ class LocalStore(context: Context) {
     private fun settingsToJson(settings: AppSettings): JSONObject = JSONObject().apply {
         put("showLibraryImages", settings.showLibraryImages)
         put("showCardImageCount", settings.showCardImageCount)
+            put("compactLibraryCards", settings.compactLibraryCards)
         put("showReferenceImageBlur", settings.showReferenceImageBlur)
         put("hapticsEnabled", settings.hapticsEnabled)
         put("favoritesOnTop", settings.favoritesOnTop)
@@ -391,6 +394,7 @@ class LocalStore(context: Context) {
         AppSettings(
             showLibraryImages = o.optBoolean("showLibraryImages", true),
             showCardImageCount = o.optBoolean("showCardImageCount", false),
+                compactLibraryCards = o.optBoolean("compactLibraryCards", true),
             showReferenceImageBlur = o.optBoolean("showReferenceImageBlur", true),
             hapticsEnabled = o.optBoolean("hapticsEnabled", true),
             favoritesOnTop = o.optBoolean("favoritesOnTop", false),
