@@ -357,6 +357,11 @@ fun FujiSyncApp(
                             scanning = state.camera.scanning,
                             scanError = state.camera.scanError,
                             onSimulateConnect = onReconnect,
+                            firstBoot = state.camera.cameraModels.isEmpty(),
+                            lastCameraModel = state.camera.cameraModels.values.lastOrNull(),
+                            libraryCount = state.library.recipes.size,
+                            onOpenLibrary = { handleTabChange(AppTab.Library) },
+                            onOpenTransfer = { handleTabChange(AppTab.Transfer) },
                         )
                         }
                     }
