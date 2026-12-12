@@ -161,7 +161,7 @@ internal fun LibraryRecipeRow(
                 color = TextPrimary,
                 modifier = Modifier.padding(top = 4.dp),
             )
-            if (recipe.description.isNotBlank()) {
+            if (showPhoto && recipe.description.isNotBlank()) {
                 Text(
                     text = recipe.description,
                     fontFamily = SansFamily,
@@ -187,6 +187,8 @@ internal fun LibraryRecipeRow(
                     onSaveCustomGroup = onSaveCustomGroup,
                     onChangeGroup = onChangeGroup,
                 )
+            } else if (!showPhoto && cells.isNotEmpty()) {
+                LibraryRecipeSummaryLine(cells = cells, modifier = Modifier.padding(top = 8.dp, end = 8.dp))
             } else if (cells.isEmpty() && recipe.pills.isNotEmpty()) {
                 // Older recipes only carry the short summary, so show it as one quiet line.
                 Text(
@@ -200,7 +202,7 @@ internal fun LibraryRecipeRow(
             }
         }
 
-        if (!organizing && cells.isNotEmpty()) {
+        if (showPhoto && !organizing && cells.isNotEmpty()) {
             LibraryRecipeSettingsGrid(cells = cells, modifier = Modifier.padding(horizontal = 6.dp))
         }
     }
