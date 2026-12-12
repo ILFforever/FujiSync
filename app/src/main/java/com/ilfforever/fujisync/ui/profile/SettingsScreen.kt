@@ -16,6 +16,7 @@ import com.ilfforever.fujisync.ui.profile.components.ProfileSubPage
 import com.ilfforever.fujisync.ui.profile.components.SettingSegmentedRow
 import com.ilfforever.fujisync.ui.profile.components.SettingStepperRow
 import com.ilfforever.fujisync.ui.profile.components.SettingToggleRow
+import com.ilfforever.fujisync.ui.profile.components.ThemePicker
 import com.ilfforever.fujisync.ui.theme.SansFamily
 import com.ilfforever.fujisync.ui.theme.TextMuted
 
@@ -53,12 +54,7 @@ fun SettingsScreen(
     ProfileSubPage(title = "Settings", onBack = onBack) {
         ProfileGroupLabel("Appearance")
         ProfilePanel {
-            SettingSegmentedRow(
-                title = "Theme",
-                options = ThemeMode.entries.map { it.label },
-                selectedIndex = settings.themeMode.ordinal,
-                onSelect = { index -> onSetThemeMode(ThemeMode.entries[index]) },
-            )
+            ThemePicker(selected = settings.themeMode, onSelect = onSetThemeMode)
         }
         Text(
             text = if (settings.themeMode == ThemeMode.Auto) "Light by day, dark at night, following your phone." else themeNote(settings.themeMode),
