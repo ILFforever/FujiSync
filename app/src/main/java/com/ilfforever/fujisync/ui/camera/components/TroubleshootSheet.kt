@@ -156,7 +156,7 @@ internal fun TroubleshootSheet(onDismiss: () -> Unit) {
                     }
                     Spacer(Modifier.height(12.dp))
                     TroubleshootSection("USB MODE") {
-                        TroubleshootIssueRow("Set USB RAW CONV. / PTP", "On your camera: Menu → Connection Setting → USB Mode → USB RAW CONV.", isLast = true)
+                        TroubleshootIssueRow("Set USB RAW CONV. / PTP", "On your camera: Set Up → Connection Setting → USB RAW CONV./BACKUP RESTORE.", isLast = true)
                     }
                     Spacer(Modifier.height(12.dp))
                     TroubleshootSection("CABLE") {

@@ -29,7 +29,7 @@ internal data class ConnectStepUi(val number: String, val title: String, val bod
 
 /** The three things to do before FujiSync can read a camera. */
 internal val ConnectSteps = listOf(
-    ConnectStepUi("01", "Set USB mode", "On the camera: Connection Setting → USB Mode → USB RAW CONV."),
+    ConnectStepUi("01", "Set USB mode", "On the camera: Set Up → Connection Setting → USB RAW CONV./BACKUP RESTORE."),
     ConnectStepUi("02", "Connect directly", "Use a USB-C data cable from phone to camera."),
     ConnectStepUi("03", "Approve access", "Accept the Android USB prompt when it appears."),
 )
