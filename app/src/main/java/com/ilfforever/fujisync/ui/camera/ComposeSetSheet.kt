@@ -1,5 +1,6 @@
 package com.ilfforever.fujisync.ui.camera
 
+import com.ilfforever.fujisync.ui.theme.ControlBg
 import android.animation.ValueAnimator
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
@@ -85,7 +86,7 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-private val ComposeControlBg = Color(0xFF141210)
+private val ComposeControlBg: Color get() = ControlBg
 
 private val slotLabels = listOf("C1", "C2", "C3", "C4", "C5", "C6", "C7")
 

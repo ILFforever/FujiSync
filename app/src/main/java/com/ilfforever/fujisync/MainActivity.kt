@@ -48,6 +48,7 @@ import com.ilfforever.fujisync.ui.haptics.FujiHapticEffect
 import com.ilfforever.fujisync.ui.haptics.FujiHaptics
 import com.ilfforever.fujisync.ui.profile.ImportEvent
 import com.ilfforever.fujisync.ui.profile.ImportViewModel
+import com.ilfforever.fujisync.ui.theme.ApplySystemBars
 import com.ilfforever.fujisync.ui.theme.FujiRecipesTheme
 import kotlinx.coroutines.launch
 
@@ -137,7 +138,9 @@ class MainActivity : ComponentActivity() {
         handleCaptureIntent(intent)
 
         setContent {
-            FujiRecipesTheme {
+            val themeMode = viewModel.uiState.collectAsState().value.settings.themeMode
+            FujiRecipesTheme(mode = themeMode) {
+                ApplySystemBars(this@MainActivity)
                 val state by viewModel.uiState.collectAsState()
                 val cameraState by cameraVm.state.collectAsState()
                 val cameraWriteBusy by cameraVm.writeBusy.collectAsState()
@@ -172,6 +175,7 @@ class MainActivity : ComponentActivity() {
                     FujiSyncApp(
                     state = combinedState,
                     onReconnect = cameraVm::onReconnect,
+                    onScanErrorFaded = cameraVm::clearScanError,
                     onTabChange = viewModel::setTab,
                     onSelectSlot = cameraVm::setSelectedSlotIdx,
                     onOpenDetail = viewModel::openDetail,
@@ -218,6 +222,7 @@ class MainActivity : ComponentActivity() {
                     onToggleReferenceImageBlur = viewModel::handleToggleReferenceImageBlur,
                     onToggleFavoritesOnTop = viewModel::handleToggleFavoritesOnTop,
                     onToggleHaptics = viewModel::handleToggleHaptics,
+                    onSetThemeMode = viewModel::handleSetThemeMode,
                     onSetSmartRefSimilarityPct = viewModel::handleSetSmartRefSimilarityPct,
                     onSetMaxReferenceImages = viewModel::handleSetMaxReferenceImages,
                     onWriteLibraryRecipeToSlot = { slot -> cameraVm.handleWriteToSlot(combinedState.detailRecipe ?: return@FujiSyncApp, slot) },

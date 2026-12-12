@@ -40,6 +40,8 @@ import com.ilfforever.fujisync.ui.adaptive.tabletContentWidth
 import com.ilfforever.fujisync.ui.components.BackChevron
 import com.ilfforever.fujisync.ui.components.SectionLabel
 import com.ilfforever.fujisync.ui.model.AppSettings
+import com.ilfforever.fujisync.ui.model.ThemeMode
+import com.ilfforever.fujisync.ui.profile.components.ThemeModeSelector
 import com.ilfforever.fujisync.ui.theme.Bg
 import com.ilfforever.fujisync.ui.theme.Border
 import com.ilfforever.fujisync.ui.theme.BorderStrong
@@ -58,6 +60,7 @@ fun SettingsScreen(
     onToggleReferenceImageBlur: () -> Unit = {},
     onToggleFavoritesOnTop: () -> Unit = {},
     onToggleHaptics: () -> Unit = {},
+    onSetThemeMode: (ThemeMode) -> Unit = {},
     onSetSmartRefSimilarityPct: (Int) -> Unit = {},
     onSetMaxReferenceImages: (Int) -> Unit = {},
     onBack: () -> Unit,
@@ -96,7 +99,15 @@ fun SettingsScreen(
         ) {
             Spacer(Modifier.height(8.dp))
 
-            // ── Feedback ──────────────────────────────────────────────
+            // â”€â”€ Feedback â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+            SectionLabel(text = "Appearance")
+            Spacer(Modifier.height(8.dp))
+            SettingsGroup {
+                ThemeModeSelector(selected = settings.themeMode, onSelect = onSetThemeMode)
+            }
+
+            Spacer(Modifier.height(24.dp))
+
             SectionLabel(text = "Feedback")
             Spacer(Modifier.height(8.dp))
             SettingsGroup {
@@ -110,7 +121,7 @@ fun SettingsScreen(
 
             Spacer(Modifier.height(24.dp))
 
-            // ── Library ───────────────────────────────────────────────
+            // â”€â”€ Library â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
             SectionLabel(text = "Library")
             Spacer(Modifier.height(8.dp))
             SettingsGroup {
@@ -157,13 +168,13 @@ fun SettingsScreen(
 
             Spacer(Modifier.height(24.dp))
 
-            // ── Smart Reference ───────────────────────────────────────
+            // â”€â”€ Smart Reference â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
             SectionLabel(text = "Smart Reference")
             Spacer(Modifier.height(8.dp))
             SettingsGroup {
                 SettingsStepperRow(
                     label = "Match sensitivity",
-                    description = "How closely a photo's settings must match a library recipe. Lower = more lenient. Large libraries can produce false positives — increase this if unrelated recipes are showing up.",
+                    description = "How closely a photo's settings must match a library recipe. Lower = more lenient. Large libraries can produce false positives â€” increase this if unrelated recipes are showing up.",
                     value = settings.smartRefSimilarityPct,
                     unit = "%",
                     step = 5,
@@ -231,11 +242,11 @@ private fun SettingsToggleRow(
     }
 }
 
-// Track: 48×26dp  |  Thumb: 20dp circle  |  travel: 22dp
+// Track: 48Ã—26dp  |  Thumb: 20dp circle  |  travel: 22dp
 private val TrackW = 48.dp
 private val TrackH = 26.dp
 private val ThumbD = 20.dp
-private val ThumbTravel = TrackW - ThumbD - 6.dp // 3dp pad each side → 22dp
+private val ThumbTravel = TrackW - ThumbD - 6.dp // 3dp pad each side â†’ 22dp
 
 @Composable
 private fun FujiToggle(enabled: Boolean, onClick: () -> Unit) {
@@ -330,7 +341,7 @@ private fun SettingsStepperRow(
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    text = "−",
+                    text = "âˆ’",
                     fontFamily = SansFamily,
                     fontSize = 16.sp,
                     color = if (value > min) TextPrimary else TextDim,

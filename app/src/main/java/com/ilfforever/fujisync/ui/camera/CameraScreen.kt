@@ -533,7 +533,7 @@ private fun RearrangeRecipesSheet(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF090807).copy(alpha = 0.88f * overlayAlpha))
+            .background(Bg.copy(alpha = 0.88f * overlayAlpha))
             .clickable(enabled = !writeBusy, onClick = ::dismissWithMotion),
         contentAlignment = Alignment.BottomCenter,
     ) {

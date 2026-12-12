@@ -1,5 +1,8 @@
 package com.ilfforever.fujisync.ui
 
+import com.ilfforever.fujisync.ui.theme.SheetBorder
+import com.ilfforever.fujisync.ui.theme.SheetBg
+import com.ilfforever.fujisync.ui.theme.ControlBg
 import android.animation.ValueAnimator
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -315,6 +318,6 @@ private fun CameraStatRow(label: String, value: String, divider: Boolean, valueM
     }
 }
 
-private val CameraModalBg = Color(0xFF0D0C0B)
-private val CameraModalBorder = Color(0xFF232018)
-private val CameraModalControlBg = Color(0xFF161411)
+private val CameraModalBg: Color get() = SheetBg
+private val CameraModalBorder: Color get() = SheetBorder
+private val CameraModalControlBg: Color get() = ControlBg

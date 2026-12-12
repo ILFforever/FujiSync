@@ -40,6 +40,7 @@ import com.ilfforever.fujisync.ui.library.LibraryScreen
 import com.ilfforever.fujisync.ui.model.LibraryRecipeSource
 import com.ilfforever.fujisync.ui.model.LibraryRecipeUiModel
 import com.ilfforever.fujisync.ui.model.RecipeUiModel
+import com.ilfforever.fujisync.ui.model.ThemeMode
 import com.ilfforever.fujisync.ui.overlay.BackHandler
 import com.ilfforever.fujisync.ui.overlay.OverlayLayer
 import com.ilfforever.fujisync.ui.overlay.overlayStackOf
@@ -55,6 +56,7 @@ import com.ilfforever.fujisync.ui.transfer.TransferScreen
 fun FujiSyncApp(
     state: FujiSyncUiState,
     onReconnect: () -> Unit,
+    onScanErrorFaded: () -> Unit = {},
     onTabChange: (AppTab) -> Unit,
     onSelectSlot: (Int) -> Unit,
     onOpenDetail: (RecipeUiModel) -> Unit,
@@ -99,6 +101,7 @@ fun FujiSyncApp(
     onToggleReferenceImageBlur: () -> Unit = {},
     onToggleFavoritesOnTop: () -> Unit = {},
     onToggleHaptics: () -> Unit = {},
+    onSetThemeMode: (ThemeMode) -> Unit = {},
     onSetSmartRefSimilarityPct: (Int) -> Unit = {},
     onSetMaxReferenceImages: (Int) -> Unit = {},
     onWriteLibraryRecipeToSlot: (String) -> Unit = {},
@@ -362,6 +365,7 @@ fun FujiSyncApp(
                             showChargingCard = isCharging && !chargingBannerDismissed &&
                                 !state.update.showUpdateDialog,
                             onDismissCharging = { chargingBannerDismissed = true },
+                            onScanErrorFaded = onScanErrorFaded,
                         )
                         }
                     }
@@ -431,6 +435,7 @@ fun FujiSyncApp(
                         onToggleReferenceImageBlur = onToggleReferenceImageBlur,
                         onToggleFavoritesOnTop = onToggleFavoritesOnTop,
                         onToggleHaptics = onToggleHaptics,
+                        onSetThemeMode = onSetThemeMode,
                         onOpenCameraImageTuner = onOpenCameraImageTuner,
                         onLoadSampleLibrary = onLoadSampleLibrary,
                         onExploreDemo = onExploreDemo,

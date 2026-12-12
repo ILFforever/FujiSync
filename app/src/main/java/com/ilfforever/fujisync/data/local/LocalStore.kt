@@ -6,6 +6,7 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import android.util.Log
 import com.ilfforever.fujisync.ui.model.AppSettings
+import com.ilfforever.fujisync.ui.model.ThemeMode
 import com.ilfforever.fujisync.ui.model.LibraryGroupStyle
 import com.ilfforever.fujisync.ui.model.LibraryGroupUiModel
 import com.ilfforever.fujisync.ui.model.LibraryRecipeUiModel
@@ -215,6 +216,7 @@ class LocalStore(context: Context) {
             put("maxReferenceImages", settings.maxReferenceImages)
             put("disclaimerAccepted", settings.disclaimerAccepted)
             put("creditNoticeSeen", settings.creditNoticeSeen)
+            put("themeMode", settings.themeMode.name)
         }.toString())
     }
 
@@ -234,6 +236,7 @@ class LocalStore(context: Context) {
                 maxReferenceImages = o.optInt("maxReferenceImages", 20),
                 disclaimerAccepted = o.optBoolean("disclaimerAccepted", false),
                 creditNoticeSeen = o.optBoolean("creditNoticeSeen", false),
+                themeMode = ThemeMode.fromName(o.optString("themeMode")),
             )
         }.getOrElse { AppSettings() }
     }
@@ -381,6 +384,7 @@ class LocalStore(context: Context) {
         put("smartRefSimilarityPct", settings.smartRefSimilarityPct)
         put("disclaimerAccepted", settings.disclaimerAccepted)
         put("creditNoticeSeen", settings.creditNoticeSeen)
+            put("themeMode", settings.themeMode.name)
     }
 
     private fun settingsFromJson(o: JSONObject): AppSettings =
@@ -395,6 +399,7 @@ class LocalStore(context: Context) {
             smartRefSimilarityPct = o.optInt("smartRefSimilarityPct", 65),
             disclaimerAccepted = o.optBoolean("disclaimerAccepted", false),
             creditNoticeSeen = o.optBoolean("creditNoticeSeen", false),
+                themeMode = ThemeMode.fromName(o.optString("themeMode")),
         )
 
     private fun stringMapToJson(map: Map<String, String>): JSONObject =

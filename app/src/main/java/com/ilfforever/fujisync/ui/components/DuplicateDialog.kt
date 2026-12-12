@@ -1,5 +1,6 @@
 package com.ilfforever.fujisync.ui.components
 
+import com.ilfforever.fujisync.ui.theme.ControlBg
 import android.animation.ValueAnimator
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -289,4 +290,4 @@ private fun DuplicateMatchCard(
     }
 }
 
-private val DuplicateCardBg = Color(0xFF141210)
+private val DuplicateCardBg: Color get() = ControlBg

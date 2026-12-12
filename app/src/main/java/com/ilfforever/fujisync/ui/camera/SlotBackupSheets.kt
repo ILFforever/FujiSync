@@ -1,5 +1,6 @@
 package com.ilfforever.fujisync.ui.camera
 
+import com.ilfforever.fujisync.ui.theme.ControlBg
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -47,7 +48,7 @@ import com.ilfforever.fujisync.ui.theme.TextDim
 import com.ilfforever.fujisync.ui.theme.TextMuted
 import com.ilfforever.fujisync.ui.theme.TextPrimary
 
-private val BackupControlBg = Color(0xFF141210)
+private val BackupControlBg: Color get() = ControlBg
 
 @Composable
 internal fun RestoreReadingContent(

@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ilfforever.fujisync.ui.adaptive.ReadableWidth
 import com.ilfforever.fujisync.ui.adaptive.tabletContentWidth
+import com.ilfforever.fujisync.ui.camera.components.ScanErrorNotice
 import com.ilfforever.fujisync.ui.camera.components.TroubleshootSheet
 import com.ilfforever.fujisync.ui.camera.components.WelcomeShortcuts
 import com.ilfforever.fujisync.ui.camera.components.WelcomeSwipeCards
@@ -60,6 +61,7 @@ fun ConnectGuide(
     onOpenTransfer: () -> Unit = {},
     showChargingCard: Boolean = false,
     onDismissCharging: () -> Unit = {},
+    onScanErrorFaded: () -> Unit = {},
 ) {
     var troubleshootOpen by remember { mutableStateOf(false) }
     var howToConnectOpen by remember { mutableStateOf(false) }
@@ -88,17 +90,9 @@ fun ConnectGuide(
 
             Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
                 Spacer(Modifier.height(12.dp))
-                PrimaryCTA(label = "Scan USB Camera", busy = scanning, enabled = !scanning, onClick = onSimulateConnect)
-                if (scanError != null) {
-                    Spacer(Modifier.height(10.dp))
-                    Text(
-                        text = scanError,
-                        fontFamily = SansFamily,
-                        fontSize = 12.sp,
-                        lineHeight = 18.sp,
-                        color = Color(0xFFB05060),
-                        modifier = Modifier.padding(horizontal = 4.dp),
-                    )
+                Box {
+                    PrimaryCTA(label = "Scan USB Camera", busy = scanning, enabled = !scanning, onClick = onSimulateConnect)
+                    if (scanError != null) ScanErrorNotice(message = scanError, onFaded = onScanErrorFaded)
                 }
                 Row(
                     modifier = Modifier

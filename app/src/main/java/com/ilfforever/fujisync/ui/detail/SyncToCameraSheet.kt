@@ -1,5 +1,6 @@
 package com.ilfforever.fujisync.ui.detail
 
+import com.ilfforever.fujisync.ui.theme.SheetBg
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -48,7 +49,7 @@ import com.ilfforever.fujisync.ui.theme.SansFamily
 import com.ilfforever.fujisync.ui.theme.TextMuted
 import com.ilfforever.fujisync.ui.theme.TextPrimary
 
-private val SheetColor = Color(0xFF1A1715)
+private val SheetColor: Color get() = SheetBg
 private val SheetShape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
 private val SlotNames = listOf("C1", "C2", "C3", "C4", "C5", "C6", "C7")
 

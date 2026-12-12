@@ -19,6 +19,7 @@ import com.ilfforever.fujisync.ui.model.LibraryGroupUiModel
 import com.ilfforever.fujisync.ui.model.LibraryRecipeSource
 import com.ilfforever.fujisync.ui.model.LibraryRecipeUiModel
 import com.ilfforever.fujisync.ui.model.RecipeUiModel
+import com.ilfforever.fujisync.ui.model.ThemeMode
 import com.ilfforever.fujisync.ui.model.toUiModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -466,6 +467,11 @@ class MainViewModel @Inject constructor(
 
     fun handleToggleReferenceImageBlur() {
         _uiState.update { it.copy(settings = it.settings.copy(showReferenceImageBlur = !it.settings.showReferenceImageBlur)) }
+        persistSettings()
+    }
+
+    fun handleSetThemeMode(mode: ThemeMode) {
+        _uiState.update { it.copy(settings = it.settings.copy(themeMode = mode)) }
         persistSettings()
     }
 

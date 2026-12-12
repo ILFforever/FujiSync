@@ -1,5 +1,6 @@
 package com.ilfforever.fujisync.ui.camera.components
 
+import com.ilfforever.fujisync.ui.theme.ControlBg
 import android.animation.ValueAnimator
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -206,4 +207,4 @@ private fun TroubleshootIssueRow(title: String, body: String, isLast: Boolean) {
     }
 }
 
-private val TroubleshootControlBg = Color(0xFF141210)
+private val TroubleshootControlBg: Color get() = ControlBg

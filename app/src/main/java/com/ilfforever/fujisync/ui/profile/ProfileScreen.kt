@@ -61,6 +61,7 @@ import com.ilfforever.fujisync.ui.components.Wordmark
 import com.ilfforever.fujisync.ui.haptics.FujiHapticEffect
 import com.ilfforever.fujisync.ui.haptics.FujiHaptics
 import com.ilfforever.fujisync.ui.model.AppSettings
+import com.ilfforever.fujisync.ui.model.ThemeMode
 import com.ilfforever.fujisync.ui.theme.Bg
 import com.ilfforever.fujisync.ui.theme.SansFamily
 import com.ilfforever.fujisync.ui.theme.TextPrimary
@@ -83,6 +84,7 @@ fun ProfileScreen(
     onToggleReferenceImageBlur: () -> Unit = {},
     onToggleFavoritesOnTop: () -> Unit = {},
     onToggleHaptics: () -> Unit = {},
+    onSetThemeMode: (ThemeMode) -> Unit = {},
     onOpenCameraImageTuner: () -> Unit = {},
     onLoadSampleLibrary: () -> Unit = {},
     onExploreDemo: () -> Unit = {},
@@ -266,6 +268,7 @@ fun ProfileScreen(
                 onToggleReferenceImageBlur = onToggleReferenceImageBlur,
                 onToggleFavoritesOnTop = onToggleFavoritesOnTop,
                 onToggleHaptics = onToggleHaptics,
+                onSetThemeMode = onSetThemeMode,
                 onSetSmartRefSimilarityPct = onSetSmartRefSimilarityPct,
                 onSetMaxReferenceImages = onSetMaxReferenceImages,
                 onBack = { settingsOpen = false },

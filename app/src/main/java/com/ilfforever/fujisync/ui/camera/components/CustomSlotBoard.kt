@@ -1,5 +1,6 @@
 package com.ilfforever.fujisync.ui.camera.components
 
+import com.ilfforever.fujisync.ui.theme.BorderStrong
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -39,7 +40,7 @@ private val BoardShape = RoundedCornerShape(16.dp)
 
 // Nested radius: the panel's 16 minus its 10 padding, so inner corners stay concentric.
 private val TileShape = RoundedCornerShape(6.dp)
-private val SaveAllOutline = Color(0xFF2A2623)
+private val SaveAllOutline: Color get() = BorderStrong
 
 /** C1 to C7 as tiles on one panel, with Save all in the last cell. */
 @Composable

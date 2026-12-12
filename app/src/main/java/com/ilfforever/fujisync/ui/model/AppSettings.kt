@@ -12,4 +12,5 @@ data class AppSettings(
     val disclaimerAccepted: Boolean = false,
     /** Set once the "credit the maker" notice has been shown on the Transfer tab. */
     val creditNoticeSeen: Boolean = false,
+    val themeMode: ThemeMode = ThemeMode.Dark,
 )

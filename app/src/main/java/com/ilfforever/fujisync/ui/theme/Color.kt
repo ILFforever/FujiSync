@@ -2,19 +2,24 @@ package com.ilfforever.fujisync.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-val Bg = Color(0xFF0D0D0D)
-val PanelLow = Color(0xFF161413)
-val PanelHigh = Color(0xFF1F1B18)
-val Border = Color(0x0FFFFFFF)       // rgba(255,255,255,0.06)
-val BorderStrong = Color(0x1AFFFFFF) // rgba(255,255,255,0.10)
-val Gold = Color(0xFFC99A4E)
-val GoldDim = Color(0x29C99A4E)     // rgba(201,154,78,0.16)
-val GoldFaint = Color(0x14C99A4E)   // rgba(201,154,78,0.08)
-val Steel = Color(0xFF6B8CAE)       // secondary accent — organize / sets
-val Metal = Color(0xFFA8A29C)       // warm silver — camera hardware / sets
-val TextPrimary = Color(0xFFF5F1EC)
-val TextMuted = Color(0xFF8A847E)
-val TextDim = Color(0xFF5B5650)
-val GreenOnline = Color(0xFF52C76A)
-val SheetBg = Color(0xFF0F0E0C)
-val SheetBorder = Color(0xFF201D18)
+// Tokens read the live palette (ThemeState), so they follow the Light / Dark / AMOLED setting.
+// Always read them inside a composable or a draw block; do not copy them into a top-level val.
+val Bg: Color get() = ThemeState.palette.bg
+val PanelLow: Color get() = ThemeState.palette.panelLow
+val PanelHigh: Color get() = ThemeState.palette.panelHigh
+val Border: Color get() = ThemeState.palette.border
+val BorderStrong: Color get() = ThemeState.palette.borderStrong
+val Gold: Color get() = ThemeState.palette.gold
+val GoldDim: Color get() = Gold.copy(alpha = 0.16f)
+val GoldFaint: Color get() = Gold.copy(alpha = 0.08f)
+val Steel: Color get() = ThemeState.palette.steel       // secondary accent — organize / sets
+val Metal: Color get() = ThemeState.palette.metal       // warm silver — camera hardware / sets
+val TextPrimary: Color get() = ThemeState.palette.textPrimary
+val TextMuted: Color get() = ThemeState.palette.textMuted
+val TextDim: Color get() = ThemeState.palette.textDim
+val GreenOnline: Color get() = ThemeState.palette.greenOnline
+val SheetBg: Color get() = ThemeState.palette.sheetBg
+val SheetBorder: Color get() = ThemeState.palette.sheetBorder
+val ControlBg: Color get() = ThemeState.palette.controlBg
+val Well: Color get() = ThemeState.palette.well
+val Danger: Color get() = ThemeState.palette.danger

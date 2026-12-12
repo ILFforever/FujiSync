@@ -1,5 +1,10 @@
 package com.ilfforever.fujisync.ui.library.components
 
+import com.ilfforever.fujisync.ui.theme.SheetBg
+import com.ilfforever.fujisync.ui.theme.Well
+import com.ilfforever.fujisync.ui.theme.ControlBg
+import com.ilfforever.fujisync.ui.theme.SheetBorder
+import com.ilfforever.fujisync.ui.theme.Bg
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,11 +17,11 @@ import com.ilfforever.fujisync.ui.model.LibraryGroupUiModel
 import com.ilfforever.fujisync.ui.model.LibraryRecipeUiModel
 import com.ilfforever.fujisync.ui.theme.Border
 
-internal val PanelGroupBg = Color(0xFF171512)
-internal val LibrarySheetOverlay = Color(0xFF0A0A09)
-internal val LibrarySheetBg = Color(0xFF11100E)
-internal val LibrarySheetControlBg = Color(0xFF161411)
-internal val LibrarySheetBorder = Color(0xFF26221C)
+internal val PanelGroupBg: Color get() = Well
+internal val LibrarySheetOverlay: Color get() = Bg
+internal val LibrarySheetBg: Color get() = SheetBg
+internal val LibrarySheetControlBg: Color get() = ControlBg
+internal val LibrarySheetBorder: Color get() = SheetBorder
 
 internal data class LibraryFolderGridItem(
     val group: LibraryGroupUiModel,
