@@ -41,6 +41,7 @@ import com.ilfforever.fujisync.capture.OcrCaptureService
 import com.ilfforever.fujisync.ui.DisclaimerScreen
 import com.ilfforever.fujisync.ui.adaptive.LocalWindowWidthClass
 import com.ilfforever.fujisync.ui.adaptive.currentWindowWidthClass
+import com.ilfforever.fujisync.ui.adaptive.lockPortraitOnPhones
 import com.ilfforever.fujisync.ui.FujiSyncApp
 import com.ilfforever.fujisync.ui.BackupImportMode
 import com.ilfforever.fujisync.ui.MainViewModel
@@ -135,6 +136,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        lockPortraitOnPhones()
         enableEdgeToEdge()
 
         registerUsbPermissionReceiver()
