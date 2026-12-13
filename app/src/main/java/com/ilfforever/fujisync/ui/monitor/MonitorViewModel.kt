@@ -11,6 +11,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ilfforever.fujisync.data.usb.CameraUsbMode
+import com.ilfforever.fujisync.data.uvc.FeedHealth
 import com.ilfforever.fujisync.data.uvc.UvcMonitorSession
 import com.ilfforever.fujisync.data.uvc.UvcPhase
 import com.ilfforever.fujisync.data.uvc.WebcamLog
@@ -117,13 +118,25 @@ class MonitorViewModel @Inject constructor(
         pollJob?.cancel()
         pollJob = viewModelScope.launch {
             var sinceScan = SCAN_EVERY_MS
+            var sinceBeat = 0L
+            var lastHealth: FeedHealth? = null
             while (isActive) {
                 if (sinceScan >= SCAN_EVERY_MS) {
                     scanOnce(forceStart = false)
                     sinceScan = 0
                 }
                 if (session.state.value.phase == UvcPhase.Streaming) {
-                    _state.update { it.copy(stats = session.tracker.snapshot(SystemClock.elapsedRealtime())) }
+                    val stats = session.tracker.snapshot(SystemClock.elapsedRealtime())
+                    _state.update { it.copy(stats = stats) }
+                    sinceBeat += TICK_MS
+                    if (stats.health != lastHealth || sinceBeat >= HEARTBEAT_MS) {
+                        WebcamLog.i("stream: health=${stats.health} frames=${stats.frames} fps=${"%.1f".format(stats.fps)} firstFrameMs=${stats.firstFrameMs} longestGapMs=${stats.longestGapMs}")
+                        lastHealth = stats.health
+                        sinceBeat = 0
+                    }
+                } else {
+                    lastHealth = null
+                    sinceBeat = 0
                 }
                 delay(TICK_MS)
                 sinceScan += TICK_MS
@@ -198,5 +211,6 @@ class MonitorViewModel @Inject constructor(
     private companion object {
         const val TICK_MS = 250L
         const val SCAN_EVERY_MS = 1_500L
+        const val HEARTBEAT_MS = 2_000L
     }
 }
