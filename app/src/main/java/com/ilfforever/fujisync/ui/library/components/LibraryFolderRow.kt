@@ -1,5 +1,7 @@
 package com.ilfforever.fujisync.ui.library.components
 
+import com.ilfforever.fujisync.ui.theme.Gold
+import com.ilfforever.fujisync.ui.theme.PanelHigh
 import android.animation.ValueAnimator
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -61,6 +63,8 @@ internal fun LibraryFolderRow(
     onOpen: () -> Unit,
     onOpenEditor: () -> Unit,
     modifier: Modifier = Modifier,
+    /** True for the folder whose recipes fill the right pane on wide tablets. */
+    selected: Boolean = false,
 ) {
     val motionEnabled = ValueAnimator.areAnimatorsEnabled()
     var entered by remember(entranceRun) { mutableStateOf(!motionEnabled || alreadyEntered) }
@@ -89,7 +93,7 @@ internal fun LibraryFolderRow(
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
             .clip(shape)
-            .background(PanelLow),
+            .background(if (selected) PanelHigh else PanelLow),
     ) {
         if (!isFirst) {
             Box(Modifier.padding(start = 12.dp).fillMaxWidth().height(1.dp).background(Border))
@@ -133,7 +137,7 @@ internal fun LibraryFolderRow(
                     color = TextMuted,
                 )
             }
-            Icon(IconChevronRight, contentDescription = null, tint = TextDim, modifier = Modifier.size(16.dp))
+            Icon(IconChevronRight, contentDescription = null, tint = if (selected) Gold else TextDim, modifier = Modifier.size(16.dp))
         }
     }
 }
