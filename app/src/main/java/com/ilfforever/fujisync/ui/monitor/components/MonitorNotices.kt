@@ -3,28 +3,27 @@ package com.ilfforever.fujisync.ui.monitor.components
 import com.ilfforever.fujisync.data.usb.CameraUsbMode
 import com.ilfforever.fujisync.ui.monitor.MonitorStage
 
-/** The notice text for every stage that has no picture. */
+/** The status panel text for every stage that has no picture. */
 internal fun monitorNotice(stage: MonitorStage): MonitorNotice = when (stage) {
     MonitorStage.NeedsCameraPermission -> MonitorNotice(
         title = "Camera access needed",
-        body = "Android only lets an app read a USB camera after camera access is allowed. FujiSync shows the picture and records nothing.",
+        body = "Android only lets an app read a USB camera once camera access is allowed. FujiSync shows the picture and records nothing.",
         action = "Allow camera access",
     )
     MonitorStage.NoCamera -> MonitorNotice(
-        title = "Waiting for a camera",
-        body = "Plug in a camera with its USB mode set to webcam. This page picks it up on its own.",
+        title = "No camera plugged in",
+        body = "Plug in a camera with its USB mode set to webcam. This page picks it up by itself.",
+        action = "Check again",
     )
     is MonitorStage.WrongMode -> MonitorNotice(
-        title = "The camera is not in webcam mode",
-        body = when (stage.mode) {
-            CameraUsbMode.Ptp -> "It is connected for recipes right now (USB RAW CONV. / Backup Restore). Switch its USB mode to webcam to see the picture."
-            CameraUsbMode.CardReader -> "It is connected as a card reader right now. Switch its USB mode to webcam to see the picture."
-            else -> "It is connected in a mode that sends no picture. Switch its USB mode to webcam."
-        },
+        title = "${stage.model ?: "The camera"} is in ${modeName(stage.mode)}",
+        body = "Switch its USB mode to webcam to see the picture. Switch back to read recipes.",
+        model = stage.model,
+        action = "Check again",
     )
     MonitorStage.UsbPermissionDenied -> MonitorNotice(
         title = "USB access was not allowed",
-        body = "Android needs your permission each time the camera is plugged in.",
+        body = "Android asks for permission each time the camera is plugged in.",
         action = "Try again",
     )
     is MonitorStage.Unsupported -> MonitorNotice(
@@ -42,4 +41,10 @@ internal fun monitorNotice(stage: MonitorStage): MonitorNotice = when (stage) {
         action = "Try again",
     )
     MonitorStage.Opening, MonitorStage.Streaming -> MonitorNotice(title = "", body = "")
+}
+
+private fun modeName(mode: CameraUsbMode): String = when (mode) {
+    CameraUsbMode.Ptp -> "RAW CONV. mode"
+    CameraUsbMode.CardReader -> "card reader mode"
+    else -> "a mode that sends no picture"
 }

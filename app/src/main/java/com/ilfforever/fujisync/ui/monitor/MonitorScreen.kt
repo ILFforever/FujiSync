@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -16,9 +17,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 import com.ilfforever.fujisync.data.uvc.FeedHealth
 import com.ilfforever.fujisync.ui.monitor.components.MonitorDetails
 import com.ilfforever.fujisync.ui.monitor.components.MonitorSetupGuide
+import com.ilfforever.fujisync.ui.monitor.components.MonitorTitle
 import com.ilfforever.fujisync.ui.monitor.components.MonitorTopBar
 import com.ilfforever.fujisync.ui.monitor.components.MonitorViewport
 import com.ilfforever.fujisync.ui.monitor.components.monitorNotice
@@ -47,6 +50,7 @@ fun MonitorScreen(
         if (!hasPicture) {
             Column(modifier = Modifier.fillMaxSize().statusBarsPadding()) {
                 MonitorTopBar(status = status, statusColor = statusColor, onClose = onClose)
+                MonitorTitle()
                 MonitorSetupGuide(
                     notice = monitorNotice(stage),
                     onAction = {
@@ -76,14 +80,14 @@ fun MonitorScreen(
                     status = status,
                     statusColor = statusColor,
                     onClose = onClose,
-                    contentColor = Color.White,
                     modifier = Modifier.align(Alignment.TopStart).statusBarsPadding(),
                 )
             }
         } else {
             Column(modifier = Modifier.fillMaxSize().background(Bg).statusBarsPadding()) {
                 MonitorTopBar(status = status, statusColor = statusColor, onClose = onClose)
-                viewport(Modifier.fillMaxWidth())
+                MonitorTitle()
+                viewport(Modifier.fillMaxWidth().padding(top = 14.dp))
                 MonitorDetails(
                     modelName = state.modelName,
                     active = state.active,
