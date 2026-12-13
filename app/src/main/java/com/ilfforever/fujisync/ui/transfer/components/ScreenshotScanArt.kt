@@ -1,5 +1,6 @@
 package com.ilfforever.fujisync.ui.transfer.components
 
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.animation.core.Animatable
 import android.animation.ValueAnimator
@@ -22,6 +23,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.ilfforever.fujisync.ui.theme.Gold
+import kotlin.math.abs
 
 // The screenshot is a picture of another app's image, so it keeps its own dark tones in every theme.
 private val ShotFill = Color(0xFF14110E)
@@ -31,26 +33,26 @@ private val ShotInk = Color(0xFFE9DEC9)
 private val ShotSky = Color(0xFF8A6A3E)
 private val ShotGround = Color(0xFF2B2117)
 
-private const val SWEEP_MS = 1900
+private const val SWEEP_MS = 3600
 private const val SWEEP_FROM = 0.08f
 private const val SWEEP_TO = 0.92f
-private const val FADE_START = 0.8f
+private const val FADE_START = 0.86f
 
 private val ArtWidth = 84.dp
 private val ArtHeight = 132.dp
 
 /**
  * Hero art for "Scan a screenshot": a recipe screenshot (photo, title, settings grid) with
- * bracket corners and a gold scan line that sweeps down over it once, then fades away. With
+ * bracket corners and a gold scan line that sweeps down and back up once, then fades away. With
  * system animations off the line never shows.
  */
 @Composable
 internal fun ScreenshotScanArt(modifier: Modifier = Modifier) {
     val animate = remember { ValueAnimator.areAnimatorsEnabled() }
-    // One pass top to bottom, then the line is gone. Without animations it never appears.
+    // Down, then back up, then the line is gone. Without animations it never appears.
     val progress = remember { Animatable(if (animate) 0f else 1f) }
     LaunchedEffect(Unit) {
-        if (animate) progress.animateTo(1f, tween(SWEEP_MS, easing = FastOutSlowInEasing))
+        if (animate) progress.animateTo(1f, tween(SWEEP_MS, easing = LinearEasing))
     }
     Box(modifier = modifier.size(ArtWidth, ArtHeight)) {
         Canvas(modifier = Modifier.size(ArtWidth, ArtHeight)) {
@@ -61,7 +63,9 @@ internal fun ScreenshotScanArt(modifier: Modifier = Modifier) {
             val p = progress.value
             if (p < 1f) {
                 val fade = 1f - ((p - FADE_START) / (1f - FADE_START)).coerceIn(0f, 1f)
-                drawScanLine(origin, shot, SWEEP_FROM + (SWEEP_TO - SWEEP_FROM) * p, fade)
+                // Triangle wave: 0 -> 1 -> 0, each leg eased so the line slows at both turns.
+                val leg = FastOutSlowInEasing.transform(1f - abs(2f * p - 1f))
+                drawScanLine(origin, shot, SWEEP_FROM + (SWEEP_TO - SWEEP_FROM) * leg, fade)
             }
             drawBrackets(Offset.Zero, size, length = 12.dp)
         }
