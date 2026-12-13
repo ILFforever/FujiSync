@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
@@ -52,6 +53,8 @@ internal fun RecipeDetailHeader(
     favorite: Boolean,
     interactionsEnabled: Boolean,
     onClose: () -> Unit,
+    /** Off in a tablet's detail pane, where the list beside it is the way out. */
+    showClose: Boolean = true,
     onToggleFavorite: () -> Unit,
     onEdit: () -> Unit,
     onClone: () -> Unit,
@@ -66,8 +69,12 @@ internal fun RecipeDetailHeader(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconButton(onClick = onClose, enabled = interactionsEnabled, modifier = Modifier.size(40.dp)) {
-            Icon(IconClose, contentDescription = "Close", tint = TextPrimary, modifier = Modifier.size(20.dp))
+        if (showClose) {
+            IconButton(onClick = onClose, enabled = interactionsEnabled, modifier = Modifier.size(40.dp)) {
+                Icon(IconClose, contentDescription = "Close", tint = TextPrimary, modifier = Modifier.size(20.dp))
+            }
+        } else {
+            Spacer(Modifier.size(40.dp))
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             var moreExpanded by remember { mutableStateOf(false) }
