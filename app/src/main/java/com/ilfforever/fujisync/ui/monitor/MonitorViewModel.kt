@@ -11,6 +11,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ilfforever.fujisync.data.usb.CameraUsbMode
+import com.ilfforever.fujisync.data.uvc.COUNT_FRAMES
 import com.ilfforever.fujisync.data.uvc.FeedHealth
 import com.ilfforever.fujisync.data.uvc.UvcMonitorSession
 import com.ilfforever.fujisync.data.uvc.UvcPhase
@@ -126,7 +127,9 @@ class MonitorViewModel @Inject constructor(
                     sinceScan = 0
                 }
                 if (session.state.value.phase == UvcPhase.Streaming) {
-                    val stats = session.tracker.snapshot(SystemClock.elapsedRealtime())
+                    val measured = session.tracker.snapshot(SystemClock.elapsedRealtime())
+                    // While frame counting is off there is nothing to judge health by, so show the picture clean.
+                    val stats = if (COUNT_FRAMES) measured else measured.copy(health = FeedHealth.Live)
                     _state.update { it.copy(stats = stats) }
                     sinceBeat += TICK_MS
                     if (stats.health != lastHealth || sinceBeat >= HEARTBEAT_MS) {

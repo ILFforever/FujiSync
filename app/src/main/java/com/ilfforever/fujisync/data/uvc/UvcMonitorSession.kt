@@ -27,6 +27,9 @@ import kotlinx.coroutines.flow.update
 
 private const val PERMISSION_ACTION = "com.ilfforever.fujisync.USB_WEBCAM_PERMISSION"
 
+/** Experiment switch: count frames through the library's raw frame callback. */
+internal const val COUNT_FRAMES = false
+
 enum class UvcPhase { Idle, Opening, Streaming, Unsupported, PermissionDenied, Detached, Error }
 
 data class UvcSessionState(
@@ -287,6 +290,7 @@ class UvcMonitorSession(
             val sizes = h.supportedSizeList.orEmpty()
             val options = sizes.flatMap { it.toOptions() }
             WebcamLog.i("onCameraOpen: ${sizes.size} size entries, ${options.size} usable options")
+            WebcamLog.i("offered: ${options.joinToString { "${it.format} ${it.width}x${it.height}@${it.fps}" }}")
             if (options.isEmpty()) {
                 WebcamLog.w("onCameraOpen: no usable stream options; sizes were ${sizes.map { "type=${it.type} ${it.width}x${it.height}" }}")
                 _state.update { it.copy(phase = UvcPhase.Unsupported, options = emptyList()) }
@@ -300,7 +304,9 @@ class UvcMonitorSession(
             ) {
                 h.setPreviewSize(pick.toSize(options))
             }
-            h.setFrameCallback(frameCallback, UVCCamera.PIXEL_FORMAT_RAW)
+            // Experiment: with the raw frame callback on, no picture reached the screen. Left off
+            // while we find out whether the callback is what stalls the stream.
+            if (COUNT_FRAMES) h.setFrameCallback(frameCallback, UVCCamera.PIXEL_FORMAT_RAW)
             WebcamLog.i("startPreview (surface ready: ${surface != null})")
             runCatching { h.startPreview() }.onFailure { WebcamLog.e("startPreview threw", it) }
             addSurfaceNow()
