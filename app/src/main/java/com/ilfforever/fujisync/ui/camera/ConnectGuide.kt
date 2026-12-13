@@ -8,7 +8,9 @@ import androidx.compose.animation.slideOutVertically
 import com.ilfforever.fujisync.ui.ChargingWarningCard
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -30,11 +32,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.ilfforever.fujisync.ui.adaptive.LocalWindowWidthClass
 import com.ilfforever.fujisync.ui.adaptive.ReadableWidth
+import com.ilfforever.fujisync.ui.camera.components.WelcomeConnectPanel
 import com.ilfforever.fujisync.ui.adaptive.tabletContentWidth
+import com.ilfforever.fujisync.ui.theme.Border
 import com.ilfforever.fujisync.ui.camera.components.ScanErrorNotice
 import com.ilfforever.fujisync.ui.camera.components.TroubleshootSheet
 import com.ilfforever.fujisync.ui.camera.components.WelcomeShortcuts
@@ -68,8 +72,11 @@ fun ConnectGuide(
 ) {
     var troubleshootOpen by remember { mutableStateOf(false) }
 
-    Box(modifier = Modifier.fillMaxSize().tabletContentWidth(ReadableWidth)) {
-        Column(modifier = Modifier.fillMaxSize()) {
+    // Wide tablets put the connect steps beside the welcome page instead of behind a link.
+    val wide = LocalWindowWidthClass.current.supportsTwoPane
+    Box(modifier = if (wide) Modifier.fillMaxSize() else Modifier.fillMaxSize().tabletContentWidth(ReadableWidth)) {
+        Row(modifier = Modifier.fillMaxSize()) {
+        Column(modifier = if (wide) Modifier.width(WelcomePaneWidth).fillMaxHeight() else Modifier.fillMaxSize()) {
             Column(
                 modifier = Modifier
                     .weight(1f)
@@ -112,6 +119,13 @@ fun ConnectGuide(
                 Spacer(Modifier.height(8.dp))
             }
         }
+        if (wide) {
+            Box(Modifier.fillMaxHeight().width(1.dp).background(Border))
+            Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.TopCenter) {
+                WelcomeConnectPanel()
+            }
+        }
+        }
         ChargingCardOverlay(
             visible = showChargingCard,
             onDismiss = onDismissCharging,
@@ -125,6 +139,9 @@ fun ConnectGuide(
         }
     }
 }
+
+private val WelcomePaneWidth = 420.dp
+private val ChargingCardWidth = 440.dp
 
 /**
  * The charging card, floating at the bottom of the page just above the tab bar.
@@ -141,7 +158,8 @@ private fun BoxScope.ChargingCardOverlay(visible: Boolean, onDismiss: () -> Unit
         ChargingWarningCard(
             onDismiss = onDismiss,
             onHowToFix = onHowToFix,
-            modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp),
+            // Tablets keep the card to a readable width, centred in the page.
+            modifier = Modifier.tabletContentWidth(ChargingCardWidth).padding(horizontal = 16.dp).padding(bottom = 16.dp),
         )
     }
 }

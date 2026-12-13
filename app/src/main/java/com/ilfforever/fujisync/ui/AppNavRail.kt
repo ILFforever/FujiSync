@@ -9,11 +9,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -29,25 +30,37 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.ilfforever.fujisync.ui.components.Wordmark
+import com.ilfforever.fujisync.ui.components.BrandMark
 import com.ilfforever.fujisync.ui.haptics.FujiHapticEffect
 import com.ilfforever.fujisync.ui.haptics.FujiHaptics
+import com.ilfforever.fujisync.ui.nav.RailCameraFoot
 import com.ilfforever.fujisync.ui.theme.Bg
-import com.ilfforever.fujisync.ui.theme.Border
 import com.ilfforever.fujisync.ui.theme.Gold
-import com.ilfforever.fujisync.ui.theme.GoldFaint
 import com.ilfforever.fujisync.ui.theme.MonoFamily
+import com.ilfforever.fujisync.ui.theme.PanelLow
 import com.ilfforever.fujisync.ui.theme.TextMuted
+import com.ilfforever.fujisync.ui.theme.TextPrimary
 
 private val RailWidth = 96.dp
+private val RailTabHeight = 76.dp
+
+/** The active tab opens into the page, so its left corners round and its right edge runs flush. */
+private val RailTabShape = RoundedCornerShape(topStart = 14.dp, bottomStart = 14.dp)
 
 /**
- * Vertical navigation for tablets, replacing [AppTabBar]. A bottom bar on a 1280dp-wide
- * screen pushes its targets to the far corners; a rail keeps them together under the thumb
- * and hands the freed vertical space back to content.
+ * Vertical navigation for tablets, replacing [AppTabBar]. The rail is a lifted panel; the
+ * active tab takes the page colour, so it reads as the open edge of the page beside it
+ * rather than a highlighted button. The camera's state sits at the foot, since tablets drop
+ * the phone's top bar.
  */
 @Composable
-internal fun AppNavRail(tab: AppTab, onTabChange: (AppTab) -> Unit) {
+internal fun AppNavRail(
+    tab: AppTab,
+    onTabChange: (AppTab) -> Unit,
+    connected: Boolean,
+    cameraModel: String,
+    onReconnect: () -> Unit,
+) {
     val context = LocalContext.current
     val view = LocalView.current
     val tabs = appTabs()
@@ -56,70 +69,76 @@ internal fun AppNavRail(tab: AppTab, onTabChange: (AppTab) -> Unit) {
         modifier = Modifier
             .fillMaxHeight()
             .width(RailWidth)
-            .background(Bg)
+            .background(PanelLow)
             .statusBarsPadding()
-            .navigationBarsPadding()
-            .padding(vertical = 12.dp),
+            .navigationBarsPadding(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(
-            modifier = Modifier.padding(bottom = 20.dp, top = 6.dp),
+            modifier = Modifier.fillMaxWidth().height(RailTabHeight),
             contentAlignment = Alignment.Center,
         ) {
-            Wordmark(compact = true)
+            BrandMark(size = 20.dp)
         }
 
         tabs.forEach { t ->
             val active = tab == t.id
-            val tint by animateColorAsState(
+            val iconTint by animateColorAsState(
                 targetValue = if (active) Gold else TextMuted,
                 animationSpec = tween(160),
-                label = "rail-tint",
+                label = "rail-icon",
             )
-            val pill by animateColorAsState(
-                targetValue = if (active) GoldFaint else Color.Transparent,
+            val labelTint by animateColorAsState(
+                targetValue = if (active) TextPrimary else TextMuted,
                 animationSpec = tween(160),
-                label = "rail-pill",
+                label = "rail-label",
+            )
+            val fill by animateColorAsState(
+                targetValue = if (active) Bg else Color.Transparent,
+                animationSpec = tween(160),
+                label = "rail-fill",
             )
             Column(
                 modifier = Modifier
-                    .padding(vertical = 6.dp)
-                    .clip(RoundedCornerShape(14.dp))
+                    .fillMaxWidth()
+                    .height(RailTabHeight)
+                    .padding(start = 10.dp)
+                    .clip(RailTabShape)
+                    .background(fill)
                     .clickable {
                         if (tab != t.id) {
                             FujiHaptics.perform(context, view, FujiHapticEffect.Selection)
                         }
                         onTabChange(t.id)
                     }
-                    .background(pill)
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                    .padding(end = 10.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
             ) {
                 Icon(
                     imageVector = t.icon,
                     contentDescription = t.label,
-                    tint = tint,
+                    tint = iconTint,
                     modifier = Modifier.size(22.dp),
                 )
-                Spacer(Modifier.height(6.dp))
+                Spacer(Modifier.height(7.dp))
                 Text(
                     text = t.label,
                     fontFamily = MonoFamily,
                     fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
-                    fontSize = 8.5.sp,
-                    letterSpacing = 0.8.sp,
-                    color = tint,
+                    fontSize = 9.sp,
+                    letterSpacing = 1.4.sp,
+                    color = labelTint,
                 )
             }
         }
 
         Spacer(Modifier.weight(1f))
-    }
 
-    Box(
-        modifier = Modifier
-            .fillMaxHeight()
-            .width(1.dp)
-            .background(Border),
-    )
+        RailCameraFoot(
+            connected = connected,
+            cameraModel = cameraModel,
+            onReconnect = onReconnect,
+        )
+    }
 }

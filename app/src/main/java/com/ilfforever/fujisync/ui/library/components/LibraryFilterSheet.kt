@@ -11,9 +11,7 @@ import androidx.compose.animation.core.updateTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -22,12 +20,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -35,14 +32,19 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
-import com.ilfforever.fujisync.ui.adaptive.sheetWidth
+import com.ilfforever.fujisync.ui.adaptive.SheetPlacement
+import com.ilfforever.fujisync.ui.adaptive.alignment
+import com.ilfforever.fujisync.ui.adaptive.enter
+import com.ilfforever.fujisync.ui.adaptive.exit
+import com.ilfforever.fujisync.ui.adaptive.shape
+import com.ilfforever.fujisync.ui.adaptive.sheetFrame
+import com.ilfforever.fujisync.ui.adaptive.sheetPlacement
 import com.ilfforever.fujisync.ui.components.GoldButton
 import com.ilfforever.fujisync.ui.haptics.FujiHapticEffect
 import com.ilfforever.fujisync.ui.haptics.FujiHaptics
@@ -88,6 +90,8 @@ internal fun LibraryFilterSheet(
     val context = LocalContext.current
     val view = LocalView.current
     val maxSheetHeight = (LocalConfiguration.current.screenHeightDp * 0.88f).dp
+    // Tablets get a right-hand side sheet, so the library stays in view while you filter.
+    val placement = sheetPlacement(tablet = SheetPlacement.Side)
 
     fun dismissWithMotion() {
         FujiHaptics.perform(context, view, FujiHapticEffect.DrawerSwooshDismiss)
@@ -126,21 +130,22 @@ internal fun LibraryFilterSheet(
             .fillMaxSize()
             .background(LibrarySheetOverlay.copy(alpha = 0.88f * overlayAlpha))
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = ::dismissWithMotion),
-        contentAlignment = Alignment.BottomCenter,
+        contentAlignment = placement.alignment,
     ) {
         AnimatedVisibility(
             visible = visible,
-            enter = fadeIn(tween(150, easing = FastOutSlowInEasing)) +
-                slideInVertically(tween(280, easing = FastOutSlowInEasing)) { it / 3 },
-            exit = fadeOut(tween(105, easing = FastOutSlowInEasing)) +
-                slideOutVertically(tween(180, easing = FastOutSlowInEasing)) { it / 4 },
+            enter = placement.enter(),
+            exit = placement.exit(),
         ) {
             Column(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .sheetWidth()
-                    .heightIn(max = maxSheetHeight)
-                    .clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))
+                    .sheetFrame(placement)
+                    .then(
+                        // A side sheet runs the full height, so it clears the status bar instead.
+                        if (placement == SheetPlacement.Side) Modifier.statusBarsPadding()
+                        else Modifier.heightIn(max = maxSheetHeight)
+                    )
+                    .clip(placement.shape(22.dp))
                     .background(PanelLow)
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = {})
                     .navigationBarsPadding()
