@@ -506,7 +506,7 @@ fun LibraryScreen(
                         )
                     }
                 }
-                item { Spacer(Modifier.height(if (state.selectedRecipeIds.isEmpty()) 24.dp else 104.dp)) }
+                item { Spacer(Modifier.height(if (state.selectedRecipeIds.isEmpty()) 24.dp else 92.dp)) }
             }
         }
 
