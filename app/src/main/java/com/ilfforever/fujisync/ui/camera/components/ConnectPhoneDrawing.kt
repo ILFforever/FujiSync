@@ -18,16 +18,14 @@ import com.ilfforever.fujisync.ui.camera.components.ConnectTimeline.span
 import com.ilfforever.fujisync.ui.theme.Bg
 import com.ilfforever.fujisync.ui.theme.Gold
 import com.ilfforever.fujisync.ui.theme.PanelHigh
-import com.ilfforever.fujisync.ui.theme.PanelLow
-import com.ilfforever.fujisync.ui.theme.TextDim
 import com.ilfforever.fujisync.ui.theme.TextMuted
 import com.ilfforever.fujisync.ui.theme.TextPrimary
 
 /**
  * The phone, upright: black glass in a metal frame, side keys, punch-hole camera. Dark until
- * step 3, when it wakes on FujiSync (themed, so it matches the user's own app), the Android USB
- * prompt snaps up over a dimmed screen and waits, a fingertip taps OK, and the app is left
- * connected with its Scan bar gold. Nothing is read yet, so the seven slots stay empty.
+ * step 3, when it wakes on FujiSync (themed, so it matches the user's own app; see
+ * drawAppScreen). A fingertip taps Scan USB Camera, quickly and quietly; the Android USB prompt
+ * snaps up over a dimmed screen and waits; the fingertip comes back and taps OK.
  */
 internal fun DrawScope.drawPhone(g: ConnectStageGeometry, p: ConnectStagePaints, text: ConnectStageText, t: Float) {
     val phone = g.phone
@@ -47,7 +45,7 @@ internal fun DrawScope.drawPhone(g: ConnectStageGeometry, p: ConnectStagePaints,
     if (wake > 0f) {
         drawRoundRect(Bg.copy(alpha = wake), screen.topLeft, screen.size, inner)
         clipRect(screen.left, screen.top, screen.right, screen.bottom) {
-            drawAppScreen(g, t, wake)
+            drawAppScreen(g, text, t, wake)
             drawPrompt(g, p, text, t)
         }
     }
@@ -57,39 +55,6 @@ internal fun DrawScope.drawPhone(g: ConnectStageGeometry, p: ConnectStagePaints,
     // Port on the bottom edge.
     drawRoundRect(Glass, Offset(g.phonePort.x - g.px(4.5f), g.phonePort.y - g.px(1.2f)), Size(g.px(9f), g.px(2f)), CornerRadius(g.px(1f)))
     drawTouch(g, p, t)
-}
-
-private fun DrawScope.drawAppScreen(g: ConnectStageGeometry, t: Float, wake: Float) {
-    val s = g.screen
-    val pad = g.px(4.5f)
-    val linked = eased(t, ConnectTimeline.PROMPT_OUT_END, ConnectTimeline.APP_IN_END, Appear)
-
-    // Status bar.
-    val sy = s.top + g.px(5f)
-    drawRoundRect(TextMuted.copy(alpha = wake), Offset(s.left + pad, sy - g.px(0.8f)), Size(g.px(7f), g.px(1.6f)), CornerRadius(g.px(0.8f)))
-    drawRoundRect(TextMuted.copy(alpha = wake), Offset(s.right - pad - g.px(8f), sy - g.px(0.8f)), Size(g.px(8f), g.px(1.6f)), CornerRadius(g.px(0.8f)))
-
-    // Header: wordmark bar and the connection dot, which turns gold when access is granted.
-    val hy = s.top + g.px(14f)
-    drawRoundRect(TextPrimary.copy(alpha = 0.85f * wake), Offset(s.left + pad, hy - g.px(1.2f)), Size(s.width * 0.38f, g.px(2.4f)), CornerRadius(g.px(1f)))
-    drawCircle(lerp(TextDim, Gold, linked).copy(alpha = wake), g.px(1.8f), Offset(s.right - pad - g.px(2f), hy))
-
-    // Slot board, C1 to C7, empty: nothing has been read.
-    val gridTop = hy + g.px(7f)
-    val gap = g.px(2.5f)
-    val tileW = (s.width - pad * 2 - gap) / 2
-    val tileH = g.px(12f)
-    for (i in 0 until 7) {
-        val o = Offset(s.left + pad + (i % 2) * (tileW + gap), gridTop + (i / 2) * (tileH + gap))
-        drawRoundRect(PanelLow.copy(alpha = wake), o, Size(tileW, tileH), CornerRadius(g.px(2.5f)))
-        drawRoundRect(TextDim.copy(alpha = wake), Offset(o.x + g.px(2.5f), o.y + g.px(2.5f)), Size(g.px(4f), g.px(1.6f)), CornerRadius(g.px(0.8f)))
-    }
-
-    // Scan bar: dim until access is granted, then gold.
-    val barH = g.px(9f)
-    val barTop = s.bottom - pad - barH - g.px(2f)
-    drawRoundRect(lerp(PanelHigh, Gold, linked).copy(alpha = wake), Offset(s.left + pad, barTop), Size(s.width - pad * 2, barH), CornerRadius(barH / 2))
-    drawRoundRect(lerp(TextDim, Bg, linked).copy(alpha = wake), Offset(s.center.x - s.width * 0.17f, barTop + barH / 2 - g.px(0.8f)), Size(s.width * 0.34f, g.px(1.6f)), CornerRadius(g.px(0.8f)))
 }
 
 /**
@@ -138,18 +103,32 @@ private fun DrawScope.drawPrompt(g: ConnectStageGeometry, p: ConnectStagePaints,
     }
 }
 
-/** A fingertip: drifts in over OK, presses (contact patch spreads), lifts and leaves. */
+/** The fingertip's two visits: a quick, quiet one to Scan USB Camera, then a slower one to OK. */
 private fun DrawScope.drawTouch(g: ConnectStageGeometry, p: ConnectStagePaints, t: Float) {
-    val arrive = eased(t, ConnectTimeline.FINGER_IN, ConnectTimeline.TAP - 40f, CameraMove)
-    val leave = eased(t, ConnectTimeline.TAP_UP + 60f, ConnectTimeline.TAP_UP + 420f, Appear)
-    val shown = span(t, ConnectTimeline.FINGER_IN, ConnectTimeline.FINGER_IN + 160f) * (1f - leave)
+    drawFingertip(g, p, t, g.scanBar.center, ConnectTimeline.SCAN_FINGER_IN, ConnectTimeline.SCAN_TAP, ConnectTimeline.SCAN_UP, 0.8f)
+    drawFingertip(g, p, t, okCenter(g), ConnectTimeline.FINGER_IN, ConnectTimeline.TAP, ConnectTimeline.TAP_UP, 1f)
+}
+
+/** Drifts in over [target], presses (the contact patch spreads), lifts and leaves. */
+private fun DrawScope.drawFingertip(
+    g: ConnectStageGeometry,
+    p: ConnectStagePaints,
+    t: Float,
+    target: Offset,
+    arriveAt: Float,
+    tap: Float,
+    up: Float,
+    strength: Float,
+) {
+    val arrive = eased(t, arriveAt, tap - 40f, CameraMove)
+    val leave = eased(t, up + 60f, up + 380f, Appear)
+    val shown = span(t, arriveAt, arriveAt + 160f) * (1f - leave) * strength
     if (shown <= 0f) return
-    val ok = okCenter(g)
-    val fromX = ok.x + g.px(16f)
-    val fromY = ok.y + g.px(24f)
-    val x = lerp(lerp(fromX, ok.x, arrive), fromX, leave)
-    val y = lerp(lerp(fromY, ok.y, arrive), fromY, leave)
-    val down = span(t, ConnectTimeline.TAP - 40f, ConnectTimeline.TAP) - span(t, ConnectTimeline.TAP_UP, ConnectTimeline.TAP_UP + 60f)
+    val fromX = target.x + g.px(16f)
+    val fromY = target.y + g.px(22f)
+    val x = lerp(lerp(fromX, target.x, arrive), fromX, leave)
+    val y = lerp(lerp(fromY, target.y, arrive), fromY, leave)
+    val down = span(t, tap - 40f, tap) - span(t, up, up + 60f)
     val r = g.px(5.2f) * (1f + 0.12f * down)
     drawCircle(TextPrimary.copy(alpha = (0.12f + 0.10f * down) * shown), r, Offset(x, y))
     drawCircle(TextPrimary.copy(alpha = 0.30f * shown), r, Offset(x, y), style = p.fine)

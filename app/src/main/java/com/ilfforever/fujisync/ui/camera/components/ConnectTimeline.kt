@@ -25,45 +25,51 @@ internal object ConnectTimeline {
     const val PULL_WIDE_START = 6_250f
     const val PULL_WIDE_END = 7_350f
 
-    // Step 2: plug into the phone, carry the cable over, seat it in the camera.
+    // Step 2, all on the wide shot: plug into the phone, carry the cable over, seat it in the
+    // camera, the camera's lamp lights.
     const val STEP2_START = 6_900f
     const val PHONE_PLUG_START = 7_350f
     const val PHONE_PLUG_END = 7_700f
     const val CABLE_START = 7_800f
-    const val CABLE_END = 9_350f
-    const val SEAT_START = 9_520f
-    const val SEAT_END = 9_760f
-    const val PUSH_PORT_START = 8_750f
-    const val PUSH_PORT_END = 9_500f
-    const val LAMP_ON = 9_700f
+    const val CABLE_END = 9_200f
+    const val SEAT_START = 9_350f
+    const val SEAT_END = 9_590f
+    const val LAMP_ON = 9_530f
 
-    // Step 3: move to the phone; once the frame has landed the screen wakes, the Android USB
-    // prompt appears, waits, and OK is tapped.
-    const val STEP3_START = 10_250f
-    const val MOVE_PHONE_START = 10_250f
-    const val MOVE_PHONE_END = 11_250f
-    const val PHONE_WAKE_START = 11_250f
-    const val PHONE_WAKE_END = 11_450f
-    const val PROMPT_IN_START = 11_600f
-    const val PROMPT_IN_END = 11_780f
-    const val FINGER_IN = 12_500f
-    const val TAP = 12_870f
-    const val TAP_UP = 12_970f
-    const val PROMPT_OUT_START = 13_050f
-    const val PROMPT_OUT_END = 13_190f
-    const val APP_IN_END = 13_400f
-    const val PULL_END_START = 13_700f
-    const val PULL_END_END = 14_800f
-    const val STEPS_DONE = 13_750f
+    // Step 3: move to the phone; the screen wakes on FujiSync, a quick quiet tap on Scan USB
+    // Camera, then the Android USB prompt comes up (the shot drifts up to it), waits, and OK is
+    // tapped. FujiSync then reads the slots while the shot pulls back.
+    const val STEP3_START = 9_950f
+    const val MOVE_PHONE_START = 9_950f
+    const val MOVE_PHONE_END = 10_950f
+    const val PHONE_WAKE_START = 10_950f
+    const val PHONE_WAKE_END = 11_070f
+    const val SCAN_FINGER_IN = 11_250f
+    const val SCAN_TAP = 11_520f
+    const val SCAN_UP = 11_600f
+    const val FRAME_PROMPT_START = 11_850f
+    const val FRAME_PROMPT_END = 12_450f
+    const val PROMPT_IN_START = 11_950f
+    const val PROMPT_IN_END = 12_130f
+    const val FINGER_IN = 12_900f
+    const val TAP = 13_270f
+    const val TAP_UP = 13_370f
+    const val PROMPT_OUT_START = 13_450f
+    const val PROMPT_OUT_END = 13_590f
+    const val APP_IN_END = 13_800f
+    const val READ_END = 15_000f
+    const val PULL_END_START = 13_900f
+    const val PULL_END_END = 15_000f
+    const val STEPS_DONE = 13_950f
 
     // Reset: dip to the page colour, hold, and the loop opens by coming up from it.
-    const val FADE_OUT_START = 16_500f
-    const val FADE_OUT_END = 17_000f
-    const val FADE_IN_END = 450f
-    const val LOOP_MS = 17_300
+    const val FADE_OUT_START = 16_900f
+    const val FADE_OUT_END = 17_400f
+    const val FADE_IN_END = 320f
+    const val LOOP_MS = 17_700
 
-    /** The frame shown when system animations are off: wide, everything connected. */
-    const val STATIC_FRAME = 15_600f
+    /** The frame shown when system animations are off: wide, connected, slots read. */
+    const val STATIC_FRAME = 16_000f
 
     /** Rows on each menu page, and the row the cursor lands on. */
     const val PAGE1_ROWS = 7
@@ -113,6 +119,18 @@ internal object ConnectTimeline {
         t < STEP3_START -> 1
         t < STEPS_DONE -> 2
         else -> 3
+    }
+
+    /**
+     * Which caption shows: 0 menu path, 1 cable, 2 tap Scan, 3 tap OK on the prompt,
+     * 4 connected. Step 3 has two captions because it is two taps.
+     */
+    fun captionAt(t: Float): Int = when {
+        t < STEP2_START -> 0
+        t < STEP3_START -> 1
+        t < PROMPT_IN_START -> 2
+        t < PROMPT_OUT_END -> 3
+        else -> 4
     }
 
     /** How full each step's bar on the track is. */

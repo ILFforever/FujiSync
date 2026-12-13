@@ -14,13 +14,12 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
-import com.ilfforever.fujisync.ui.theme.PanelLow
 
 /**
  * The scene: phone, cable and camera, filmed by a virtual camera that pushes in on each result
- * (the rear screen, the port, the prompt) and pulls back between them. Geometry, words, brushes
- * and the viewport are built once per size and theme; each frame only reads the clock, moves
- * the viewport and paints. Its own graphics layer keeps a frame from re-recording the page.
+ * (the rear screen, then the phone's prompt) and pulls back between them; the cable step stays
+ * wide. Geometry, words, brushes and the viewport are built once per size and theme; each frame
+ * only reads the clock, moves the viewport and paints. Its own graphics layer keeps a frame from re-recording the page.
  */
 @Composable
 internal fun ConnectStage(time: () -> Float, modifier: Modifier = Modifier) {
@@ -49,7 +48,7 @@ internal fun ConnectStage(time: () -> Float, modifier: Modifier = Modifier) {
                         }
                     }
                     val dip = ConnectTimeline.dip(t)
-                    if (dip > 0f) drawRect(PanelLow.copy(alpha = dip))
+                    if (dip > 0f) drawRect(paints.floor, Offset.Zero, size, alpha = dip)
                 }
             },
     )

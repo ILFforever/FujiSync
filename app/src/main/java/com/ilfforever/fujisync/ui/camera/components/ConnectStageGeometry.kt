@@ -10,8 +10,8 @@ import androidx.compose.ui.unit.Density
 /**
  * Where everything sits in the connect scene, in world units (1 world px = 1 screen px at the
  * wide shot). The phone stands on the left; the camera, seen from the back, on the right, its
- * USB-C door on the left flank facing the phone as on an X-H2. Also holds the three framings the
- * virtual camera moves between. Built once per size inside drawWithCache.
+ * USB-C door on the left flank facing the phone as on an X-H2. Also holds the close-up framings
+ * the virtual camera moves between. Built once per size inside drawWithCache.
  */
 internal class ConnectStageGeometry(val size: Size, density: Density) {
     /** Pixels per dp. */
@@ -47,17 +47,20 @@ internal class ConnectStageGeometry(val size: Size, density: Density) {
     val plugLength = px(15f)
     val tongueLength = px(3.5f)
 
-    // Framings: centre and zoom for the rear screen, the camera's port, and the phone's prompt.
+    // Framings: centre and zoom for the rear screen, the app's Scan button, and the prompt.
     val wideCenter: Offset
     val lcdCenter: Offset
     val lcdZoom: Float
-    val portCenter: Offset
-    val portZoom = 1.75f
+    val appCenter: Offset
+    val appZoom: Float
     val promptCenter: Offset
     val promptZoom: Float
 
     /** The prompt card on the phone screen, in world units. */
     val promptCard: Rect
+
+    /** FujiSync's Scan USB Camera button along the bottom of the phone screen. */
+    val scanBar: Rect
 
     init {
         val w = size.width
@@ -117,12 +120,20 @@ internal class ConnectStageGeometry(val size: Size, density: Density) {
 
         lcdCenter = lcd.center
         lcdZoom = minOf(w * 0.86f / lcd.width, h * 0.86f / lcd.height)
-        portCenter = Offset(port.x - px(16f), port.y + px(6f))
 
         val cardH = screen.height * 0.36f
         val cardTop = screen.top + screen.height * 0.38f
         promptCard = Rect(screen.left + px(3f), cardTop, screen.right - px(3f), cardTop + cardH)
         promptCenter = Offset(screen.center.x, promptCard.center.y - px(2f))
         promptZoom = minOf(w * 0.60f / screen.width, h * 0.92f / (promptCard.height + px(24f)))
+
+        val barPad = px(4.5f)
+        val barH = px(9f)
+        val barTop = screen.bottom - barPad - barH - px(2f)
+        scanBar = Rect(screen.left + barPad, barTop, screen.right - barPad, barTop + barH)
+        // The lower half of the phone screen: slot board, Scan button, room for the fingertip.
+        appZoom = minOf(promptZoom * 0.86f, h * 0.9f / (screen.height * 0.62f))
+        // Button about three quarters of the way down the frame.
+        appCenter = Offset(screen.center.x, scanBar.center.y - h * 0.26f / appZoom)
     }
 }

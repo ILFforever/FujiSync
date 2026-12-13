@@ -33,10 +33,10 @@ private val AnimationShape = RoundedCornerShape(16.dp)
 
 /**
  * The three connect steps acted out on one stage and filmed like a short demo, looping: push
- * in on the camera's rear screen as the menu is set to USB RAW CONV./BACKUP RESTORE, pull back
- * as the cable goes from phone to camera and clicks home, then in on the phone as OK is tapped
- * on the Android USB prompt. A step track above and a caption below follow the same clock. With system
- * animations off it holds the finished frame instead.
+ * in on the camera's rear screen as the menu is set to USB RAW CONV./BACKUP RESTORE, back out
+ * to a wide shot as the cable goes from phone to camera and clicks home, then in on the phone
+ * as Scan USB Camera is tapped and then OK on the Android USB prompt. A step track above and a
+ * caption below follow the same clock. With system animations off it holds the finished frame instead.
  */
 @Composable
 internal fun ConnectStepsAnimation(modifier: Modifier = Modifier) {
@@ -51,9 +51,10 @@ internal fun ConnectStepsAnimation(modifier: Modifier = Modifier) {
     } else {
         remember { mutableFloatStateOf(ConnectTimeline.STATIC_FRAME) }
     }
-    // Only these two recompose, and only when they change; everything else reads the clock
+    // Only these three recompose, and only when they change; everything else reads the clock
     // while drawing.
     val step by remember { derivedStateOf { ConnectTimeline.stepAt(clock.value) } }
+    val caption by remember { derivedStateOf { ConnectTimeline.captionAt(clock.value) } }
     val menuDepth by remember { derivedStateOf { ConnectTimeline.menuDepth(clock.value) } }
     val time = remember { { clock.value } }
 
@@ -65,13 +66,13 @@ internal fun ConnectStepsAnimation(modifier: Modifier = Modifier) {
             .border(1.dp, Border, AnimationShape)
             .semantics {
                 contentDescription = "Animation: on the camera, Set Up, Connection Setting, USB RAW CONV./BACKUP RESTORE; " +
-                    "connect the phone to the camera with a USB-C cable; then tap OK on the phone's USB prompt."
+                    "connect the phone to the camera with a USB-C cable; in FujiSync tap Scan USB Camera, then tap OK on the phone's USB prompt."
             },
     ) {
         ConnectStepTrack(time = time, current = step, modifier = Modifier.padding(start = 14.dp, end = 14.dp, top = 14.dp))
         Spacer(Modifier.height(10.dp))
         ConnectStage(time = time)
         Spacer(Modifier.height(10.dp))
-        ConnectCaption(step = step, menuDepth = menuDepth, modifier = Modifier.padding(start = 14.dp, end = 14.dp, bottom = 14.dp))
+        ConnectCaption(phase = caption, menuDepth = menuDepth, modifier = Modifier.padding(start = 14.dp, end = 14.dp, bottom = 14.dp))
     }
 }

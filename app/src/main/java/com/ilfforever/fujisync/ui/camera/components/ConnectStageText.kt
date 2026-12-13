@@ -47,6 +47,7 @@ internal class ConnectStageText(measurer: TextMeasurer, fontScale: Float, g: Con
     private val tab = TextStyle(fontFamily = SansFamily, fontWeight = FontWeight.Bold, fontSize = (7f * k).sp)
     private val title = TextStyle(fontFamily = SansFamily, fontWeight = FontWeight.SemiBold, fontSize = (8.5f * k).sp, lineHeight = (11f * k).sp)
     private val body = TextStyle(fontFamily = SansFamily, fontSize = (6.8f * k).sp, lineHeight = (9f * k).sp)
+    private val scan = TextStyle(fontFamily = SansFamily, fontWeight = FontWeight.Bold, fontSize = (6.5f * k).sp, letterSpacing = 1.2.sp)
     private val button = TextStyle(fontFamily = SansFamily, fontWeight = FontWeight.SemiBold, fontSize = (7.5f * k).sp, letterSpacing = 0.5.sp)
 
     val setUpRows: Array<TextLayoutResult> = SetUpRows.map { measurer.measure(it, menu) }.toTypedArray()
@@ -74,6 +75,9 @@ internal class ConnectStageText(measurer: TextMeasurer, fontScale: Float, g: Con
         constraints = Constraints(maxWidth = (promptInner - g.px(14f).toInt()).coerceAtLeast(1)),
     )
     val cancel: TextLayoutResult = measurer.measure("CANCEL", button)
+
+    /** FujiSync's Scan button, sized for the close-up on it ([ConnectStageGeometry.appZoom]). */
+    val scanLabel: TextLayoutResult = measurer.measure("SCAN USB CAMERA", scan)
     val ok: TextLayoutResult = measurer.measure("OK", button)
 
     companion object {

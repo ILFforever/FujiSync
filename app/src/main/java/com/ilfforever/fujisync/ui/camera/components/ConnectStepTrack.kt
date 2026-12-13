@@ -28,7 +28,7 @@ import com.ilfforever.fujisync.ui.theme.TextDim
 import com.ilfforever.fujisync.ui.theme.TextMuted
 import com.ilfforever.fujisync.ui.theme.TextPrimary
 
-private val TrackLabels = listOf("USB MODE", "CABLE", "ALLOW")
+private val TrackLabels = listOf("USB MODE", "CABLE", "SCAN, ALLOW")
 
 /**
  * Three hairline bars across the top of the animation, one per step, that fill in gold as the
@@ -99,7 +99,7 @@ private fun TrackSegment(index: Int, label: String, state: TrackState, time: () 
                 fontSize = 9.5.sp,
                 letterSpacing = 1.4.sp,
                 color = labelColor,
-                maxLines = 1,
+                maxLines = 2,
             )
         }
     }
