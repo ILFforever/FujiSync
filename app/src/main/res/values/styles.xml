@@ -13,4 +13,20 @@
         <item name="android:backgroundDimEnabled">false</item>
         <item name="android:windowAnimationStyle">@null</item>
     </style>
+
+    <!-- Colours for the emoji picker, which reads them from its context theme. -->
+    <style name="EmojiPickerOnDark" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:colorAccent">#C99A4E</item>
+        <item name="android:colorControlNormal">#9A948C</item>
+        <item name="android:colorButtonNormal">#2A2623</item>
+        <item name="android:textColorPrimary">#F5F1EC</item>
+        <item name="android:textColorSecondary">#9A948C</item>
+    </style>
+    <style name="EmojiPickerOnLight" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:colorAccent">#9C7127</item>
+        <item name="android:colorControlNormal">#6A645D</item>
+        <item name="android:colorButtonNormal">#E2DBD0</item>
+        <item name="android:textColorPrimary">#1B1814</item>
+        <item name="android:textColorSecondary">#6A645D</item>
+    </style>
 </resources>
