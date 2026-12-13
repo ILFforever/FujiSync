@@ -34,13 +34,13 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
-private const val INTRO_MS = 600
+private const val INTRO_MS = 450
 // The name shows on its own first; the gold full stop arrives at DOT_AT_MS after launch.
-private const val DOT_AT_MS = 1500L
-private const val DOT_MS = 260
-private const val HOLD_AFTER_DOT_MS = 450L
-private const val MOVE_MS = 750
-private const val VEIL_DELAY_MS = 150L
+private const val DOT_AT_MS = 900L
+private const val DOT_MS = 200
+private const val HOLD_AFTER_DOT_MS = 250L
+private const val MOVE_MS = 600
+private const val VEIL_DELAY_MS = 120L
 
 private val ArriveEasing = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
 private val TravelEasing = CubicBezierEasing(0.65f, 0f, 0.35f, 1f)
