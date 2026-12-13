@@ -50,6 +50,7 @@ internal fun WelcomeShortcuts(
     onOpenLibrary: () -> Unit,
     onOpenTransfer: () -> Unit,
     onOpenHowToConnect: () -> Unit,
+    showWebcam: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -93,13 +94,15 @@ internal fun WelcomeShortcuts(
             )
         }
 
-        Spacer(Modifier.height(10.dp))
-        ShortcutRow(
-            title = "Monitor",
-            trailing = "Webcam picture",
-            clickLabel = "Open the monitor",
-            onClick = { MonitorActivity.start(context) },
-        )
+        if (showWebcam) {
+            Spacer(Modifier.height(10.dp))
+            ShortcutRow(
+                title = "Fuji webcam",
+                trailing = "Live picture",
+                clickLabel = "Open Fuji webcam",
+                onClick = { MonitorActivity.start(context) },
+            )
+        }
         Spacer(Modifier.height(10.dp))
         ShortcutRow(
             title = "How to connect",

@@ -424,8 +424,11 @@ class MainActivity : ComponentActivity() {
         // is show its picture, so open the Monitor instead of a recipe scan that would fail.
         if (device?.isFujiWebcam() == true) {
             cameraVm.refreshDevices()
-            MonitorActivity.start(this)
-            return true
+            // Fuji webcam is a developer feature for now; otherwise the camera page explains the mode.
+            if (BuildConfig.DEV_TOOLS_ENABLED && viewModel.uiState.value.settings.developerToolsEnabled) {
+                MonitorActivity.start(this)
+                return true
+            }
         }
         cameraVm.onReconnect()
         return true

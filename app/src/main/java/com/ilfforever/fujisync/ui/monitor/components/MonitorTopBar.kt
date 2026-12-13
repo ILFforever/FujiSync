@@ -45,7 +45,7 @@ internal fun MonitorTopBar(
             Icon(IconClose, contentDescription = "Close", tint = contentColor, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
             Text(
-                text = "MONITOR",
+                text = "FUJI WEBCAM",
                 fontFamily = SansFamily,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 13.sp,

@@ -14,7 +14,7 @@ object UsbVideoClass {
      * (any Fujifilm device with a video interface counts); it only gives the model a name.
      */
     val KNOWN_WEBCAM_PRODUCTS: Map<Int, String> = mapOf(
-        0x02F1 to "X-H2", // fw 5.33, checked on a Mac 2026-12-13
+        0x02F1 to "Fuji webcam", // seen on an X-H2, fw 5.33, checked on a Mac 2026-12-13
     )
 }
 

@@ -64,6 +64,7 @@ fun ConnectGuide(
     onScanErrorFaded: () -> Unit = {},
     howToConnectOpen: Boolean = false,
     onHowToConnectOpenChange: (Boolean) -> Unit = {},
+    showWebcam: Boolean = false,
 ) {
     var troubleshootOpen by remember { mutableStateOf(false) }
 
@@ -85,6 +86,7 @@ fun ConnectGuide(
                         onOpenLibrary = onOpenLibrary,
                         onOpenTransfer = onOpenTransfer,
                         onOpenHowToConnect = { onHowToConnectOpenChange(true) },
+                        showWebcam = showWebcam,
                     )
                 }
             }
