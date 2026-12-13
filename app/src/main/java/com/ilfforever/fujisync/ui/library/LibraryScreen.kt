@@ -71,7 +71,8 @@ import com.ilfforever.fujisync.ui.library.components.GroupHeader
 import com.ilfforever.fujisync.ui.library.components.LibraryEmptySearchState
 import com.ilfforever.fujisync.ui.library.components.LibraryFilterSheet
 import com.ilfforever.fujisync.ui.library.components.LibraryFolderGridItem
-import com.ilfforever.fujisync.ui.library.components.LibraryGroupCard
+import com.ilfforever.fujisync.ui.library.components.LibraryFolderHint
+import com.ilfforever.fujisync.ui.library.components.LibraryFolderRow
 import com.ilfforever.fujisync.ui.library.components.LibraryGroupEditorSheet
 import com.ilfforever.fujisync.ui.library.components.LibraryCountRow
 import com.ilfforever.fujisync.ui.library.components.LibraryRecipeRow
@@ -382,39 +383,37 @@ fun LibraryScreen(
                                     ),
                                 ) + entries
                             }
-                        items(groupEntries.chunked(2).size, key = { rowIdx -> "group-card-row-$rowIdx" }) { rowIdx ->
-                            val rowGroups = groupEntries.chunked(2)[rowIdx]
-                            Row(
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            ) {
-                                rowGroups.forEachIndexed { groupIdx, item ->
-                                    val group = item.group
-                                    androidx.compose.runtime.key(group.id, groupEntranceRun) {
-                                        LibraryGroupCard(
-                                            label = group.name,
-                                            count = item.count,
-                                            style = state.data.groupStyles[group.id] ?: LibraryGroupStyle(),
-                                            entranceIndex = rowIdx * 2 + groupIdx,
-                                            entranceRun = groupEntranceRun,
-                                            alreadyEntered = group.id in enteredGroupIds,
-                                            onEntered = { enteredGroupIds.add(group.id) },
-                                            modifier = Modifier.weight(1f),
-                                            onOpen = {
-                                                haptic(FujiHapticEffect.SoftSelection)
-                                                vm.setOpenGroup(group.id)
-                                            },
-                                            onOpenEditor = {
-                                                if (state.editingGroup == null) {
-                                                    haptic(FujiHapticEffect.SheetOpen)
-                                                    vm.setEditingGroup(group.id)
-                                                }
-                                            },
-                                        )
-                                    }
-                                }
-                                if (rowGroups.size == 1) Spacer(Modifier.weight(1f))
+                        items(groupEntries.size, key = { idx -> "group-row-${groupEntries[idx].group.id}" }) { idx ->
+                            val item = groupEntries[idx]
+                            val group = item.group
+                            androidx.compose.runtime.key(group.id, groupEntranceRun) {
+                                LibraryFolderRow(
+                                    label = group.name,
+                                    count = item.count,
+                                    style = state.data.groupStyles[group.id] ?: LibraryGroupStyle(),
+                                    sims = item.recipes.map { it.sim },
+                                    isFirst = idx == 0,
+                                    isLast = idx == groupEntries.lastIndex,
+                                    entranceIndex = idx,
+                                    entranceRun = groupEntranceRun,
+                                    alreadyEntered = group.id in enteredGroupIds,
+                                    onEntered = { enteredGroupIds.add(group.id) },
+                                    modifier = Modifier.padding(top = if (idx == 0) 8.dp else 0.dp),
+                                    onOpen = {
+                                        haptic(FujiHapticEffect.SoftSelection)
+                                        vm.setOpenGroup(group.id)
+                                    },
+                                    onOpenEditor = {
+                                        if (state.editingGroup == null) {
+                                            haptic(FujiHapticEffect.SheetOpen)
+                                            vm.setEditingGroup(group.id)
+                                        }
+                                    },
+                                )
                             }
+                        }
+                        if (groupEntries.isNotEmpty()) {
+                            item(key = "group-row-hint") { LibraryFolderHint() }
                         }
                     } else {
                         val groupId = state.openGroup.orEmpty()

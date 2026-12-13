@@ -1,9 +1,5 @@
 package com.ilfforever.fujisync.ui.library.components
 
-import android.animation.ValueAnimator
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -17,7 +13,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -36,7 +31,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.TextStyle
@@ -45,9 +39,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
-import androidx.emoji2.emojipicker.EmojiPickerView
 import com.ilfforever.fujisync.ui.components.IconFolder
 import com.ilfforever.fujisync.ui.components.IconSearch
 import com.ilfforever.fujisync.ui.haptics.FujiHapticEffect
@@ -568,293 +560,6 @@ internal fun LibraryGroupChip(
             fontFamily = MonoFamily,
             fontSize = 10.sp,
             color = if (active) Bg.copy(alpha = 0.72f) else TextDim,
-        )
-    }
-}
-
-@Composable
-internal fun SheetSectionLabel(label: String) {
-    Text(
-        text = label,
-        fontFamily = MonoFamily,
-        fontSize = 10.sp,
-        letterSpacing = 1.5.sp,
-        color = TextMuted,
-        modifier = Modifier.padding(bottom = 9.dp),
-    )
-}
-
-@Composable
-internal fun SheetNameRow(
-    value: String,
-    originalValue: String,
-    color: Color,
-    onValueChange: (String) -> Unit,
-    onSave: () -> Unit,
-) {
-    val normalized = value.trim()
-    val canSave = normalized.isNotBlank() && normalized != originalValue
-
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(LibrarySheetControlBg)
-            .border(1.dp, if (canSave) color.copy(alpha = 0.72f) else LibrarySheetBorder, RoundedCornerShape(14.dp))
-            .padding(horizontal = 14.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        BasicTextField(
-            value = value,
-            onValueChange = onValueChange,
-            singleLine = true,
-            cursorBrush = androidx.compose.ui.graphics.SolidColor(TextPrimary),
-            textStyle = TextStyle(
-                fontFamily = SansFamily,
-                fontWeight = FontWeight.Bold,
-                fontSize = 14.sp,
-                letterSpacing = 0.4.sp,
-                color = TextPrimary,
-            ),
-            modifier = Modifier.weight(1f),
-            decorationBox = { innerTextField ->
-                if (value.isBlank()) {
-                    Text(
-                        text = "Group name",
-                        fontFamily = SansFamily,
-                        fontSize = 14.sp,
-                        color = TextDim,
-                    )
-                }
-                innerTextField()
-            },
-        )
-        Text(
-            text = "SAVE",
-            fontFamily = SansFamily,
-            fontWeight = FontWeight.Bold,
-            fontSize = 10.5.sp,
-            letterSpacing = 1.3.sp,
-            color = if (canSave) color else TextDim,
-            modifier = Modifier
-                .clip(RoundedCornerShape(999.dp))
-                .clickable(enabled = canSave, onClick = onSave)
-                .padding(horizontal = 2.dp, vertical = 6.dp),
-        )
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-internal fun SheetIdentityRow(
-    icon: String,
-    hasCover: Boolean,
-    color: Color,
-    onIconChange: (String) -> Unit,
-    onChooseImage: () -> Unit,
-    onRemoveImage: () -> Unit,
-) {
-    var pickerOpen by remember { mutableStateOf(false) }
-    val context = LocalContext.current
-    val view = LocalView.current
-
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(LibrarySheetControlBg)
-            .border(1.dp, LibrarySheetBorder, RoundedCornerShape(16.dp))
-            .padding(14.dp),
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(52.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(if (hasCover) Bg.copy(alpha = 0.52f) else color.copy(alpha = 0.18f))
-                    .border(
-                        1.dp,
-                        if (pickerOpen) color else if (hasCover) LibrarySheetBorder else color.copy(alpha = 0.62f),
-                        RoundedCornerShape(14.dp),
-                    )
-                    .clickable {
-                        FujiHaptics.perform(context, view, FujiHapticEffect.Selection)
-                        pickerOpen = !pickerOpen
-                    },
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(text = icon, fontSize = 27.sp, textAlign = TextAlign.Center)
-            }
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = if (hasCover) "Cover image is active" else "Emoji is active",
-                    fontFamily = SansFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 13.sp,
-                    color = TextPrimary,
-                )
-                Spacer(Modifier.height(3.dp))
-                Text(
-                    text = if (hasCover) {
-                        "Emoji is saved, but hidden on the group card while a cover image is set."
-                    } else {
-                        "Tap the square to pick an emoji, or add a cover image."
-                    },
-                    fontFamily = SansFamily,
-                    fontSize = 12.sp,
-                    lineHeight = 16.sp,
-                    color = TextDim,
-                )
-            }
-        }
-
-        if (pickerOpen) {
-            Dialog(onDismissRequest = { pickerOpen = false }) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
-                        .background(LibrarySheetBg)
-                        .navigationBarsPadding(),
-                ) {
-                    Spacer(Modifier.height(15.dp))
-                    AndroidView(
-                        factory = { ctx ->
-                            EmojiPickerView(ctx).apply {
-                                setOnEmojiPickedListener { item ->
-                                    FujiHaptics.perform(context, view, FujiHapticEffect.Confirm)
-                                    onIconChange(item.emoji)
-                                    pickerOpen = false
-                                }
-                            }
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(380.dp),
-                    )
-                }
-            }
-        }
-
-        Spacer(Modifier.height(13.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            SheetMiniAction(
-                label = if (hasCover) "Change Cover" else "Add Cover",
-                color = color,
-                modifier = Modifier.weight(1f),
-                onClick = {
-                    FujiHaptics.perform(context, view, FujiHapticEffect.Selection)
-                    onChooseImage()
-                },
-            )
-            if (hasCover) {
-                SheetMiniAction(
-                    label = "Remove",
-                    color = TextDim,
-                    modifier = Modifier.weight(1f),
-                    onClick = {
-                        FujiHaptics.perform(context, view, FujiHapticEffect.Reject)
-                        onRemoveImage()
-                    },
-                )
-            }
-        }
-    }
-}
-
-@Composable
-internal fun SheetMiniAction(
-    label: String,
-    color: Color,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit,
-) {
-    Box(
-        modifier = modifier
-            .clip(RoundedCornerShape(12.dp))
-            .background(Bg.copy(alpha = 0.62f))
-            .border(1.dp, LibrarySheetBorder, RoundedCornerShape(12.dp))
-            .clickable(onClick = onClick)
-            .padding(vertical = 11.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = label.uppercase(),
-            fontFamily = SansFamily,
-            fontWeight = FontWeight.Bold,
-            fontSize = 10.5.sp,
-            letterSpacing = 1.2.sp,
-            color = color,
-        )
-    }
-}
-
-@Composable
-internal fun SheetColorChoice(
-    color: Color,
-    active: Boolean,
-    onClick: () -> Unit,
-) {
-    val ringScale by animateFloatAsState(
-        targetValue = if (active && ValueAnimator.areAnimatorsEnabled()) 1.08f else 1f,
-        animationSpec = tween(160, easing = FastOutSlowInEasing),
-        label = "library-sheet-color-ring",
-    )
-
-    Box(
-        modifier = Modifier
-            .size(34.dp)
-            .graphicsLayer {
-                scaleX = ringScale
-                scaleY = ringScale
-            }
-            .clip(CircleShape)
-            .background(color)
-            .border(2.dp, if (active) TextPrimary else LibrarySheetBorder, CircleShape)
-            .clickable(onClick = onClick),
-    )
-}
-
-
-@Composable
-internal fun SheetActionRow(
-    label: String,
-    value: String,
-    color: Color,
-    onClick: () -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(LibrarySheetControlBg)
-            .border(1.dp, LibrarySheetBorder, RoundedCornerShape(14.dp))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 14.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = label.uppercase(),
-            fontFamily = SansFamily,
-            fontWeight = FontWeight.Bold,
-            fontSize = 12.sp,
-            letterSpacing = 1.1.sp,
-            color = TextPrimary,
-        )
-        Text(
-            text = value.uppercase(),
-            fontFamily = MonoFamily,
-            fontSize = 10.sp,
-            letterSpacing = 1.1.sp,
-            color = color,
         )
     }
 }
