@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ilfforever.fujisync.ui.components.IconFolder
 import com.ilfforever.fujisync.ui.components.IconTrash
+import com.ilfforever.fujisync.ui.theme.Danger
 import com.ilfforever.fujisync.ui.theme.Bg
 import com.ilfforever.fujisync.ui.theme.BorderStrong
 import com.ilfforever.fujisync.ui.theme.Gold
@@ -79,7 +80,13 @@ internal fun LibrarySelectionBar(
             )
         }
         SelectionIconButton(icon = IconFolder, label = "Move to folder", tint = TextPrimary, onClick = onAddToGroup)
-        SelectionIconButton(icon = IconTrash, label = "Delete", tint = TextMuted, onClick = onDelete)
+        SelectionIconButton(
+            icon = IconTrash,
+            label = "Delete",
+            tint = Danger,
+            container = Danger.copy(alpha = 0.14f),
+            onClick = onDelete,
+        )
     }
 }
 
@@ -89,12 +96,13 @@ private fun SelectionIconButton(
     label: String,
     tint: Color,
     onClick: () -> Unit,
+    container: Color = PanelLow,
 ) {
     Box(
         modifier = Modifier
             .size(42.dp)
             .clip(RoundedCornerShape(11.dp))
-            .background(PanelLow)
+            .background(container)
             .clickable(onClickLabel = label, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
