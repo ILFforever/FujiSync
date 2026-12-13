@@ -1,12 +1,9 @@
 package com.ilfforever.fujisync.ui.library.components
 
 import android.animation.ValueAnimator
-import android.graphics.BitmapFactory
-import android.net.Uri
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.updateTransition
 import androidx.compose.animation.fadeIn
@@ -43,7 +40,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -51,9 +47,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.TextStyle
@@ -61,15 +54,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
-import androidx.emoji2.emojipicker.EmojiPickerView
-import com.ilfforever.fujisync.ui.components.BlurredImagePlaceholder
 import com.ilfforever.fujisync.ui.components.DeleteConfirmDialog
-import com.ilfforever.fujisync.ui.components.IconMoreVertical
 import com.ilfforever.fujisync.ui.components.IconPlus
-import com.ilfforever.fujisync.ui.components.ImageLoadState
-import com.ilfforever.fujisync.ui.components.decodeSampledBitmap
 import com.ilfforever.fujisync.ui.haptics.FujiHapticEffect
 import com.ilfforever.fujisync.ui.haptics.FujiHaptics
 import com.ilfforever.fujisync.ui.model.LibraryGroupStyle
@@ -79,150 +66,9 @@ import com.ilfforever.fujisync.ui.theme.Gold
 import com.ilfforever.fujisync.ui.theme.MonoFamily
 import com.ilfforever.fujisync.ui.theme.SansFamily
 import com.ilfforever.fujisync.ui.theme.TextDim
-import com.ilfforever.fujisync.ui.theme.TextMuted
 import com.ilfforever.fujisync.ui.theme.TextPrimary
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-
-@Composable
-internal fun LibraryGroupCard(
-    label: String,
-    count: Int,
-    style: LibraryGroupStyle,
-    entranceIndex: Int,
-    entranceRun: Int,
-    alreadyEntered: Boolean = false,
-    onEntered: () -> Unit = {},
-    modifier: Modifier = Modifier,
-    onOpen: () -> Unit,
-    onOpenEditor: () -> Unit,
-) {
-    val context = LocalContext.current
-    val imageState by produceState(ImageLoadState(null, null), style.imageUri) {
-        val uri = style.imageUri?.let { Uri.parse(it) } ?: return@produceState
-        val preview = withContext(Dispatchers.IO) { decodeSampledBitmap(context, uri, maxPx = 16) }
-        value = ImageLoadState(preview = preview, full = null)
-        val full = withContext(Dispatchers.IO) {
-            runCatching {
-                val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, opts) }
-                val targetPx = (context.resources.displayMetrics.density * 320).toInt().coerceAtLeast(1)
-                opts.inSampleSize = generateSequence(1) { it * 2 }
-                    .first { it * targetPx >= opts.outWidth.coerceAtLeast(1) }
-                opts.inJustDecodeBounds = false
-                context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, opts) }
-                    ?.asImageBitmap()
-            }.getOrNull()
-        }
-        value = ImageLoadState(preview = preview, full = full)
-    }
-    val accent = groupAccent(style.color)
-    val motionEnabled = ValueAnimator.areAnimatorsEnabled()
-    var entered by remember(entranceRun) { mutableStateOf(!motionEnabled || alreadyEntered) }
-    LaunchedEffect(entranceRun, motionEnabled, alreadyEntered) {
-        if (!entered) {
-            kotlinx.coroutines.delay((entranceIndex * 55L).coerceAtMost(220L))
-            entered = true
-        }
-        onEntered()
-    }
-    val entranceProgress by animateFloatAsState(
-        targetValue = if (entered) 1f else 0f,
-        animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing),
-        label = "library-folder-entrance",
-    )
-
-    Column(
-        modifier = modifier
-            .height(156.dp)
-            .graphicsLayer {
-                if (motionEnabled) {
-                    alpha = entranceProgress
-                    translationY = (1f - entranceProgress) * 22.dp.toPx()
-                }
-            }
-            .clip(RoundedCornerShape(14.dp))
-            .background(PanelGroupBg)
-            .border(1.dp, Border, RoundedCornerShape(14.dp))
-            .clickable(onClick = onOpen),
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(82.dp)
-                .background(accent.copy(alpha = 0.18f)),
-        ) {
-            if (style.imageUri != null) {
-                BlurredImagePlaceholder(
-                    state = imageState,
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop,
-                )
-                // dim overlay so text below stays readable
-                val overlayAlpha by animateFloatAsState(
-                    targetValue = if (imageState.full != null) 0.28f else 0f,
-                    animationSpec = tween(380, easing = FastOutSlowInEasing),
-                    label = "group-overlay-alpha",
-                )
-                Box(
-                    modifier = Modifier
-                        .matchParentSize()
-                        .background(Color.Black.copy(alpha = overlayAlpha)),
-                )
-            } else {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.Center)
-                        .size(42.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(Bg.copy(alpha = 0.72f))
-                        .border(1.dp, accent.copy(alpha = 0.7f), RoundedCornerShape(12.dp)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(text = style.icon, fontSize = 22.sp, lineHeight = 22.sp)
-                }
-            }
-        }
-        Column(modifier = Modifier.padding(12.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = label.uppercase(),
-                    fontFamily = SansFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 13.sp,
-                    letterSpacing = 1.2.sp,
-                    color = TextPrimary,
-                    maxLines = 1,
-                    modifier = Modifier.weight(1f),
-                )
-                Icon(
-                    IconMoreVertical,
-                    contentDescription = "Edit group",
-                    tint = TextMuted,
-                    modifier = Modifier
-                        .size(26.dp)
-                        .clip(CircleShape)
-                        .clickable(onClick = onOpenEditor)
-                        .padding(4.dp),
-                )
-            }
-            Spacer(Modifier.height(4.dp))
-            Text(
-                text = "$count RECIPES",
-                fontFamily = MonoFamily,
-                fontSize = 10.sp,
-                letterSpacing = 1.sp,
-                color = TextDim,
-            )
-        }
-    }
-}
 
 @Composable
 internal fun CreateLibraryGroupDialog(
