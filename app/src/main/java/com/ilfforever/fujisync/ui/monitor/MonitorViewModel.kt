@@ -52,6 +52,7 @@ class MonitorViewModel @Inject constructor(
     private var scannedMode = CameraUsbMode.NotPlugged
     private var lastScanLine = ""
     private var lastStage: Any? = null
+    private var scannedModel: String? = null
 
     init {
         WebcamLog.init(appContext)
@@ -135,6 +136,7 @@ class MonitorViewModel @Inject constructor(
             .onFailure { WebcamLog.e("USB scan failed", it) }
             .getOrDefault(emptyList())
         scannedMode = devices.firstOrNull()?.mode ?: CameraUsbMode.NotPlugged
+        scannedModel = devices.firstOrNull()?.productName
         val webcam = devices.firstOrNull { it.mode == CameraUsbMode.Webcam }
         val phase = session.state.value.phase
         val idle = phase == UvcPhase.Idle || phase == UvcPhase.Detached
@@ -168,7 +170,7 @@ class MonitorViewModel @Inject constructor(
             s.phase == UvcPhase.PermissionDenied -> MonitorStage.UsbPermissionDenied
             s.phase == UvcPhase.Error -> MonitorStage.Failed(s.error ?: "The feed could not start.")
             scannedMode == CameraUsbMode.Ptp || scannedMode == CameraUsbMode.CardReader ||
-                scannedMode == CameraUsbMode.Other -> MonitorStage.WrongMode(scannedMode)
+                scannedMode == CameraUsbMode.Other -> MonitorStage.WrongMode(scannedMode, scannedModel)
             scannedMode == CameraUsbMode.Webcam -> MonitorStage.Opening
             else -> MonitorStage.NoCamera
         }

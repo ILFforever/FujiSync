@@ -1,13 +1,14 @@
 package com.ilfforever.fujisync.ui.monitor.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -23,6 +24,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ilfforever.fujisync.ui.components.PrimaryCTA
 import com.ilfforever.fujisync.ui.components.SectionLabel
+import com.ilfforever.fujisync.ui.profile.components.CameraHeroImage
+import com.ilfforever.fujisync.ui.theme.Border
 import com.ilfforever.fujisync.ui.theme.Gold
 import com.ilfforever.fujisync.ui.theme.MonoFamily
 import com.ilfforever.fujisync.ui.theme.PanelLow
@@ -31,21 +34,22 @@ import com.ilfforever.fujisync.ui.theme.TextDim
 import com.ilfforever.fujisync.ui.theme.TextMuted
 import com.ilfforever.fujisync.ui.theme.TextPrimary
 
-/** A short note about where things stand, and the one action that moves it on, if any. */
+/** Where things stand, and the one action that moves it on, if any. */
 internal data class MonitorNotice(
     val title: String,
     val body: String,
     val detail: List<String> = emptyList(),
+    val model: String? = null,
     val action: String? = null,
 )
 
 private val Steps = listOf(
-    "Set the USB mode to webcam" to "Find it in the camera's connection settings.",
-    "Use a cable that carries data" to "Charge-only USB-C cables will not show the camera.",
-    "Plug the camera into the phone" to "The picture appears about 2 seconds after it connects.",
+    "On the camera, set the USB mode to webcam.",
+    "Use a USB-C cable that carries data, not one made only for charging.",
+    "Plug the camera into the phone. The picture opens by itself.",
 )
 
-/** Shown whenever there is no picture to show: the three setup steps and the current notice. */
+/** Shown whenever there is no picture: an intro, the status panel and the three setup steps. */
 @Composable
 internal fun MonitorSetupGuide(
     notice: MonitorNotice,
@@ -60,30 +64,18 @@ internal fun MonitorSetupGuide(
                 .padding(horizontal = 16.dp),
         ) {
             Text(
-                text = "Your phone\nas a monitor.",
-                fontFamily = SansFamily,
-                fontWeight = FontWeight.Bold,
-                fontSize = 34.sp,
-                lineHeight = 38.sp,
-                color = TextPrimary,
-            )
-            Spacer(Modifier.height(10.dp))
-            Text(
-                text = "See what the camera sees over a USB-C cable. It only reads the picture and never changes a camera setting.",
+                text = "See what the camera sees, to frame a shot from the phone. FujiSync only reads the picture and changes nothing on the camera.",
                 fontFamily = SansFamily,
                 fontSize = 14.sp,
                 lineHeight = 21.sp,
                 color = TextMuted,
+                modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 6.dp),
             )
-            Spacer(Modifier.height(24.dp))
-            NoticePanel(notice)
-            Spacer(Modifier.height(24.dp))
-            SectionLabel("The steps")
-            Spacer(Modifier.height(10.dp))
-            Column(
-                modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(PanelLow).padding(vertical = 6.dp),
-            ) {
-                Steps.forEachIndexed { index, (title, body) -> StepRow(index + 1, title, body) }
+            Spacer(Modifier.height(20.dp))
+            StatusPanel(notice)
+            SectionLabel("Set up", modifier = Modifier.padding(start = 4.dp, top = 26.dp, bottom = 8.dp))
+            Column(modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(PanelLow)) {
+                Steps.forEachIndexed { index, text -> StepRow(index + 1, text, last = index == Steps.lastIndex) }
             }
             Spacer(Modifier.height(24.dp))
         }
@@ -95,38 +87,43 @@ internal fun MonitorSetupGuide(
     }
 }
 
+/** The camera image faded in on the right, like the Profile camera card, with the status text over it. */
 @Composable
-private fun NoticePanel(notice: MonitorNotice) {
-    Column(
+private fun StatusPanel(notice: MonitorNotice) {
+    Box(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(PanelLow)
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+            .heightIn(min = 150.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(PanelLow),
     ) {
-        Text(notice.title, fontFamily = SansFamily, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, color = TextPrimary)
-        Text(notice.body, fontFamily = SansFamily, fontSize = 13.sp, lineHeight = 19.sp, color = TextMuted)
-        notice.detail.forEach { line ->
-            Text(line, fontFamily = MonoFamily, fontSize = 12.sp, lineHeight = 17.sp, color = TextDim)
+        // matchParentSize so the oversized hero image never sets the panel's height.
+        notice.model?.let { model -> Box(modifier = Modifier.matchParentSize()) { CameraHeroImage(model) } }
+        Column(modifier = Modifier.padding(18.dp).padding(end = if (notice.model != null) 96.dp else 0.dp)) {
+            Text(
+                notice.title,
+                fontFamily = SansFamily,
+                fontWeight = FontWeight.Medium,
+                fontSize = 17.sp,
+                lineHeight = 22.sp,
+                color = TextPrimary,
+            )
+            Spacer(Modifier.height(6.dp))
+            Text(notice.body, fontFamily = SansFamily, fontSize = 13.sp, lineHeight = 19.sp, color = TextMuted)
+            notice.detail.forEach { line ->
+                Text(line, fontFamily = MonoFamily, fontSize = 12.sp, lineHeight = 17.sp, color = TextDim, modifier = Modifier.padding(top = 4.dp))
+            }
         }
     }
 }
 
 @Composable
-private fun StepRow(number: Int, title: String, body: String) {
-    Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
-        Text(
-            text = number.toString(),
-            fontFamily = MonoFamily,
-            fontSize = 13.sp,
-            color = Gold,
-            modifier = Modifier.width(22.dp),
-        )
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(title, fontFamily = SansFamily, fontWeight = FontWeight.Medium, fontSize = 15.sp, color = TextPrimary)
-            Text(body, fontFamily = SansFamily, fontSize = 13.sp, lineHeight = 18.sp, color = TextMuted)
+private fun StepRow(number: Int, text: String, last: Boolean) {
+    Column {
+        Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp)) {
+            Text(number.toString(), fontFamily = MonoFamily, fontSize = 13.sp, color = Gold, modifier = Modifier.width(24.dp))
+            Text(text, fontFamily = SansFamily, fontSize = 14.sp, lineHeight = 20.sp, color = TextPrimary)
         }
+        if (!last) Box(modifier = Modifier.fillMaxWidth().padding(start = 40.dp).height(1.dp).background(Border))
     }
 }
-

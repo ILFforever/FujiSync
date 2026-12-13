@@ -14,7 +14,7 @@ sealed interface MonitorStage {
     data object NoCamera : MonitorStage
 
     /** A Fujifilm body is plugged in, but its USB mode is not webcam. */
-    data class WrongMode(val mode: CameraUsbMode) : MonitorStage
+    data class WrongMode(val mode: CameraUsbMode, val model: String? = null) : MonitorStage
 
     /** Webcam found; asking for USB access or opening the stream. */
     data object Opening : MonitorStage
