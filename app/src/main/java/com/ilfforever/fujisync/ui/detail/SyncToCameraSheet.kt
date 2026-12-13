@@ -141,7 +141,7 @@ internal fun SyncToCameraSheet(
                             val current = slotMap[slot]
                             SyncSlotRow(
                                 slot = slot,
-                                recipeName = namedOrNull(current?.name, slot),
+                                recipeName = slotRecipeName(current?.name, slot),
                                 sim = current?.sim,
                                 selected = slot == selectedSlot,
                                 onClick = { selectedSlot = slot },
@@ -150,7 +150,7 @@ internal fun SyncToCameraSheet(
                     }
                     Spacer(Modifier.height(16.dp))
                     Text(
-                        text = replaceLine(recipeName, namedOrNull(slotMap[selectedSlot]?.name, selectedSlot), selectedSlot),
+                        text = replaceLine(slotReplacement(selectedSlot, recipe, slotMap[selectedSlot])),
                         fontFamily = SansFamily,
                         fontSize = 14.sp,
                         lineHeight = 20.sp,
@@ -173,7 +173,7 @@ internal fun SyncToCameraSheet(
         DeleteConfirmDialog(
             eyebrow = "WRITE TO CAMERA",
             title = selectedSlot,
-            body = slotReplacement(selectedSlot, recipe, slotMap[selectedSlot]).confirmText(),
+            body = slotReplacement(selectedSlot, recipe, slotMap[selectedSlot]).text(),
             confirmLabel = "Write to $selectedSlot",
             confirmColor = Gold,
             onConfirm = { onWriteToSlot(selectedSlot) },
@@ -183,17 +183,12 @@ internal fun SyncToCameraSheet(
 }
 
 /** "Tidewash Neg will replace Fujicolor Superia in C4." with both names lifted. */
-private fun replaceLine(incoming: String, current: String?, slot: String) = buildAnnotatedString {
-    withStyle(SpanStyle(color = TextPrimary)) { append(incoming) }
-    if (current.isNullOrBlank()) {
-        append(" will go into $slot.")
-    } else {
-        append(" will replace ")
-        withStyle(SpanStyle(color = TextPrimary)) { append(current) }
-        append(" in $slot.")
+private fun replaceLine(replacement: SlotReplacement) = buildAnnotatedString {
+    replacement.segments().forEach { segment ->
+        if (segment.isName) {
+            withStyle(SpanStyle(color = TextPrimary)) { append(segment.text) }
+        } else {
+            append(segment.text)
+        }
     }
 }
-
-/** The camera fills a blank slot name with the slot code ("C3"), so treat that as no name. */
-private fun namedOrNull(name: String?, slot: String): String? =
-    name?.trim()?.takeIf { it.isNotEmpty() && !it.equals(slot, ignoreCase = true) }
