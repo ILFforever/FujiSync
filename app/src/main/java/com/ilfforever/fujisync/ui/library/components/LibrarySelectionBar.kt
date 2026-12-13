@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -50,8 +49,8 @@ internal fun LibrarySelectionBar(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .navigationBarsPadding()
-            .padding(horizontal = 16.dp, vertical = 12.dp)
+            // The tab bar below already clears the system navigation bar, so no extra inset here.
+            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 6.dp)
             // Lifted off the cards: a real shadow, a lighter tone and a firmer edge.
             .shadow(20.dp, BarShape, ambientColor = Color.Black.copy(alpha = 0.5f), spotColor = Color.Black.copy(alpha = 0.5f))
             .clip(BarShape)
