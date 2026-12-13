@@ -116,6 +116,7 @@ class UvcMonitorSession(
                 val held = usbManager.hasPermission(target)
                 WebcamLog.i("USB permission answered: granted=$granted heldNow=$held extras=${intent.extras?.keySet()}")
                 clearPermissionReceiver()
+                probeAccess(target)
                 if (granted || held) {
                     onGranted()
                 } else {
@@ -134,6 +135,21 @@ class UvcMonitorSession(
             clearPermissionReceiver()
             _state.update { s -> s.copy(phase = UvcPhase.Error, error = "USB access could not be requested.") }
         }
+    }
+
+    /** Diagnostics only: what Android says about this device right after the user answered. */
+    private fun probeAccess(target: UsbDevice) {
+        val granted = { p: String -> ContextCompat.checkSelfPermission(context, p) == android.content.pm.PackageManager.PERMISSION_GRANTED }
+        WebcamLog.i("probe: CAMERA=${granted(android.Manifest.permission.CAMERA)} RECORD_AUDIO=${granted(android.Manifest.permission.RECORD_AUDIO)} sdk=${Build.VERSION.SDK_INT} rom=${Build.DISPLAY}")
+        runCatching { usbManager.openDevice(target) }
+            .onSuccess { c ->
+                WebcamLog.i("probe: our own openDevice -> ${if (c == null) "null" else "opened (fd ${c.fileDescriptor})"}")
+                c?.close()
+            }
+            .onFailure { WebcamLog.e("probe: our own openDevice threw", it) }
+        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+            WebcamLog.i("probe: 500 ms later hasPermission=${usbManager.hasPermission(target)}")
+        }, 500)
     }
 
     private fun clearPermissionReceiver() {
