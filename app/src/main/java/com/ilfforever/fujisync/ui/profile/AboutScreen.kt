@@ -114,7 +114,7 @@ fun AboutScreen(
         ) {
             DisclaimerScreen(
                 onAccept = { disclaimerOpen = false },
-                actionLabel = "CLOSE",
+                actionLabel = "Close",
             )
         }
     }

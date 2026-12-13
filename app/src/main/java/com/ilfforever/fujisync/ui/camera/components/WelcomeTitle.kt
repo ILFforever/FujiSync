@@ -15,37 +15,23 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ilfforever.fujisync.R
+import com.ilfforever.fujisync.ui.components.BrandTitle
 import com.ilfforever.fujisync.ui.components.SectionLabel
-import com.ilfforever.fujisync.ui.theme.Gold
+import com.ilfforever.fujisync.ui.splash.SplashSlot
+import com.ilfforever.fujisync.ui.splash.splashTarget
 import com.ilfforever.fujisync.ui.theme.SansFamily
 import com.ilfforever.fujisync.ui.theme.TextMuted
-import com.ilfforever.fujisync.ui.theme.TextPrimary
 
 /** "Welcome to FujiSync." with the gold full stop, shared by both welcome layouts. */
 @Composable
 internal fun WelcomeTitle(body: String, modifier: Modifier = Modifier, bodyWidth: Dp? = null) {
     Column(modifier = modifier) {
         SectionLabel(text = "Welcome to")
-        Text(
-            text = buildAnnotatedString {
-                append("FujiSync")
-                withStyle(SpanStyle(color = Gold)) { append(".") }
-            },
-            fontFamily = SansFamily,
-            fontWeight = FontWeight.SemiBold,
-            fontSize = 44.sp,
-            lineHeight = 50.sp,
-            letterSpacing = (-0.8).sp,
-            color = TextPrimary,
-        )
+        BrandTitle(modifier = Modifier.splashTarget(SplashSlot.Title, priority = 0))
         Text(
             text = body,
             fontFamily = SansFamily,
