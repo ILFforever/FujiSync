@@ -65,17 +65,16 @@ import com.ilfforever.fujisync.ui.components.Wordmark
 import com.ilfforever.fujisync.ui.haptics.FujiHapticEffect
 import com.ilfforever.fujisync.ui.haptics.FujiHaptics
 import com.ilfforever.fujisync.ui.library.components.AddRecipeDrawer
-import com.ilfforever.fujisync.ui.library.components.BottomDivider
 import com.ilfforever.fujisync.ui.library.components.BulkGroupDialog
 import com.ilfforever.fujisync.ui.library.components.CreateLibraryGroupDialog
 import com.ilfforever.fujisync.ui.library.components.GroupHeader
 import com.ilfforever.fujisync.ui.library.components.LibraryEmptySearchState
-import com.ilfforever.fujisync.ui.library.components.LibraryFilterDialog
+import com.ilfforever.fujisync.ui.library.components.LibraryFilterSheet
 import com.ilfforever.fujisync.ui.library.components.LibraryFolderGridItem
-import com.ilfforever.fujisync.ui.library.components.LibraryGroupCard
+import com.ilfforever.fujisync.ui.library.components.LibraryFolderHint
+import com.ilfforever.fujisync.ui.library.components.LibraryFolderRow
 import com.ilfforever.fujisync.ui.library.components.LibraryGroupEditorSheet
-import com.ilfforever.fujisync.ui.library.components.LibraryGroupToggleButton
-import com.ilfforever.fujisync.ui.library.components.LibraryModeButton
+import com.ilfforever.fujisync.ui.library.components.LibraryCountRow
 import com.ilfforever.fujisync.ui.library.components.LibraryRecipeRow
 import com.ilfforever.fujisync.ui.library.components.LibrarySearchField
 import com.ilfforever.fujisync.ui.library.components.LibrarySelectionBar
@@ -85,15 +84,14 @@ import com.ilfforever.fujisync.ui.model.LibraryGroupUiModel
 import com.ilfforever.fujisync.ui.model.LibraryRecipeUiModel
 import com.ilfforever.fujisync.ui.theme.Bg
 import com.ilfforever.fujisync.ui.theme.Gold
-import com.ilfforever.fujisync.ui.theme.MonoFamily
 import com.ilfforever.fujisync.ui.theme.SansFamily
-import com.ilfforever.fujisync.ui.theme.TextMuted
 import com.ilfforever.fujisync.ui.theme.TextPrimary
 
 @Composable
 fun LibraryScreen(
     showImages: Boolean = false,
     showCardImageCount: Boolean = true,
+    compactCards: Boolean = true,
     favoritesOnTop: Boolean = false,
     scrollToTopSignal: Boolean = false,
     onOpenItem: (LibraryRecipeUiModel) -> Unit,
@@ -103,7 +101,8 @@ fun LibraryScreen(
     onImportFromScreenshot: () -> Unit = {},
     onImportFromQr: () -> Unit = {},
     onScanTileGuide: () -> Unit = {},
-    onComposeSet: () -> Unit = {},
+    /** Opens Compose a set with the picked recipes, in list order. */
+    onComposeSet: (List<LibraryRecipeUiModel>) -> Unit = {},
 ) {
     val vm: LibraryViewModel = androidx.hilt.navigation.compose.hiltViewModel()
     val state by vm.screenState.collectAsState()
@@ -316,54 +315,38 @@ fun LibraryScreen(
                 }
             }
 
-            // Count + sort row
-            Column {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = if (state.selectedRecipeIds.isNotEmpty()) {
-                            "${state.selectedRecipeIds.size} SELECTED"
-                        } else if (state.activeFilterCount > 0 || state.searchQuery.isNotBlank()) {
-                            "${state.sorted.size} OF ${state.data.recipes.size} RECIPES"
-                        } else {
-                            "${state.sorted.size} RECIPES"
-                        },
-                        fontFamily = MonoFamily,
-                        fontSize = 11.sp,
-                        letterSpacing = 1.4.sp,
-                        color = if (state.selectedRecipeIds.isEmpty()) TextMuted else Gold,
-                    )
-                    Row(
-                        modifier = Modifier.padding(4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        LibraryGroupToggleButton(
-                            groupedView = state.groupedView,
-                            onClick = {
-                                haptic(FujiHapticEffect.Confirm)
-                                vm.setGroupedView(!state.groupedView)
-                            },
-                        )
-                        LibraryModeButton(
-                            groupedView = state.groupedView,
-                            organizing = state.organizing,
-                            openGroup = state.openGroup,
-                            onClick = {
-                                if (state.groupedView && state.openGroup == null) {
-                                    vm.setCreateGroupOpen(true)
-                                } else {
-                                    vm.setOrganizing(!state.organizing)
-                                }
-                            },
-                        )
+            // Count + sort row; doubles as the selection header after a long press
+            LibraryCountRow(
+                countLabel = if (state.activeFilterCount > 0 || state.searchQuery.isNotBlank()) {
+                    "${state.sorted.size} OF ${state.data.recipes.size} RECIPES"
+                } else {
+                    "${state.sorted.size} RECIPES"
+                },
+                selectedCount = state.selectedRecipeIds.size,
+                groupedView = state.groupedView,
+                organizing = state.organizing,
+                openGroup = state.openGroup,
+                onToggleGroupedView = {
+                    haptic(FujiHapticEffect.Confirm)
+                    vm.setGroupedView(!state.groupedView)
+                },
+                onModeClick = {
+                    if (state.groupedView && state.openGroup == null) {
+                        vm.setCreateGroupOpen(true)
+                    } else {
+                        vm.setOrganizing(!state.organizing)
                     }
-                }
-                BottomDivider()
-            }
+                },
+                onSelectAll = {
+                    haptic(FujiHapticEffect.SoftSelection)
+                    val visible = state.openGroup?.let { visibleGrouped[it].orEmpty() } ?: state.sorted
+                    vm.setSelectedRecipeIds(visible.map { it.id }.toSet())
+                },
+                onClearSelection = {
+                    haptic(FujiHapticEffect.SheetDismiss)
+                    vm.clearSelection()
+                },
+            )
 
             // Recipe list
             LazyColumn(
@@ -400,39 +383,37 @@ fun LibraryScreen(
                                     ),
                                 ) + entries
                             }
-                        items(groupEntries.chunked(2).size, key = { rowIdx -> "group-card-row-$rowIdx" }) { rowIdx ->
-                            val rowGroups = groupEntries.chunked(2)[rowIdx]
-                            Row(
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            ) {
-                                rowGroups.forEachIndexed { groupIdx, item ->
-                                    val group = item.group
-                                    androidx.compose.runtime.key(group.id, groupEntranceRun) {
-                                        LibraryGroupCard(
-                                            label = group.name,
-                                            count = item.count,
-                                            style = state.data.groupStyles[group.id] ?: LibraryGroupStyle(),
-                                            entranceIndex = rowIdx * 2 + groupIdx,
-                                            entranceRun = groupEntranceRun,
-                                            alreadyEntered = group.id in enteredGroupIds,
-                                            onEntered = { enteredGroupIds.add(group.id) },
-                                            modifier = Modifier.weight(1f),
-                                            onOpen = {
-                                                haptic(FujiHapticEffect.SoftSelection)
-                                                vm.setOpenGroup(group.id)
-                                            },
-                                            onOpenEditor = {
-                                                if (state.editingGroup == null) {
-                                                    haptic(FujiHapticEffect.SheetOpen)
-                                                    vm.setEditingGroup(group.id)
-                                                }
-                                            },
-                                        )
-                                    }
-                                }
-                                if (rowGroups.size == 1) Spacer(Modifier.weight(1f))
+                        items(groupEntries.size, key = { idx -> "group-row-${groupEntries[idx].group.id}" }) { idx ->
+                            val item = groupEntries[idx]
+                            val group = item.group
+                            androidx.compose.runtime.key(group.id, groupEntranceRun) {
+                                LibraryFolderRow(
+                                    label = group.name,
+                                    count = item.count,
+                                    style = state.data.groupStyles[group.id] ?: LibraryGroupStyle(),
+                                    sims = item.recipes.map { it.sim },
+                                    isFirst = idx == 0,
+                                    isLast = idx == groupEntries.lastIndex,
+                                    entranceIndex = idx,
+                                    entranceRun = groupEntranceRun,
+                                    alreadyEntered = group.id in enteredGroupIds,
+                                    onEntered = { enteredGroupIds.add(group.id) },
+                                    modifier = Modifier.padding(top = if (idx == 0) 8.dp else 0.dp),
+                                    onOpen = {
+                                        haptic(FujiHapticEffect.SoftSelection)
+                                        vm.setOpenGroup(group.id)
+                                    },
+                                    onOpenEditor = {
+                                        if (state.editingGroup == null) {
+                                            haptic(FujiHapticEffect.SheetOpen)
+                                            vm.setEditingGroup(group.id)
+                                        }
+                                    },
+                                )
                             }
+                        }
+                        if (groupEntries.isNotEmpty()) {
+                            item(key = "group-row-hint") { LibraryFolderHint() }
                         }
                     } else {
                         val groupId = state.openGroup.orEmpty()
@@ -454,6 +435,7 @@ fun LibraryScreen(
                                 organizing = state.organizing,
                                 showImages = showImages,
                                 showCardImageCount = showCardImageCount,
+                                compactCards = compactCards,
                                 customGroupRecipeId = state.customGroupRecipeId,
                                 customGroupDraft = state.customGroupDraft,
                                 onCustomGroupDraftChange = vm::setCustomGroupDraft,
@@ -493,6 +475,7 @@ fun LibraryScreen(
                             organizing = state.organizing,
                             showImages = showImages,
                             showCardImageCount = showCardImageCount,
+                                compactCards = compactCards,
                             customGroupRecipeId = state.customGroupRecipeId,
                             customGroupDraft = state.customGroupDraft,
                             onCustomGroupDraftChange = vm::setCustomGroupDraft,
@@ -522,7 +505,7 @@ fun LibraryScreen(
                         )
                     }
                 }
-                item { Spacer(Modifier.height(if (state.selectedRecipeIds.isEmpty()) 24.dp else 104.dp)) }
+                item { Spacer(Modifier.height(if (state.selectedRecipeIds.isEmpty()) 24.dp else 92.dp)) }
             }
         }
 
@@ -570,10 +553,11 @@ fun LibraryScreen(
             modifier = Modifier.align(Alignment.BottomCenter),
         ) {
             LibrarySelectionBar(
-                selectedCount = state.selectedRecipeIds.size,
-                onClear = {
-                    haptic(FujiHapticEffect.SheetDismiss)
+                onComposeSet = {
+                    haptic(FujiHapticEffect.SheetOpen)
+                    val picked = state.data.recipes.filter { it.id in state.selectedRecipeIds }
                     vm.clearSelection()
+                    onComposeSet(picked)
                 },
                 onAddToGroup = {
                     haptic(FujiHapticEffect.SheetOpen)
@@ -611,40 +595,37 @@ fun LibraryScreen(
                     onImportFromScreenshot = { haptic(FujiHapticEffect.Selection); showAddDrawer = false; onImportFromScreenshot() },
                     onImportFromQr = { haptic(FujiHapticEffect.Selection); showAddDrawer = false; onImportFromQr() },
                     onScanTileGuide = { haptic(FujiHapticEffect.Selection); showAddDrawer = false; onScanTileGuide() },
-                    onComposeSet = { haptic(FujiHapticEffect.Selection); showAddDrawer = false; onComposeSet() },
                     onDismiss = { showAddDrawer = false },
                 )
         }
-    }
 
-    if (state.filterOpen) {
-        LibraryFilterDialog(
-            sortBy = state.data.sort,
-            onChangeSort = { vm.setSort(it) },
-            filterFavorites = state.filterFavorites,
-            onToggleFilterFavorites = { vm.setFilterFavorites(!state.filterFavorites) },
-            photoFilter = state.filterPhotoState,
-            onChangePhotoFilter = { vm.setFilterPhotoState(it) },
-            groups = state.visibleGroups,
-            groupCounts = groupCounts,
-            selectedGroupId = state.filterGroupId,
-            onSelectGroup = { vm.setFilterGroupId(it) },
-            sourceOptions = state.sourceOptions,
-            selectedSourceKey = state.filterSourceKey,
-            onSelectSource = { vm.setFilterSourceKey(it) },
-            filmSimOptions = state.filmSimOptions,
-            selectedFilmSim = state.filterFilmSim,
-            onSelectFilmSim = { vm.setFilterFilmSim(it) },
-            activeFilterCount = state.activeFilterCount,
-            onClearFilters = {
-                haptic(FujiHapticEffect.SheetDismiss)
-                vm.clearFilters()
-            },
-            onDismiss = {
-                haptic(FujiHapticEffect.SheetDismiss)
-                vm.setFilterOpen(false)
-            },
-        )
+        if (state.filterOpen) {
+            LibraryFilterSheet(
+                sortBy = state.data.sort,
+                onChangeSort = { vm.setSort(it) },
+                filterFavorites = state.filterFavorites,
+                onToggleFilterFavorites = { vm.setFilterFavorites(!state.filterFavorites) },
+                photoFilter = state.filterPhotoState,
+                onChangePhotoFilter = { vm.setFilterPhotoState(it) },
+                groups = state.visibleGroups,
+                groupCounts = groupCounts,
+                selectedGroupId = state.filterGroupId,
+                onSelectGroup = { vm.setFilterGroupId(it) },
+                sourceOptions = state.sourceOptions,
+                selectedSourceKey = state.filterSourceKey,
+                onSelectSource = { vm.setFilterSourceKey(it) },
+                filmSimOptions = state.filmSimOptions,
+                selectedFilmSim = state.filterFilmSim,
+                onSelectFilmSim = { vm.setFilterFilmSim(it) },
+                activeFilterCount = state.activeFilterCount,
+                resultCount = state.sorted.size,
+                onClearFilters = {
+                    haptic(FujiHapticEffect.SheetDismiss)
+                    vm.clearFilters()
+                },
+                onDismiss = { vm.setFilterOpen(false) },
+            )
+        }
     }
 
     if (state.pendingBatchDelete) {

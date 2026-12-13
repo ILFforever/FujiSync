@@ -1,15 +1,10 @@
 package com.ilfforever.fujisync.ui
 
 import com.ilfforever.fujisync.BuildConfig
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -45,6 +40,7 @@ import com.ilfforever.fujisync.ui.library.LibraryScreen
 import com.ilfforever.fujisync.ui.model.LibraryRecipeSource
 import com.ilfforever.fujisync.ui.model.LibraryRecipeUiModel
 import com.ilfforever.fujisync.ui.model.RecipeUiModel
+import com.ilfforever.fujisync.ui.model.ThemeMode
 import com.ilfforever.fujisync.ui.overlay.BackHandler
 import com.ilfforever.fujisync.ui.overlay.OverlayLayer
 import com.ilfforever.fujisync.ui.overlay.overlayStackOf
@@ -60,6 +56,7 @@ import com.ilfforever.fujisync.ui.transfer.TransferScreen
 fun FujiSyncApp(
     state: FujiSyncUiState,
     onReconnect: () -> Unit,
+    onScanErrorFaded: () -> Unit = {},
     onTabChange: (AppTab) -> Unit,
     onSelectSlot: (Int) -> Unit,
     onOpenDetail: (RecipeUiModel) -> Unit,
@@ -101,9 +98,12 @@ fun FujiSyncApp(
     onToggleFavorite: (String) -> Unit,
     onToggleLibraryShowImages: () -> Unit,
     onToggleCardImageCount: () -> Unit = {},
+    onToggleCompactLibraryCards: () -> Unit = {},
+    onToggleDeveloperTools: () -> Unit = {},
     onToggleReferenceImageBlur: () -> Unit = {},
     onToggleFavoritesOnTop: () -> Unit = {},
     onToggleHaptics: () -> Unit = {},
+    onSetThemeMode: (ThemeMode) -> Unit = {},
     onSetSmartRefSimilarityPct: (Int) -> Unit = {},
     onSetMaxReferenceImages: (Int) -> Unit = {},
     onWriteLibraryRecipeToSlot: (String) -> Unit = {},
@@ -149,9 +149,11 @@ fun FujiSyncApp(
     var showPtpLog by remember { mutableStateOf(false) }
     var showNewPathsProbe by remember { mutableStateOf(false) }
     var showLiveSettingsBench by remember { mutableStateOf(false) }
+    var showImageTransferProbe by remember { mutableStateOf(false) }
     var showScanTileGuide by remember { mutableStateOf(false) }
     var showQrScanner by remember { mutableStateOf(false) }
-    var showComposeSetSheet by remember { mutableStateOf(false) }
+    // Recipes picked in Library for Compose a set; null while the sheet is closed.
+    var composeSetPicks by remember { mutableStateOf<List<LibraryRecipeUiModel>?>(null) }
     var cameraSheetRevealProgress by rememberSaveable { mutableStateOf(0f) }
     SideEffect { FujiHaptics.enabled = state.settings.hapticsEnabled }
 
@@ -256,6 +258,7 @@ fun FujiSyncApp(
         OverlayLayer(showPtpLog) { showPtpLog = false },
         OverlayLayer(showNewPathsProbe) { showNewPathsProbe = false },
         OverlayLayer(showLiveSettingsBench) { showLiveSettingsBench = false },
+        OverlayLayer(showImageTransferProbe) { showImageTransferProbe = false },
         OverlayLayer(showScanTileGuide) { showScanTileGuide = false },
         OverlayLayer(state.camera.showImageTuner) { onCloseCameraImageTuner() },
         OverlayLayer(showReadingOverlay) { showReadingOverlay = false },
@@ -271,6 +274,8 @@ fun FujiSyncApp(
     Box(modifier = Modifier.fillMaxSize().background(Bg)) {
         val isCharging = rememberIsPhoneCharging()
         var chargingBannerDismissed by remember { mutableStateOf(false) }
+        // The How to connect page covers the app header, so its close button sits at the top.
+        var howToConnectOpen by remember { mutableStateOf(false) }
         LaunchedEffect(isCharging) {
             if (!isCharging) chargingBannerDismissed = false
         }
@@ -295,7 +300,7 @@ fun FujiSyncApp(
             AppNavRail(tab = state.tab, onTabChange = ::handleTabChange)
         }
         Column(modifier = Modifier.fillMaxSize()) {
-            if (state.tab == AppTab.Camera) {
+            if (state.tab == AppTab.Camera && !howToConnectOpen) {
                 AppHeader(
                     connected = state.camera.connected,
                     cameraModel = state.camera.cameraModel,
@@ -356,6 +361,17 @@ fun FujiSyncApp(
                             scanning = state.camera.scanning,
                             scanError = state.camera.scanError,
                             onSimulateConnect = onReconnect,
+                            firstBoot = state.camera.cameraModels.isEmpty(),
+                            lastCameraModel = state.camera.cameraModels.values.lastOrNull(),
+                            libraryCount = state.library.recipes.size,
+                            onOpenLibrary = { handleTabChange(AppTab.Library) },
+                            onOpenTransfer = { handleTabChange(AppTab.Transfer) },
+                            showChargingCard = isCharging && !chargingBannerDismissed &&
+                                !state.update.showUpdateDialog,
+                            onDismissCharging = { chargingBannerDismissed = true },
+                            onScanErrorFaded = onScanErrorFaded,
+                            howToConnectOpen = howToConnectOpen,
+                            onHowToConnectOpenChange = { howToConnectOpen = it },
                         )
                         }
                     }
@@ -364,6 +380,7 @@ fun FujiSyncApp(
                             LibraryScreen(
                                 showImages = state.settings.showLibraryImages,
                                 showCardImageCount = state.settings.showCardImageCount,
+                                compactCards = state.settings.compactLibraryCards,
                                 favoritesOnTop = state.settings.favoritesOnTop,
                                 scrollToTopSignal = state.library.saveConfirmed,
                                 onOpenItem = onOpenLibraryItem,
@@ -373,7 +390,7 @@ fun FujiSyncApp(
                                 onImportFromScreenshot = { showImportFromScreenshotGuide = true },
                                 onImportFromQr = { showQrScanner = true },
                                 onScanTileGuide = { showScanTileGuide = true },
-                                onComposeSet = { showComposeSetSheet = true },
+                                onComposeSet = { picks -> composeSetPicks = picks },
                             )
                         }
                         if (libraryTwoPane) {
@@ -407,7 +424,6 @@ fun FujiSyncApp(
                         onImportFromScreenshot = { showImportFromScreenshotGuide = true },
                         onImportFromQr = { showQrScanner = true },
                         onScanTileGuide = { showScanTileGuide = true },
-                        onComposeSet = { showComposeSetSheet = true },
                     )
                     AppTab.Profile -> ProfileScreen(
                         cameraLabels = state.camera.cameraLabels,
@@ -415,15 +431,20 @@ fun FujiSyncApp(
                         cameraFirmwares = state.camera.cameraFirmwares,
                         activeCameraSerial = state.camera.cameraSerial,
                         activeCameraModel = state.camera.cameraModel,
+                        activeCameraFirmware = state.camera.firmware,
+                        cameraConnected = state.camera.connected,
                         onRenameCameraLabel = onRenameCameraLabel,
                         onDeleteCamera = onDeleteCamera,
                         onResetCameraLabel = onResetCameraLabel,
                         settings = state.settings,
                         onToggleLibraryShowImages = onToggleLibraryShowImages,
                         onToggleCardImageCount = onToggleCardImageCount,
+                        onToggleCompactLibraryCards = onToggleCompactLibraryCards,
+                        onToggleDeveloperTools = onToggleDeveloperTools,
                         onToggleReferenceImageBlur = onToggleReferenceImageBlur,
                         onToggleFavoritesOnTop = onToggleFavoritesOnTop,
                         onToggleHaptics = onToggleHaptics,
+                        onSetThemeMode = onSetThemeMode,
                         onOpenCameraImageTuner = onOpenCameraImageTuner,
                         onLoadSampleLibrary = onLoadSampleLibrary,
                         onExploreDemo = onExploreDemo,
@@ -438,6 +459,7 @@ fun FujiSyncApp(
                         onOpenPtpLog = { showPtpLog = true },
                         onOpenNewPathsProbe = { showNewPathsProbe = true },
                         onOpenLiveSettingsBench = { showLiveSettingsBench = true },
+                        onOpenImageTransferProbe = { showImageTransferProbe = true },
                         onAddMockCamera = onAddMockCamera,
                         onShowScanLog = onLoadCaptureLog,
                         onSetPropertyWriteDelay = onSetPropertyWriteDelay,
@@ -449,6 +471,8 @@ fun FujiSyncApp(
                         onImportBackupMerge = onImportBackupMerge,
                         onImportBackupReplace = onImportBackupReplace,
                         onDismissBackupMessage = onDismissBackupMessage,
+                        libraryRecipeCount = state.library.recipes.size,
+                        libraryPhotoCount = state.library.recipes.sumOf { it.referenceImageUris.size },
                         onShutterCheck = onShutterCheck,
                         onSmartRef = { showSmartRefGuide = true },
                         onSetSmartRefSimilarityPct = onSetSmartRefSimilarityPct,
@@ -472,6 +496,7 @@ fun FujiSyncApp(
                     showPtpLog = showPtpLog,
                     showNewPathsProbe = showNewPathsProbe,
                     showLiveSettingsBench = showLiveSettingsBench,
+                    showImageTransferProbe = showImageTransferProbe,
                     showImportFromPhotoGuide = showImportFromPhotoGuide,
                     showReadingOverlay = showReadingOverlay,
                     showDiscardEditorDialog = showDiscardEditorDialog,
@@ -512,6 +537,7 @@ fun FujiSyncApp(
                     onPtpLogClose = { showPtpLog = false },
                     onNewPathsProbeClose = { showNewPathsProbe = false },
                     onLiveSettingsBenchClose = { showLiveSettingsBench = false },
+                    onImageTransferProbeClose = { showImageTransferProbe = false },
                     ptpLogText = rearrangeDebugLog,
                     onImportFromPhotoGuideClose = { showImportFromPhotoGuide = false },
                     showImportFromScreenshotGuide = showImportFromScreenshotGuide,
@@ -547,14 +573,6 @@ fun FujiSyncApp(
                     onSmartRefCreateNew = onSmartRefCreateNew,
                     onInstallUpdate = onInstallUpdate,
                     onDismissUpdateDialog = onDismissUpdateDialog,
-                )
-
-                // Charging banner — overlays the bottom of the content area (above
-                // the tab bar) so the content beneath it is never clipped.
-                ChargingBannerOverlay(
-                    visible = state.tab == AppTab.Camera && isCharging && !chargingBannerDismissed &&
-                        !state.update.showUpdateDialog,
-                    onDismiss = { chargingBannerDismissed = true },
                 )
             }
 
@@ -612,34 +630,14 @@ fun FujiSyncApp(
             }
         }
 
-        if (showComposeSetSheet) {
+        composeSetPicks?.let { picks ->
             com.ilfforever.fujisync.ui.camera.ComposeSetSheet(
                 libraryRecipes = state.library.recipes,
-                onDismiss = { showComposeSetSheet = false },
+                onDismiss = { composeSetPicks = null },
                 onSave = { label, slots -> onComposeSet(label, slots) },
+                preselected = picks,
             )
         }
     }
-    }
-}
-
-
-/**
- * Charging banner rendered as a [BoxScope] overlay anchored to the bottom of the
- * content area. Declaring [BoxScope] as an explicit receiver avoids the implicit
- * receiver ambiguity between the top-level and `ColumnScope` `AnimatedVisibility`
- * overloads when this is hosted inside a `Box` nested in a `Column`. Because it
- * overlays (rather than occupying a layout slot), content beneath it — like the
- * Troubleshoot button — is never clipped.
- */
-@Composable
-private fun BoxScope.ChargingBannerOverlay(visible: Boolean, onDismiss: () -> Unit) {
-    AnimatedVisibility(
-        visible = visible,
-        modifier = Modifier.align(Alignment.BottomCenter),
-        enter = slideInVertically { it },
-        exit = slideOutVertically { it } + fadeOut(),
-    ) {
-        ChargingWarningBanner(onDismiss = onDismiss)
     }
 }

@@ -12,6 +12,8 @@ import com.ilfforever.fujisync.ui.dev.DrPriorityBenchViewModel
 import com.ilfforever.fujisync.ui.dev.ExifBenchScreen
 import com.ilfforever.fujisync.ui.dev.FxwSearchBenchScreen
 import com.ilfforever.fujisync.ui.dev.HapticBenchScreen
+import com.ilfforever.fujisync.ui.dev.ImageTransferProbeScreen
+import com.ilfforever.fujisync.ui.dev.ImageTransferProbeViewModel
 import com.ilfforever.fujisync.ui.dev.NameBenchScreen
 import com.ilfforever.fujisync.ui.dev.NameBenchViewModel
 import com.ilfforever.fujisync.ui.dev.LiveSettingsBenchScreen
@@ -46,6 +48,7 @@ internal fun AppDevBenchOverlays(
     ptpLogText: String,
     showNewPathsProbe: Boolean,
     showLiveSettingsBench: Boolean,
+    showImageTransferProbe: Boolean,
     onExifBenchClose: () -> Unit,
     onFxwSearchBenchClose: () -> Unit,
     onUsbReadWriteBenchClose: () -> Unit,
@@ -57,6 +60,7 @@ internal fun AppDevBenchOverlays(
     onPtpLogClose: () -> Unit,
     onNewPathsProbeClose: () -> Unit,
     onLiveSettingsBenchClose: () -> Unit,
+    onImageTransferProbeClose: () -> Unit,
 ) {
     val usbReadWriteBenchVm: UsbReadWriteBenchViewModel = hiltViewModel()
     val writeDelayBenchVm: WriteDelayBenchViewModel = hiltViewModel()
@@ -65,6 +69,7 @@ internal fun AppDevBenchOverlays(
     val drPriorityBenchVm: DrPriorityBenchViewModel = hiltViewModel()
     val newPathsProbeVm: NewPathsProbeViewModel = hiltViewModel()
     val liveSettingsVm: LiveSettingsBenchViewModel = hiltViewModel()
+    val imageTransferProbeVm: ImageTransferProbeViewModel = hiltViewModel()
 
     if (showExifBench) {
         Box(modifier = Modifier.fillMaxSize().background(Bg)) {
@@ -129,6 +134,12 @@ internal fun AppDevBenchOverlays(
     if (showLiveSettingsBench) {
         Box(modifier = Modifier.fillMaxSize().background(Bg)) {
             LiveSettingsBenchScreen(viewModel = liveSettingsVm, onClose = onLiveSettingsBenchClose)
+        }
+    }
+
+    if (showImageTransferProbe) {
+        Box(modifier = Modifier.fillMaxSize().background(Bg)) {
+            ImageTransferProbeScreen(viewModel = imageTransferProbeVm, onClose = onImageTransferProbeClose)
         }
     }
 }

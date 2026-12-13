@@ -24,12 +24,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.ilfforever.fujisync.ui.components.IconCamera
-import com.ilfforever.fujisync.ui.components.IconEdit
-import com.ilfforever.fujisync.ui.components.IconImage
 import com.ilfforever.fujisync.ui.components.IconQrCode
 import com.ilfforever.fujisync.ui.components.IconScan
-import com.ilfforever.fujisync.ui.components.IconSort
+import com.ilfforever.fujisync.ui.components.IconShare
+import com.ilfforever.fujisync.ui.components.SectionLabel
 import com.ilfforever.fujisync.ui.components.Wordmark
 import com.ilfforever.fujisync.ui.adaptive.LocalWindowWidthClass
 import com.ilfforever.fujisync.ui.adaptive.ReadableWidth
@@ -39,15 +37,14 @@ import com.ilfforever.fujisync.ui.detail.RecipeQrSheet
 import com.ilfforever.fujisync.ui.model.LibraryRecipeUiModel
 import com.ilfforever.fujisync.ui.model.RecipeUiModel
 import com.ilfforever.fujisync.ui.theme.Bg
-import com.ilfforever.fujisync.ui.theme.Gold
-import com.ilfforever.fujisync.ui.theme.Metal
 import com.ilfforever.fujisync.ui.theme.SansFamily
-import com.ilfforever.fujisync.ui.theme.TextDim
 import com.ilfforever.fujisync.ui.theme.TextPrimary
-import com.ilfforever.fujisync.ui.transfer.components.TransferActionRow
+import com.ilfforever.fujisync.ui.transfer.components.TransferCreateCard
 import com.ilfforever.fujisync.ui.transfer.components.TransferCreditModal
-import com.ilfforever.fujisync.ui.transfer.components.TransferDivider
-import com.ilfforever.fujisync.ui.transfer.components.TransferSection
+import com.ilfforever.fujisync.ui.transfer.components.TransferJpegCard
+import com.ilfforever.fujisync.ui.transfer.components.TransferListPanel
+import com.ilfforever.fujisync.ui.transfer.components.TransferListRow
+import com.ilfforever.fujisync.ui.transfer.components.TransferScanCard
 import com.ilfforever.fujisync.ui.transfer.components.TransferSharePicker
 
 /**
@@ -65,7 +62,6 @@ fun TransferScreen(
     onImportFromScreenshot: () -> Unit,
     onImportFromQr: () -> Unit,
     onScanTileGuide: () -> Unit,
-    onComposeSet: () -> Unit,
 ) {
     var showSharePicker by remember { mutableStateOf(false) }
     var qrRecipe by remember { mutableStateOf<RecipeUiModel?>(null) }
@@ -100,25 +96,17 @@ fun TransferScreen(
                     .padding(horizontal = 20.dp),
             ) {
                 Text(
-                    text = "TRANSFER",
+                    text = "Transfer",
                     fontFamily = SansFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 30.sp,
-                    letterSpacing = 0.4.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 34.sp,
+                    lineHeight = 40.sp,
+                    letterSpacing = (-0.8).sp,
                     color = TextPrimary,
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = "Move recipes in and out of your library.",
-                    fontFamily = SansFamily,
-                    fontSize = 13.sp,
-                    color = TextDim,
+                    modifier = Modifier.padding(start = 4.dp, top = 4.dp),
                 )
 
-                Spacer(Modifier.height(26.dp))
-
-                // The two sections are independent, so a wide screen shows them abreast
-                // rather than making you scroll past five rows to reach the second.
+                // The two sections are independent, so a wide screen shows them abreast.
                 if (twoColumn) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -134,11 +122,7 @@ fun TransferScreen(
                             )
                         }
                         Box(Modifier.weight(1f)) {
-                            SendOutSection(
-                                hasRecipes = hasRecipes,
-                                onShare = { showSharePicker = true },
-                                onComposeSet = onComposeSet,
-                            )
+                            SendOutSection(hasRecipes = hasRecipes, onShare = { showSharePicker = true })
                         }
                     }
                 } else {
@@ -149,12 +133,7 @@ fun TransferScreen(
                         onImportFromPhoto = onImportFromPhoto,
                         onScanTileGuide = onScanTileGuide,
                     )
-                    Spacer(Modifier.height(28.dp))
-                    SendOutSection(
-                        hasRecipes = hasRecipes,
-                        onShare = { showSharePicker = true },
-                        onComposeSet = onComposeSet,
-                    )
+                    SendOutSection(hasRecipes = hasRecipes, onShare = { showSharePicker = true })
                 }
 
                 Spacer(Modifier.height(32.dp))
@@ -185,6 +164,7 @@ fun TransferScreen(
     }
 }
 
+/** Ways in, weighted by use: Create first, then Scan, then From a JPEG, then the rest. */
 @Composable
 private fun BringInSection(
     onCreateRecipe: () -> Unit,
@@ -193,84 +173,45 @@ private fun BringInSection(
     onImportFromPhoto: () -> Unit,
     onScanTileGuide: () -> Unit,
 ) {
-    TransferSection(
-        label = "BRING IN",
-        caption = "Five ways to add a recipe.",
-    ) {
-        TransferActionRow(
-            label = "Create manually",
-            subtitle = "Build a clean preset from scratch",
-            icon = IconEdit,
-            iconTint = Gold,
-            onClick = onCreateRecipe,
-        )
-        TransferDivider()
-        TransferActionRow(
-            label = "Scan screenshot",
-            subtitle = "Extract settings from a recipe image",
-            icon = IconImage,
-            iconTint = Gold,
-            tag = "OCR",
-            onClick = onImportFromScreenshot,
-        )
-        TransferDivider()
-        TransferActionRow(
-            label = "Scan QR code",
-            subtitle = "Import a shared FujiSync recipe",
-            icon = IconQrCode,
-            iconTint = Gold,
-            onClick = onImportFromQr,
-        )
-        TransferDivider()
-        TransferActionRow(
-            label = "From JPEG",
-            subtitle = "Read settings out of a camera photo",
-            icon = IconCamera,
-            iconTint = Gold,
-            tag = "EXIF",
-            onClick = onImportFromPhoto,
-        )
-        TransferDivider()
-        TransferActionRow(
-            label = "Scan tile",
-            subtitle = "Capture from another app's recipe tile",
-            icon = IconScan,
-            iconTint = Gold,
-            onClick = onScanTileGuide,
-        )
+    Column(modifier = Modifier.fillMaxWidth()) {
+        SectionLabel(text = "Bring in", modifier = Modifier.padding(start = 4.dp, top = 14.dp, bottom = 12.dp))
+        TransferCreateCard(onClick = onCreateRecipe)
+        Spacer(Modifier.height(10.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            TransferScanCard(onClick = onImportFromScreenshot, modifier = Modifier.weight(1.55f))
+            TransferJpegCard(onClick = onImportFromPhoto, modifier = Modifier.weight(1f))
+        }
+        Spacer(Modifier.height(10.dp))
+        TransferListPanel {
+            TransferListRow(icon = IconQrCode, title = "Scan a QR code", hint = "From another FujiSync user", onClick = onImportFromQr)
+            TransferListRow(
+                icon = IconScan,
+                title = "Scan from anywhere",
+                hint = "Scan any recipe from quick settings",
+                onClick = onScanTileGuide,
+                showDivider = true,
+            )
+        }
     }
 }
 
+/** Ways out. Composing a camera set lives in Library now (long press a recipe). */
 @Composable
 private fun SendOutSection(
     hasRecipes: Boolean,
     onShare: () -> Unit,
-    onComposeSet: () -> Unit,
 ) {
-    TransferSection(
-        label = "SEND OUT",
-        caption = "Hand a recipe to someone, or stage a set for the camera.",
-    ) {
-        TransferActionRow(
-            label = "Share a recipe",
-            subtitle = if (hasRecipes) {
-                "QR code or share card"
-            } else {
-                "Add a recipe to your library first"
-            },
-            icon = IconQrCode,
-            iconTint = Gold,
-            enabled = hasRecipes,
-            onClick = onShare,
-        )
-        TransferDivider()
-        TransferActionRow(
-            label = "Compose camera set",
-            subtitle = "Arrange C1–C7 and save it — restore from Camera",
-            icon = IconSort,
-            iconTint = Metal,
-            onClick = onComposeSet,
-        )
+    Column(modifier = Modifier.fillMaxWidth()) {
+        SectionLabel(text = "Send out", modifier = Modifier.padding(start = 4.dp, top = 22.dp, bottom = 10.dp))
+        TransferListPanel {
+            TransferListRow(
+                icon = IconShare,
+                title = "Share a recipe",
+                hint = if (hasRecipes) "QR code or share card" else "Add a recipe to your library first",
+                enabled = hasRecipes,
+                onClick = onShare,
+            )
+        }
     }
 }
 

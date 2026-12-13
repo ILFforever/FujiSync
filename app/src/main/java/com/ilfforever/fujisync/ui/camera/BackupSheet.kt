@@ -1,5 +1,6 @@
 package com.ilfforever.fujisync.ui.camera
 
+import com.ilfforever.fujisync.ui.theme.ControlBg
 import android.animation.ValueAnimator
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -30,7 +31,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Text
@@ -72,7 +72,7 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-private val BackupControlBg = Color(0xFF141210)
+private val BackupControlBg: Color get() = ControlBg
 
 @Composable
 fun BackupSheet(
@@ -157,15 +157,7 @@ fun BackupSheet(
                     .clickable(onClick = {})
                     .navigationBarsPadding(),
             ) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.CenterHorizontally)
-                        .padding(top = 14.dp)
-                        .width(38.dp)
-                        .height(3.dp)
-                        .clip(RoundedCornerShape(99.dp))
-                        .background(TextDim.copy(alpha = 0.55f)),
-                )
+                Spacer(Modifier.height(17.dp))
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()

@@ -1,5 +1,8 @@
 package com.ilfforever.fujisync.ui
 
+import com.ilfforever.fujisync.ui.theme.SheetBorder
+import com.ilfforever.fujisync.ui.theme.SheetBg
+import com.ilfforever.fujisync.ui.theme.ControlBg
 import android.animation.ValueAnimator
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -26,8 +29,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Text
@@ -136,19 +137,8 @@ internal fun BoxScope.CameraDetailModal(
                         )
                     },
             ) {
-                // Pill — visual only, gesture is on the parent Column
-                Box(
-                    modifier = Modifier.fillMaxWidth().height(36.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .width(40.dp)
-                            .height(3.dp)
-                            .clip(RoundedCornerShape(99.dp))
-                            .background(TextDim.copy(alpha = 0.55f)),
-                    )
-                }
+                // Top space where the handle bar was; the drag gesture is on the parent Column.
+                Spacer(Modifier.fillMaxWidth().height(36.dp))
 
                 // Header — model ID + custom name + DONE
                 Row(
@@ -328,6 +318,6 @@ private fun CameraStatRow(label: String, value: String, divider: Boolean, valueM
     }
 }
 
-private val CameraModalBg = Color(0xFF0D0C0B)
-private val CameraModalBorder = Color(0xFF232018)
-private val CameraModalControlBg = Color(0xFF161411)
+private val CameraModalBg: Color get() = SheetBg
+private val CameraModalBorder: Color get() = SheetBorder
+private val CameraModalControlBg: Color get() = ControlBg

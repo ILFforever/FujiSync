@@ -1,5 +1,6 @@
 package com.ilfforever.fujisync.ui.camera
 
+import com.ilfforever.fujisync.ui.theme.ControlBg
 import android.animation.ValueAnimator
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -75,7 +76,7 @@ import com.ilfforever.fujisync.ui.theme.TextPrimary
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-private val BackupControlBg = Color(0xFF141210)
+private val BackupControlBg: Color get() = ControlBg
 
 private enum class RestorePhase { Idle, Working, Validating }
 
@@ -194,15 +195,7 @@ fun RestoreSheet(
                     .navigationBarsPadding()
                     .imePadding(),
             ) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.CenterHorizontally)
-                        .padding(top = 14.dp)
-                        .width(38.dp)
-                        .height(3.dp)
-                        .clip(RoundedCornerShape(99.dp))
-                        .background(TextDim.copy(alpha = 0.55f)),
-                )
+                Spacer(Modifier.height(17.dp))
                 if (showValidation) {
                     RestoreReadingContent(
                         readingSlotIndex = readingSlotIndex,

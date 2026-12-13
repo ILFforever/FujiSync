@@ -1,43 +1,26 @@
 package com.ilfforever.fujisync.ui.editor
 
-import android.net.Uri
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
-import androidx.compose.foundation.gestures.scrollBy
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -45,16 +28,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.zIndex
-import kotlinx.coroutines.delay
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -62,45 +35,32 @@ import androidx.compose.ui.unit.sp
 import com.ilfforever.fujisync.data.ptp.CameraPresetName
 import com.ilfforever.fujisync.domain.model.FujiFilmSimulation
 import com.ilfforever.fujisync.domain.model.canonicalFilmSimLabel
-import com.ilfforever.fujisync.ui.components.decodeSampledBitmap
-import com.ilfforever.fujisync.ui.components.FilmSimLabel
-import com.ilfforever.fujisync.ui.components.IconCamera
 import com.ilfforever.fujisync.ui.components.IconCC
 import com.ilfforever.fujisync.ui.components.IconCCFXBlue
-import com.ilfforever.fujisync.ui.components.IconCheck
 import com.ilfforever.fujisync.ui.components.IconClarity
-import com.ilfforever.fujisync.ui.components.IconClose
 import com.ilfforever.fujisync.ui.components.IconColor
 import com.ilfforever.fujisync.ui.components.IconDR
-import com.ilfforever.fujisync.ui.components.IconExposureComp
 import com.ilfforever.fujisync.ui.components.IconGrain
 import com.ilfforever.fujisync.ui.components.IconHighlight
-import com.ilfforever.fujisync.ui.components.IconISO
 import com.ilfforever.fujisync.ui.components.IconNR
 import com.ilfforever.fujisync.ui.components.IconShadow
 import com.ilfforever.fujisync.ui.components.IconSharpness
 import com.ilfforever.fujisync.ui.components.IconSmoothSkin
 import com.ilfforever.fujisync.ui.components.IconWB
 import com.ilfforever.fujisync.ui.components.IconWBShift
-import com.ilfforever.fujisync.ui.components.Pill
+import com.ilfforever.fujisync.ui.editor.components.EditorHeader
+import com.ilfforever.fujisync.ui.editor.components.EditorReferenceImages
+import com.ilfforever.fujisync.ui.editor.components.EditorShootingSettings
 import com.ilfforever.fujisync.ui.library.normalizedDRangePriorityLabel
 import com.ilfforever.fujisync.ui.library.normalizedDynamicRangeLabel
 import com.ilfforever.fujisync.ui.model.RecipeUiModel
 import com.ilfforever.fujisync.ui.theme.Bg
 import com.ilfforever.fujisync.ui.theme.Border
 import com.ilfforever.fujisync.ui.theme.Gold
-import com.ilfforever.fujisync.ui.theme.MonoFamily
 import com.ilfforever.fujisync.ui.theme.PanelHigh
 import com.ilfforever.fujisync.ui.theme.PanelLow
 import com.ilfforever.fujisync.ui.theme.SansFamily
-import com.ilfforever.fujisync.ui.haptics.FujiHapticEffect
-import com.ilfforever.fujisync.ui.haptics.FujiHaptics
-import com.ilfforever.fujisync.ui.theme.TextDim
-import com.ilfforever.fujisync.ui.theme.TextMuted
 import com.ilfforever.fujisync.ui.theme.TextPrimary
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import kotlin.math.roundToInt
 
 private val monoSims = setOf(
     "Monochrome",
@@ -259,7 +219,7 @@ fun RecipeEditorScreen(
                 .statusBarsPadding(),
         ) {
             EditorHeader(
-                title = if (initialRecipe?.libraryId == null) "CREATE RECIPE" else "EDIT RECIPE",
+                title = if (initialRecipe?.libraryId == null) "New recipe" else "Edit recipe",
                 onClose = onClose,
                 canSave = canSave,
                 onSave = { if (canSave) onSave(draft) },
@@ -279,42 +239,39 @@ fun RecipeEditorScreen(
                             .clip(RoundedCornerShape(16.dp))
                             .background(PanelLow)
                             .border(1.dp, Border, RoundedCornerShape(16.dp))
-                            .padding(horizontal = 18.dp, vertical = 18.dp),
+                            .padding(16.dp),
                     ) {
-                        FilmSimLabel(sim = sim, imageSize = 28.dp)
-                        Spacer(Modifier.height(12.dp))
                         EditorTextField(
                             value = name,
                             onValueChange = { name = CameraPresetName.sanitizeForEditing(it) },
                             placeholder = "Recipe name",
                             textStyle = TextStyle(
                                 fontFamily = SansFamily,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 36.sp,
-                                lineHeight = 38.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 30.sp,
+                                lineHeight = 36.sp,
                                 color = TextPrimary,
                             ),
                         )
-                        Spacer(Modifier.height(14.dp))
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            draft.pills.take(4).forEach { Pill(text = it, large = true) }
-                        }
-                        Spacer(Modifier.height(14.dp))
+                        Spacer(Modifier.height(8.dp))
+                        Box(Modifier.fillMaxWidth().height(1.dp).background(if (name.isBlank()) Border else Gold.copy(alpha = 0.6f)))
+                        Spacer(Modifier.height(16.dp))
                         EditorTextField(
                             value = description,
                             onValueChange = { description = it.take(260) },
-                            placeholder = "Notes or look description",
+                            placeholder = "Notes, or what the look is for",
                             singleLine = false,
                             minHeight = 72.dp,
                             textStyle = TextStyle(
                                 fontFamily = SansFamily,
-                                fontSize = 13.sp,
-                                lineHeight = 20.sp,
+                                fontSize = 14.sp,
+                                lineHeight = 21.sp,
                                 color = TextPrimary,
                             ),
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(PanelHigh)
+                                .padding(12.dp),
                         )
                         EditorReferenceImages(
                             referenceImageUris = referenceImageUris,
@@ -325,8 +282,7 @@ fun RecipeEditorScreen(
                         )
                     }
 
-                    Spacer(Modifier.height(14.dp))
-                    EditorSection("Film Simulation") {
+                    EditorSection("Film simulation") {
                         FilmSimulationPicker(
                             selected = sim,
                             selectedFamily = simFamily,
@@ -393,52 +349,18 @@ fun RecipeEditorScreen(
                         }
                     }
 
-                    EditorSection("Shooting Settings", optional = true) {
-                        OptionalFieldHeader(label = "Recommended ISO", icon = IconISO, isSet = isoMin != null || isoMax != null) { isoMin = null; isoMax = null }
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            IsoStepperControl(value = isoMin, modifier = Modifier.weight(1f)) { isoMin = it }
-                            Text(
-                                text = when {
-                                    isoMin != null && isoMax == null -> ">"
-                                    isoMin == null && isoMax != null -> "<"
-                                    else -> "–"
-                                },
-                                fontFamily = MonoFamily,
-                                fontSize = 16.sp,
-                                color = TextDim,
-                                modifier = Modifier.padding(start = 8.dp),
-                            )
-                            IsoStepperControl(value = isoMax, modifier = Modifier.weight(1f)) { isoMax = it }
-                        }
-                        Box(Modifier.fillMaxWidth().height(1.dp).background(Border))
-                        OptionalFieldHeader(label = "Exposure Compensation", icon = IconExposureComp, isSet = exposureCompMin != null || exposureCompMax != null) { exposureCompMin = null; exposureCompMax = null }
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            ThirdStepControl(exposureCompMin ?: 0f, -5f, 5f, modifier = Modifier.weight(1f)) { exposureCompMin = it }
-                            Text(
-                                text = when {
-                                    exposureCompMin != null && exposureCompMax == null -> ">"
-                                    exposureCompMin == null && exposureCompMax != null -> "<"
-                                    else -> "–"
-                                },
-                                fontFamily = MonoFamily,
-                                fontSize = 16.sp,
-                                color = TextDim,
-                                modifier = Modifier.padding(start = 8.dp),
-                            )
-                            ThirdStepControl(exposureCompMax ?: 0f, -5f, 5f, modifier = Modifier.weight(1f)) { exposureCompMax = it }
-                        }
-                        Box(Modifier.fillMaxWidth().height(1.dp).background(Border))
-                        OptionalFieldHeader(label = "Supported Sensors", icon = IconCamera, isSet = sensorGens.isNotEmpty()) { sensorGens = emptyList() }
-                        SensorGenCheckboxes(selected = sensorGens) { sensorGens = it }
-                    }
+                    EditorShootingSettings(
+                        isoMin = isoMin,
+                        isoMax = isoMax,
+                        onIsoMinChange = { isoMin = it },
+                        onIsoMaxChange = { isoMax = it },
+                        exposureCompMin = exposureCompMin,
+                        exposureCompMax = exposureCompMax,
+                        onExposureCompMinChange = { exposureCompMin = it },
+                        onExposureCompMaxChange = { exposureCompMax = it },
+                        sensorGens = sensorGens,
+                        onSensorGensChange = { sensorGens = it },
+                    )
 
                     Spacer(Modifier.height(120.dp))
                 }
@@ -451,284 +373,6 @@ fun RecipeEditorScreen(
                 )
             }
 
-        }
-    }
-}
-
-@Composable
-private fun EditorHeader(
-    title: String,
-    onClose: () -> Unit,
-    canSave: Boolean,
-    onSave: () -> Unit,
-) {
-    val context = LocalContext.current
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 14.dp, vertical = 14.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Row(
-            modifier = Modifier
-                .clip(RoundedCornerShape(10.dp))
-                .clickable(onClick = onClose)
-                .padding(horizontal = 4.dp, vertical = 7.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(IconClose, contentDescription = "Close", tint = TextPrimary, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(8.dp))
-            Text(title, fontFamily = SansFamily, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, letterSpacing = 1.6.sp, color = TextPrimary)
-        }
-        Row(
-            modifier = Modifier
-                .clip(RoundedCornerShape(10.dp))
-                .clickable(enabled = canSave) {
-                    FujiHaptics.perform(context, effect = FujiHapticEffect.Confirm)
-                    onSave()
-                }
-                .padding(horizontal = 8.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                IconCheck,
-                contentDescription = null,
-                tint = if (canSave) Gold else TextDim,
-                modifier = Modifier.size(16.dp),
-            )
-            Spacer(Modifier.width(6.dp))
-            Text(
-                "SAVE",
-                fontFamily = MonoFamily,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 11.sp,
-                letterSpacing = 1.3.sp,
-                color = if (canSave) Gold else TextDim,
-            )
-        }
-    }
-}
-
-@Composable
-private fun EditorReferenceImages(
-    referenceImageUris: List<String>,
-    maxReferenceImages: Int,
-    onAddReferenceImage: () -> Unit,
-    onRemoveReferenceImage: (String) -> Unit,
-    onReorderReferenceImages: (Int, Int) -> Unit,
-) {
-    val context = LocalContext.current
-    val view = LocalView.current
-    val bitmaps by produceState(
-        initialValue = referenceImageUris.map { it to (null as ImageBitmap?) },
-        referenceImageUris,
-    ) {
-        value = referenceImageUris.map { it to (null as ImageBitmap?) }
-        value = withContext(Dispatchers.IO) {
-            referenceImageUris.map { uriString ->
-                uriString to decodeSampledBitmap(context, Uri.parse(uriString))
-            }
-        }
-    }
-    val hasImages = bitmaps.any { it.second != null }
-    val bitmapMap = remember(bitmaps) { bitmaps.toMap() }
-
-    var localOrder by remember(referenceImageUris) { mutableStateOf(referenceImageUris) }
-    var draggingUri by remember { mutableStateOf<String?>(null) }
-    var dragStartIndex by remember { mutableStateOf<Int?>(null) }
-    var currentDragIdx by remember { mutableStateOf<Int?>(null) }
-    var dragOriginalOrder by remember { mutableStateOf(referenceImageUris) }
-    var dragOffsetX by remember { mutableFloatStateOf(0f) }
-    val imageScrollState = rememberScrollState()
-    var imageRowWidthPx by remember { mutableIntStateOf(0) }
-    var edgeScrollDir by remember { mutableIntStateOf(0) }
-    val edgeZonePx = with(LocalDensity.current) { 64.dp.toPx() }
-    LaunchedEffect(edgeScrollDir, draggingUri) {
-        while (draggingUri != null && edgeScrollDir != 0) {
-            val delta = edgeScrollDir * 10f
-            val before = imageScrollState.value
-            imageScrollState.scrollBy(delta)
-            val actual = (imageScrollState.value - before).toFloat()
-            if (actual != 0f) dragOffsetX += actual
-            delay(16)
-        }
-    }
-
-    Spacer(Modifier.height(14.dp))
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(PanelHigh)
-            .border(1.dp, Border, RoundedCornerShape(12.dp))
-            .padding(12.dp),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column {
-                Text(
-                    text = "REFERENCE IMAGES",
-                    fontFamily = SansFamily,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 10.sp,
-                    letterSpacing = 1.6.sp,
-                    color = TextDim,
-                )
-                Spacer(Modifier.height(3.dp))
-                Text(
-                    text = if (referenceImageUris.isEmpty()) "Add sample photos for this recipe" else "${referenceImageUris.size}/$maxReferenceImages added",
-                    fontFamily = SansFamily,
-                    fontSize = 12.sp,
-                    color = TextMuted,
-                )
-            }
-            Text(
-                text = "ADD",
-                fontFamily = MonoFamily,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 10.5.sp,
-                letterSpacing = 1.3.sp,
-                color = if (referenceImageUris.size < maxReferenceImages) Gold else TextDim,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .clickable(enabled = referenceImageUris.size < maxReferenceImages, onClick = onAddReferenceImage)
-                    .padding(horizontal = 10.dp, vertical = 7.dp),
-            )
-        }
-
-        if (hasImages) {
-            Spacer(Modifier.height(10.dp))
-            val itemWidthPx = with(LocalDensity.current) { 104.dp.toPx() }
-            val itemGapPx = with(LocalDensity.current) { 8.dp.toPx() }
-            val itemStridePx = itemWidthPx + itemGapPx
-            Row(
-                modifier = Modifier
-                    .horizontalScroll(imageScrollState)
-                    .onSizeChanged { imageRowWidthPx = it.width },
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                localOrder.forEachIndexed { index, uriString ->
-                    val bitmap = bitmapMap[uriString] ?: return@forEachIndexed
-                    val isDragging = draggingUri == uriString
-                    val dragTargetIdx = if (draggingUri != null && dragStartIndex != null) {
-                        (dragStartIndex!! + (dragOffsetX / itemStridePx).roundToInt())
-                            .coerceIn(0, localOrder.lastIndex)
-                    } else -1
-                    val visualOffsetX = when {
-                        isDragging -> dragOffsetX
-                        draggingUri == null || dragStartIndex == null -> 0f
-                        dragStartIndex!! < dragTargetIdx && index in (dragStartIndex!! + 1)..dragTargetIdx -> -itemStridePx
-                        dragStartIndex!! > dragTargetIdx && index in dragTargetIdx until dragStartIndex!! -> itemStridePx
-                        else -> 0f
-                    }
-                    key(uriString) {
-                        Box(
-                            modifier = Modifier
-                                .size(width = 104.dp, height = 78.dp)
-                                .graphicsLayer {
-                                    translationX = visualOffsetX
-                                    if (isDragging) {
-                                        scaleX = 1.07f; scaleY = 1.07f; shadowElevation = 16f
-                                    }
-                                }
-                                .zIndex(if (isDragging) 1f else 0f)
-                                .clip(RoundedCornerShape(10.dp))
-                                .border(
-                                    width = if (isDragging) 1.5.dp else 0.dp,
-                                    color = if (isDragging) Gold.copy(alpha = 0.7f) else Color.Transparent,
-                                    shape = RoundedCornerShape(10.dp),
-                                )
-                                .then(
-                                    if (referenceImageUris.size > 1) {
-                                        Modifier.pointerInput(uriString) {
-                                            detectDragGesturesAfterLongPress(
-                                                onDragStart = { _ ->
-                                                    FujiHaptics.perform(context, view, FujiHapticEffect.DragStart)
-                                                    draggingUri = uriString
-                                                    dragStartIndex = index
-                                                    currentDragIdx = index
-                                                    dragOriginalOrder = localOrder
-                                                    dragOffsetX = 0f
-                                                },
-                                                onDrag = { change, dragAmount ->
-                                                    change.consume()
-                                                    dragOffsetX += dragAmount.x
-                                                    val newTarget = (index + (dragOffsetX / itemStridePx).roundToInt())
-                                                        .coerceIn(0, localOrder.lastIndex)
-                                                    if (newTarget != currentDragIdx) {
-                                                        FujiHaptics.perform(context, view, FujiHapticEffect.SoftConfirm)
-                                                        currentDragIdx = newTarget
-                                                    }
-                                                    val itemScreenX = (dragStartIndex ?: index) * itemStridePx + dragOffsetX - imageScrollState.value
-                                                    edgeScrollDir = when {
-                                                        itemScreenX < edgeZonePx -> -1
-                                                        itemScreenX > imageRowWidthPx - edgeZonePx -> 1
-                                                        else -> 0
-                                                    }
-                                                },
-                                                onDragEnd = {
-                                                    edgeScrollDir = 0
-                                                    val start = dragStartIndex
-                                                    val end = currentDragIdx
-                                                    if (start != null && end != null && start != end) {
-                                                        FujiHaptics.perform(context, view, FujiHapticEffect.DragEnd)
-                                                        val m = localOrder.toMutableList()
-                                                        m.add(end, m.removeAt(start))
-                                                        localOrder = m
-                                                        onReorderReferenceImages(start, end)
-                                                    }
-                                                    draggingUri = null; dragStartIndex = null; currentDragIdx = null; dragOffsetX = 0f
-                                                },
-                                                onDragCancel = {
-                                                    edgeScrollDir = 0
-                                                    localOrder = dragOriginalOrder
-                                                    draggingUri = null; dragStartIndex = null; currentDragIdx = null; dragOffsetX = 0f
-                                                },
-                                            )
-                                        }
-                                    } else Modifier
-                                ),
-                        ) {
-                            if (bitmap != null) {
-                                Image(
-                                    bitmap = bitmap,
-                                    contentDescription = null,
-                                    contentScale = ContentScale.Crop,
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .clip(RoundedCornerShape(10.dp))
-                                        .background(Bg),
-                                )
-                            }
-                            Box(
-                                modifier = Modifier
-                                    .align(Alignment.TopEnd)
-                                    .padding(5.dp)
-                                    .size(20.dp)
-                                    .clip(CircleShape)
-                                    .background(Color.Black.copy(alpha = 0.68f))
-                                    .clickable { onRemoveReferenceImage(uriString) },
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Icon(IconClose, contentDescription = "Remove image", tint = Color.White, modifier = Modifier.size(10.dp))
-                            }
-                        }
-                    }
-                }
-            }
-            if (referenceImageUris.size > 1) {
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    text = "Hold and drag to rearrange",
-                    fontFamily = SansFamily,
-                    fontSize = 11.sp,
-                    color = TextDim,
-                )
-            }
         }
     }
 }

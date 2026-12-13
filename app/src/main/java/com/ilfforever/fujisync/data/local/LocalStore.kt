@@ -6,6 +6,7 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import android.util.Log
 import com.ilfforever.fujisync.ui.model.AppSettings
+import com.ilfforever.fujisync.ui.model.ThemeMode
 import com.ilfforever.fujisync.ui.model.LibraryGroupStyle
 import com.ilfforever.fujisync.ui.model.LibraryGroupUiModel
 import com.ilfforever.fujisync.ui.model.LibraryRecipeUiModel
@@ -207,6 +208,8 @@ class LocalStore(context: Context) {
         write("settings.json", JSONObject().apply {
             put("showLibraryImages", settings.showLibraryImages)
             put("showCardImageCount", settings.showCardImageCount)
+            put("compactLibraryCards", settings.compactLibraryCards)
+            put("developerToolsEnabled", settings.developerToolsEnabled)
             put("showReferenceImageBlur", settings.showReferenceImageBlur)
             put("hapticsEnabled", settings.hapticsEnabled)
             put("favoritesOnTop", settings.favoritesOnTop)
@@ -215,6 +218,7 @@ class LocalStore(context: Context) {
             put("maxReferenceImages", settings.maxReferenceImages)
             put("disclaimerAccepted", settings.disclaimerAccepted)
             put("creditNoticeSeen", settings.creditNoticeSeen)
+            put("themeMode", settings.themeMode.name)
         }.toString())
     }
 
@@ -226,6 +230,8 @@ class LocalStore(context: Context) {
             AppSettings(
                 showLibraryImages = o.optBoolean("showLibraryImages", true),
                 showCardImageCount = o.optBoolean("showCardImageCount", false),
+                compactLibraryCards = o.optBoolean("compactLibraryCards", true),
+                developerToolsEnabled = o.optBoolean("developerToolsEnabled", false),
                 showReferenceImageBlur = o.optBoolean("showReferenceImageBlur", true),
                 hapticsEnabled = o.optBoolean("hapticsEnabled", true),
                 favoritesOnTop = o.optBoolean("favoritesOnTop", false),
@@ -234,6 +240,7 @@ class LocalStore(context: Context) {
                 maxReferenceImages = o.optInt("maxReferenceImages", 20),
                 disclaimerAccepted = o.optBoolean("disclaimerAccepted", false),
                 creditNoticeSeen = o.optBoolean("creditNoticeSeen", false),
+                themeMode = ThemeMode.fromName(o.optString("themeMode")),
             )
         }.getOrElse { AppSettings() }
     }
@@ -373,6 +380,8 @@ class LocalStore(context: Context) {
     private fun settingsToJson(settings: AppSettings): JSONObject = JSONObject().apply {
         put("showLibraryImages", settings.showLibraryImages)
         put("showCardImageCount", settings.showCardImageCount)
+            put("compactLibraryCards", settings.compactLibraryCards)
+            put("developerToolsEnabled", settings.developerToolsEnabled)
         put("showReferenceImageBlur", settings.showReferenceImageBlur)
         put("hapticsEnabled", settings.hapticsEnabled)
         put("favoritesOnTop", settings.favoritesOnTop)
@@ -381,12 +390,15 @@ class LocalStore(context: Context) {
         put("smartRefSimilarityPct", settings.smartRefSimilarityPct)
         put("disclaimerAccepted", settings.disclaimerAccepted)
         put("creditNoticeSeen", settings.creditNoticeSeen)
+            put("themeMode", settings.themeMode.name)
     }
 
     private fun settingsFromJson(o: JSONObject): AppSettings =
         AppSettings(
             showLibraryImages = o.optBoolean("showLibraryImages", true),
             showCardImageCount = o.optBoolean("showCardImageCount", false),
+                compactLibraryCards = o.optBoolean("compactLibraryCards", true),
+                developerToolsEnabled = o.optBoolean("developerToolsEnabled", false),
             showReferenceImageBlur = o.optBoolean("showReferenceImageBlur", true),
             hapticsEnabled = o.optBoolean("hapticsEnabled", true),
             favoritesOnTop = o.optBoolean("favoritesOnTop", false),
@@ -395,6 +407,7 @@ class LocalStore(context: Context) {
             smartRefSimilarityPct = o.optInt("smartRefSimilarityPct", 65),
             disclaimerAccepted = o.optBoolean("disclaimerAccepted", false),
             creditNoticeSeen = o.optBoolean("creditNoticeSeen", false),
+                themeMode = ThemeMode.fromName(o.optString("themeMode")),
         )
 
     private fun stringMapToJson(map: Map<String, String>): JSONObject =

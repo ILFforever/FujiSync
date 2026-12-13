@@ -11,7 +11,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,7 +33,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
@@ -46,14 +44,26 @@ import com.ilfforever.fujisync.ui.adaptive.tabletContentWidth
 import com.ilfforever.fujisync.ui.DisclaimerScreen
 import com.ilfforever.fujisync.ui.BackupUiState
 import com.ilfforever.fujisync.ui.UpdateUiState
+import com.ilfforever.fujisync.ui.components.IconCoffee
+import com.ilfforever.fujisync.ui.components.IconDatabase
+import com.ilfforever.fujisync.ui.components.IconInfo
+import com.ilfforever.fujisync.ui.components.IconSettings
+import com.ilfforever.fujisync.ui.components.IconTool
 import com.ilfforever.fujisync.ui.components.SectionLabel
+import com.ilfforever.fujisync.ui.profile.components.ManageCamerasLink
+import com.ilfforever.fujisync.ui.profile.components.ProfileCameraSection
+import com.ilfforever.fujisync.ui.profile.components.ProfileIconRow
+import com.ilfforever.fujisync.ui.profile.components.ProfileOutlinedRow
+import com.ilfforever.fujisync.ui.profile.components.ProfilePanel
+import com.ilfforever.fujisync.ui.profile.components.ShutterCountTile
+import com.ilfforever.fujisync.ui.profile.components.SmartReferenceTile
+import com.ilfforever.fujisync.ui.profile.components.pickProfileCamera
 import com.ilfforever.fujisync.ui.components.Wordmark
 import com.ilfforever.fujisync.ui.haptics.FujiHapticEffect
 import com.ilfforever.fujisync.ui.haptics.FujiHaptics
 import com.ilfforever.fujisync.ui.model.AppSettings
+import com.ilfforever.fujisync.ui.model.ThemeMode
 import com.ilfforever.fujisync.ui.theme.Bg
-import com.ilfforever.fujisync.ui.theme.Border
-import com.ilfforever.fujisync.ui.theme.PanelLow
 import com.ilfforever.fujisync.ui.theme.SansFamily
 import com.ilfforever.fujisync.ui.theme.TextPrimary
 
@@ -64,15 +74,20 @@ fun ProfileScreen(
     cameraFirmwares: Map<String, String> = emptyMap(),
     activeCameraSerial: String = "",
     activeCameraModel: String = "",
+    activeCameraFirmware: String = "",
+    cameraConnected: Boolean = false,
     onRenameCameraLabel: (serial: String, name: String) -> Unit = { _, _ -> },
     onDeleteCamera: (serial: String) -> Unit = {},
     onResetCameraLabel: (serial: String) -> Unit = {},
     settings: AppSettings = AppSettings(),
     onToggleLibraryShowImages: () -> Unit = {},
     onToggleCardImageCount: () -> Unit = {},
+    onToggleCompactLibraryCards: () -> Unit = {},
+    onToggleDeveloperTools: () -> Unit = {},
     onToggleReferenceImageBlur: () -> Unit = {},
     onToggleFavoritesOnTop: () -> Unit = {},
     onToggleHaptics: () -> Unit = {},
+    onSetThemeMode: (ThemeMode) -> Unit = {},
     onOpenCameraImageTuner: () -> Unit = {},
     onLoadSampleLibrary: () -> Unit = {},
     onExploreDemo: () -> Unit = {},
@@ -87,6 +102,7 @@ fun ProfileScreen(
     onOpenPtpLog: () -> Unit = {},
     onOpenNewPathsProbe: () -> Unit = {},
     onOpenLiveSettingsBench: () -> Unit = {},
+    onOpenImageTransferProbe: () -> Unit = {},
     onAddMockCamera: () -> Unit = {},
     onShowScanLog: () -> Unit = {},
     onSetPropertyWriteDelay: (Long) -> Unit = {},
@@ -98,6 +114,8 @@ fun ProfileScreen(
     onImportBackupMerge: () -> Unit = {},
     onImportBackupReplace: () -> Unit = {},
     onDismissBackupMessage: () -> Unit = {},
+    libraryRecipeCount: Int = 0,
+    libraryPhotoCount: Int = 0,
     onShutterCheck: () -> Unit = {},
     onSmartRef: () -> Unit = {},
     onSetSmartRefSimilarityPct: (Int) -> Unit = {},
@@ -130,7 +148,6 @@ fun ProfileScreen(
                 .fillMaxSize()
                 .background(Bg)
                 .statusBarsPadding()
-                .navigationBarsPadding()
                 .imePadding()
                 .verticalScroll(rememberScrollState()),
         ) {
@@ -145,96 +162,88 @@ fun ProfileScreen(
                     Wordmark()
                 }
             }
-            Column(modifier = Modifier.padding(horizontal = 20.dp)) {
-                Text(
-                    text = "PROFILE",
-                    fontFamily = SansFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 28.sp,
-                    letterSpacing = 0.4.sp,
-                    color = TextPrimary,
-                    modifier = Modifier.padding(bottom = 24.dp, top = 8.dp),
+            Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(start = 4.dp, top = 4.dp, bottom = 14.dp),
+                    verticalAlignment = Alignment.Bottom,
+                ) {
+                    Text(
+                        text = "Profile",
+                        fontFamily = SansFamily,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 34.sp,
+                        lineHeight = 40.sp,
+                        letterSpacing = (-0.8).sp,
+                        color = TextPrimary,
+                        modifier = Modifier.weight(1f),
+                    )
+                    ManageCamerasLink(
+                        savedCount = cameraLabels.size,
+                        onClick = { haptic(); myCamerasOpen = true },
+                        modifier = Modifier.padding(bottom = 6.dp),
+                    )
+                }
+
+                ProfileCameraSection(
+                    camera = pickProfileCamera(
+                        labels = cameraLabels,
+                        models = cameraModels,
+                        firmwares = cameraFirmwares,
+                        activeSerial = activeCameraSerial,
+                        activeModel = activeCameraModel,
+                        activeFirmware = activeCameraFirmware,
+                        connected = cameraConnected,
+                    ),
+                    onManage = { haptic(); myCamerasOpen = true },
                 )
 
-                // Account + nav rows
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(PanelLow)
-                        .border(1.dp, Border, RoundedCornerShape(14.dp)),
-                ) {
-                    ProfileNavRow(label = "My Cameras", badge = cameraLabels.size.takeIf { it > 0 }?.toString(), onClick = { haptic(); myCamerasOpen = true }, inCard = true)
-                    ProfileDivider()
-                    ProfileNavRow(label = "Settings", onClick = { haptic(); settingsOpen = true }, inCard = true)
-                    ProfileDivider()
-                    ProfileNavRow(label = "Backup & restore", onClick = { haptic(); backupOpen = true }, inCard = true)
-                    ProfileDivider()
-                    ProfileNavRow(label = "About", onClick = { haptic(); aboutOpen = true }, inCard = true)
-                }
-
-                Spacer(Modifier.height(24.dp))
-
                 // ── Tools ──────────────────────────────────────────────────
-                SectionLabel(text = "Tools")
-                Spacer(Modifier.height(8.dp))
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(PanelLow)
-                        .border(1.dp, Border, RoundedCornerShape(14.dp)),
-                ) {
-                    ProfileNavRow(
-                        label = "Shutter count",
-                        subtitle = "Check actuations from a JPEG",
-                        onClick = { haptic(); onShutterCheck() },
-                        inCard = true,
-                    )
-                    ProfileDivider()
-                    ProfileNavRow(
-                        label = "Smart reference",
-                        subtitle = "Tag a JPEG to a library recipe",
-                        onClick = { haptic(); onSmartRef() },
-                        inCard = true,
-                    )
+                SectionLabel(text = "Tools", modifier = Modifier.padding(start = 4.dp, top = 22.dp, bottom = 10.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    ShutterCountTile(onClick = { haptic(); onShutterCheck() }, modifier = Modifier.weight(1f))
+                    SmartReferenceTile(onClick = { haptic(); onSmartRef() }, modifier = Modifier.weight(1f))
                 }
 
-                Spacer(Modifier.height(24.dp))
-
-                // ── Dev ────────────────────────────────────────────────────
-                // Play builds hide developer tooling and drop the Buy Me a Coffee link, which
-                // empties this section entirely — so the whole block is omitted rather than
-                // leaving a labelled empty card.
-                if (BuildConfig.DEV_TOOLS_ENABLED || BuildConfig.SUPPORT_LINK_ENABLED) {
-                    SectionLabel(text = if (BuildConfig.DEV_TOOLS_ENABLED) "Dev" else "Support")
-                    Spacer(Modifier.height(8.dp))
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(PanelLow)
-                            .border(1.dp, Border, RoundedCornerShape(14.dp)),
-                    ) {
-                        if (BuildConfig.DEV_TOOLS_ENABLED) {
-                            ProfileNavRow(
-                                label = "Developer tools",
-                                onClick = { haptic(); devToolsOpen = true },
-                                inCard = true,
-                            )
-                            if (BuildConfig.SUPPORT_LINK_ENABLED) ProfileDivider()
-                        }
-                        if (BuildConfig.SUPPORT_LINK_ENABLED) {
-                            ProfileNavRow(
-                                label = "Support the developer",
-                                onClick = { haptic(); supportOpen = true },
-                                inCard = true,
-                            )
-                        }
+                // ── App ────────────────────────────────────────────────────
+                SectionLabel(text = "App", modifier = Modifier.padding(start = 4.dp, top = 18.dp, bottom = 10.dp))
+                ProfilePanel {
+                    ProfileIconRow(icon = IconSettings, title = "Settings", onClick = { haptic(); settingsOpen = true })
+                    ProfileIconRow(
+                        icon = IconDatabase,
+                        title = "Backup and restore",
+                        hint = "Library and photos",
+                        onClick = { haptic(); backupOpen = true },
+                        showDivider = true,
+                    )
+                    ProfileIconRow(
+                        icon = IconInfo,
+                        title = "About",
+                        value = BuildConfig.VERSION_NAME,
+                        onClick = { haptic(); aboutOpen = true },
+                        showDivider = true,
+                    )
+                    if (BuildConfig.DEV_TOOLS_ENABLED && settings.developerToolsEnabled) {
+                        ProfileIconRow(
+                            icon = IconTool,
+                            title = "Developer tools",
+                            onClick = { haptic(); devToolsOpen = true },
+                            showDivider = true,
+                        )
                     }
                 }
 
-                Spacer(Modifier.height(40.dp))
+                // Play builds drop the Buy Me a Coffee link, so the row is gated the same way.
+                if (BuildConfig.SUPPORT_LINK_ENABLED) {
+                    Spacer(Modifier.height(10.dp))
+                    ProfileOutlinedRow(
+                        icon = IconCoffee,
+                        title = "Support the developer",
+                        hint = "FujiSync is free and always will be",
+                        onClick = { haptic(); supportOpen = true },
+                    )
+                }
+
+                Spacer(Modifier.height(24.dp))
             }
         }
 
@@ -251,6 +260,8 @@ fun ProfileScreen(
                 cameraFirmwares = cameraFirmwares,
                 activeCameraSerial = activeCameraSerial,
                 activeCameraModel = activeCameraModel,
+                activeCameraFirmware = activeCameraFirmware,
+                cameraConnected = cameraConnected,
                 onRenameCameraLabel = onRenameCameraLabel,
                 onDeleteCamera = onDeleteCamera,
                 onResetCameraLabel = onResetCameraLabel,
@@ -269,9 +280,12 @@ fun ProfileScreen(
                 settings = settings,
                 onToggleLibraryShowImages = onToggleLibraryShowImages,
                 onToggleCardImageCount = onToggleCardImageCount,
+                onToggleCompactLibraryCards = onToggleCompactLibraryCards,
+                onToggleDeveloperTools = onToggleDeveloperTools,
                 onToggleReferenceImageBlur = onToggleReferenceImageBlur,
                 onToggleFavoritesOnTop = onToggleFavoritesOnTop,
                 onToggleHaptics = onToggleHaptics,
+                onSetThemeMode = onSetThemeMode,
                 onSetSmartRefSimilarityPct = onSetSmartRefSimilarityPct,
                 onSetMaxReferenceImages = onSetMaxReferenceImages,
                 onBack = { settingsOpen = false },
@@ -287,6 +301,9 @@ fun ProfileScreen(
         ) {
             BackupRestoreScreen(
                 backup = backup,
+                recipeCount = libraryRecipeCount,
+                photoCount = libraryPhotoCount,
+                cameraCount = cameraLabels.size,
                 onExportBackup = onExportBackup,
                 onImportBackupMerge = onImportBackupMerge,
                 onImportBackupReplace = onImportBackupReplace,
@@ -347,6 +364,7 @@ fun ProfileScreen(
                 onOpenPtpLog = onOpenPtpLog,
                 onOpenNewPathsProbe = onOpenNewPathsProbe,
                 onOpenLiveSettingsBench = onOpenLiveSettingsBench,
+                onOpenImageTransferProbe = onOpenImageTransferProbe,
                 onAddMockCamera = onAddMockCamera,
                 onShowScanLog = onShowScanLog,
                 onShowDisclaimer = { disclaimerOpen = true },
@@ -364,7 +382,7 @@ fun ProfileScreen(
         ) {
             DisclaimerScreen(
                 onAccept = { disclaimerOpen = false },
-                actionLabel = "CLOSE",
+                actionLabel = "Close",
             )
         }
     }

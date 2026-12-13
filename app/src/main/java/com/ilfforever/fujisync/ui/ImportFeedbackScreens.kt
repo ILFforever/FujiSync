@@ -108,7 +108,7 @@ internal fun ExifImportLoadingScreen(
                     .border(1.dp, Gold.copy(alpha = borderAlpha), RoundedCornerShape(18.dp)),
             ) {
                 Canvas(modifier = Modifier.fillMaxSize()) {
-                    val gold = Color(0xFFC99A4E)
+                    val gold = Gold
                     val inset = 11.dp.toPx()
                     val scanLineInset = inset + 8.dp.toPx()
                     val innerTop = scanLineInset
