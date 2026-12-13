@@ -51,11 +51,30 @@ class UvcMonitorSession(
     /** The user's pick survives reconnects; null means use the default. */
     private var chosen: UvcStreamOption? = null
 
-    private val frameCallback = IFrameCallback { tracker.onFrame(SystemClock.elapsedRealtime()) }
+    private var framesSinceBegin = 0
+    private var beganAt = 0L
+
+    private fun beginTracking() {
+        beganAt = SystemClock.elapsedRealtime()
+        framesSinceBegin = 0
+        tracker.begin(beganAt)
+    }
+
+    private val frameCallback = IFrameCallback {
+        val now = SystemClock.elapsedRealtime()
+        framesSinceBegin++
+        if (framesSinceBegin == 1) WebcamLog.i("first frame after ${now - beganAt} ms")
+        else if (framesSinceBegin % 300 == 0) WebcamLog.d("$framesSinceBegin frames so far")
+        tracker.onFrame(now)
+    }
 
     fun start(target: UsbDevice) {
         val busy = _state.value.phase == UvcPhase.Opening || _state.value.phase == UvcPhase.Streaming
-        if (busy && device?.deviceName == target.deviceName) return
+        WebcamLog.i("session.start ${target.describe()} phase=${_state.value.phase} busy=$busy")
+        if (busy && device?.deviceName == target.deviceName) {
+            WebcamLog.d("session.start ignored: already ${_state.value.phase} on this device")
+            return
+        }
         val h = helper ?: CameraHelper().also {
             it.setStateCallback(callback)
             helper = it
@@ -65,10 +84,12 @@ class UvcMonitorSession(
             UvcSessionState(phase = UvcPhase.Opening, modelName = target.webcamModelName())
         }
         // Shows the system USB permission dialog when the app does not hold it yet.
-        h.selectDevice(target)
+        WebcamLog.i("selectDevice (usb permission held: ${usbManager.hasPermission(target)})")
+        runCatching { h.selectDevice(target) }.onFailure { WebcamLog.e("selectDevice threw", it) }
     }
 
     fun attachSurface(target: Surface) {
+        WebcamLog.d("attachSurface valid=${target.isValid} cameraOpen=$cameraOpen alreadyAdded=$surfaceAdded")
         if (surface === target && surfaceAdded) return
         surface = target
         surfaceAdded = false
@@ -76,6 +97,7 @@ class UvcMonitorSession(
     }
 
     fun detachSurface(target: Surface) {
+        WebcamLog.d("detachSurface added=$surfaceAdded")
         if (surface !== target) return
         if (surfaceAdded) helper?.removeSurface(target)
         surface = null
@@ -83,18 +105,20 @@ class UvcMonitorSession(
     }
 
     fun choose(option: UvcStreamOption) {
+        WebcamLog.i("choose $option cameraOpen=$cameraOpen")
         chosen = option
         val h = helper ?: return
         if (!cameraOpen) return
         h.stopPreview()
         h.setPreviewSize(option.toSize(_state.value.options))
         h.startPreview()
-        tracker.begin(SystemClock.elapsedRealtime())
+        beginTracking()
         _state.update { it.copy(active = option, phase = UvcPhase.Streaming) }
     }
 
     /** Restart the stream without unplugging. Used when frames stop for a long time. */
     fun restartStream() {
+        WebcamLog.i("restartStream cameraOpen=$cameraOpen")
         val h = helper ?: return
         if (!cameraOpen) {
             device?.let { h.selectDevice(it) }
@@ -102,23 +126,26 @@ class UvcMonitorSession(
         }
         h.stopPreview()
         h.startPreview()
-        tracker.begin(SystemClock.elapsedRealtime())
+        beginTracking()
     }
 
     /** Close the stream but keep the device selected, e.g. when the app goes to the background. */
     fun pause() {
+        WebcamLog.i("pause cameraOpen=$cameraOpen")
         surface?.let { if (surfaceAdded) helper?.removeSurface(it) }
         surfaceAdded = false
         helper?.closeCamera()
     }
 
     fun resume() {
+        WebcamLog.i("resume device=${device?.deviceName} cameraOpen=$cameraOpen")
         if (device == null || cameraOpen) return
         _state.update { it.copy(phase = UvcPhase.Opening) }
         helper?.openCamera(openParam())
     }
 
     fun release() {
+        WebcamLog.i("release")
         helper?.release()
         helper = null
         device = null
@@ -128,10 +155,11 @@ class UvcMonitorSession(
     }
 
     private fun addSurfaceNow() {
-        val s = surface ?: return
-        if (!s.isValid) return
+        val s = surface ?: run { WebcamLog.d("addSurfaceNow skipped: no surface yet"); return }
+        if (!s.isValid) { WebcamLog.w("addSurfaceNow skipped: surface not valid"); return }
         helper?.addSurface(s, false)
         surfaceAdded = true
+        WebcamLog.i("surface added to the camera")
     }
 
     private fun openParam(): UVCParam {
@@ -147,62 +175,84 @@ class UvcMonitorSession(
 
     private fun readWireFormats(target: UsbDevice): List<UvcDescriptorFormat> = runCatching {
         // A second handle only to read the cached descriptors; no interface is claimed.
-        val connection = usbManager.openDevice(target) ?: return emptyList()
+        val connection = usbManager.openDevice(target)
+        if (connection == null) {
+            WebcamLog.w("readWireFormats: openDevice returned null")
+            return emptyList()
+        }
         try {
-            connection.rawDescriptors?.let(UvcDescriptorParser::parse).orEmpty()
+            val raw = connection.rawDescriptors
+            WebcamLog.d("descriptors: ${raw?.size ?: 0} bytes")
+            raw?.let(UvcDescriptorParser::parse).orEmpty().also { WebcamLog.i("wire formats: $it") }
         } finally {
             connection.close()
         }
-    }.getOrDefault(emptyList())
+    }.onFailure { WebcamLog.e("readWireFormats failed", it) }.getOrDefault(emptyList())
 
     private val callback = object : ICameraHelper.StateCallback {
         override fun onAttach(attached: UsbDevice) {
             val current = device
+            WebcamLog.i("onAttach ${attached.describe()} isFujiWebcam=${attached.isFujiWebcam()} current=${current?.deviceName}")
             if (attached.isFujiWebcam() && (current == null || _state.value.phase == UvcPhase.Detached)) {
                 start(attached)
             }
         }
 
         override fun onDeviceOpen(opened: UsbDevice, isFirstOpen: Boolean) {
-            if (opened.deviceName != device?.deviceName) return
+            WebcamLog.i("onDeviceOpen ${opened.deviceName} firstOpen=$isFirstOpen")
+            if (opened.deviceName != device?.deviceName) {
+                WebcamLog.w("onDeviceOpen for a different device than ${device?.deviceName}; ignored")
+                return
+            }
             val formats = readWireFormats(opened)
             _state.update { it.copy(wireFormats = formats) }
-            helper?.openCamera(openParam())
+            val param = openParam()
+            WebcamLog.i("openCamera with preview ${param.previewSize}")
+            runCatching { helper?.openCamera(param) }.onFailure { WebcamLog.e("openCamera threw", it) }
         }
 
         override fun onCameraOpen(opened: UsbDevice) {
             val h = helper ?: return
             cameraOpen = true
-            val options = h.supportedSizeList.orEmpty().flatMap { it.toOptions() }
+            val sizes = h.supportedSizeList.orEmpty()
+            val options = sizes.flatMap { it.toOptions() }
+            WebcamLog.i("onCameraOpen: ${sizes.size} size entries, ${options.size} usable options")
             if (options.isEmpty()) {
+                WebcamLog.w("onCameraOpen: no usable stream options; sizes were ${sizes.map { "type=${it.type} ${it.width}x${it.height}" }}")
                 _state.update { it.copy(phase = UvcPhase.Unsupported, options = emptyList()) }
                 return
             }
             val pick = chosen?.takeIf { it in options } ?: UvcStreamOptions.pickDefault(options)!!
             val current = h.previewSize
+            WebcamLog.i("picked $pick; camera preview is ${current?.width}x${current?.height} type=${current?.type} fps=${current?.fps}")
             if (current == null || current.width != pick.width || current.height != pick.height ||
                 current.type != pick.frameType() || current.fps != pick.fps
             ) {
                 h.setPreviewSize(pick.toSize(options))
             }
             h.setFrameCallback(frameCallback, UVCCamera.PIXEL_FORMAT_RAW)
-            h.startPreview()
+            WebcamLog.i("startPreview (surface ready: ${surface != null})")
+            runCatching { h.startPreview() }.onFailure { WebcamLog.e("startPreview threw", it) }
             addSurfaceNow()
-            tracker.begin(SystemClock.elapsedRealtime())
+            beginTracking()
             _state.update {
                 it.copy(phase = UvcPhase.Streaming, options = UvcStreamOptions.sorted(options), active = pick, error = null)
             }
         }
 
         override fun onCameraClose(closed: UsbDevice) {
+            WebcamLog.i("onCameraClose ${closed.deviceName}")
             cameraOpen = false
             surfaceAdded = false
             _state.update { if (it.phase == UvcPhase.Streaming) it.copy(phase = UvcPhase.Idle) else it }
         }
 
-        override fun onDeviceClose(closed: UsbDevice) = Unit
+        override fun onDeviceClose(closed: UsbDevice) {
+            WebcamLog.i("onDeviceClose ${closed.deviceName}")
+        }
 
         override fun onDetach(detached: UsbDevice) {
+            WebcamLog.i("onDetach ${detached.deviceName} (ours: ${device?.deviceName})")
             if (detached.deviceName != device?.deviceName) return
             cameraOpen = false
             surfaceAdded = false
@@ -210,12 +260,14 @@ class UvcMonitorSession(
         }
 
         override fun onCancel(cancelled: UsbDevice) {
+            WebcamLog.w("onCancel: the USB permission request was refused or dismissed for ${cancelled.deviceName}")
             _state.update { it.copy(phase = UvcPhase.PermissionDenied) }
         }
 
         // Replaces the library default, which shows a toast.
         override fun onError(failed: UsbDevice, e: CameraException) {
             val busy = e.code == CameraException.CAMERA_OPEN_ERROR_BUSY
+            WebcamLog.e("onError code=${e.code} busy=$busy message=${e.message}", e)
             _state.update {
                 it.copy(
                     phase = UvcPhase.Error,
@@ -246,4 +298,9 @@ private fun Size.toOptions(): List<UvcStreamOption> {
     }
     val rates = fpsList?.takeIf { it.isNotEmpty() } ?: listOf(fps)
     return rates.distinct().map { UvcStreamOption(format, width, height, it) }
+}
+
+private fun UsbDevice.describe(): String {
+    val classes = (0 until interfaceCount).map { "0x%02X".format(getInterface(it).interfaceClass) }
+    return "name=$deviceName vid=0x%04X pid=0x%04X product=$productName interfaceClasses=$classes".format(vendorId, productId)
 }

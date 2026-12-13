@@ -15,6 +15,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.lifecycleScope
 import com.ilfforever.fujisync.data.local.LocalStore
+import com.ilfforever.fujisync.data.uvc.WebcamLog
 import com.ilfforever.fujisync.ui.model.ThemeMode
 import com.ilfforever.fujisync.ui.theme.ApplySystemBars
 import com.ilfforever.fujisync.ui.theme.FujiRecipesTheme
@@ -42,6 +43,8 @@ class MonitorActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        WebcamLog.init(this)
+        WebcamLog.i("MonitorActivity created (restored=${savedInstanceState != null}, camera permission: ${viewModel.hasCameraPermission()})")
         enableEdgeToEdge()
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
@@ -62,21 +65,28 @@ class MonitorActivity : ComponentActivity() {
             }
         }
 
-        if (!viewModel.hasCameraPermission()) cameraPermission.launch(Manifest.permission.CAMERA)
+        if (!viewModel.hasCameraPermission()) {
+            WebcamLog.i("asking for CAMERA permission")
+            cameraPermission.launch(Manifest.permission.CAMERA)
+        }
     }
 
     override fun onStart() {
         super.onStart()
+        WebcamLog.d("MonitorActivity onStart")
         viewModel.onForeground()
     }
 
     override fun onStop() {
+        WebcamLog.d("MonitorActivity onStop (finishing=$isFinishing)")
         viewModel.onBackground()
         super.onStop()
     }
 
     companion object {
         fun start(context: Context) {
+            WebcamLog.init(context)
+            WebcamLog.i("MonitorActivity.start requested")
             context.startActivity(Intent(context, MonitorActivity::class.java))
         }
     }

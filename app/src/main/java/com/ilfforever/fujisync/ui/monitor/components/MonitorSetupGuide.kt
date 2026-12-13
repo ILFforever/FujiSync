@@ -40,7 +40,7 @@ internal data class MonitorNotice(
 )
 
 private val Steps = listOf(
-    "Set the USB mode to webcam" to "Find it in the camera's connection settings. No firmware mod is needed.",
+    "Set the USB mode to webcam" to "Find it in the camera's connection settings.",
     "Use a cable that carries data" to "Charge-only USB-C cables will not show the camera.",
     "Plug the camera into the phone" to "The picture appears about 2 seconds after it connects.",
 )

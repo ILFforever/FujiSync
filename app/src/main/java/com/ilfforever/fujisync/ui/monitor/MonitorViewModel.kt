@@ -13,6 +13,7 @@ import androidx.lifecycle.viewModelScope
 import com.ilfforever.fujisync.data.usb.CameraUsbMode
 import com.ilfforever.fujisync.data.uvc.UvcMonitorSession
 import com.ilfforever.fujisync.data.uvc.UvcPhase
+import com.ilfforever.fujisync.data.uvc.WebcamLog
 import com.ilfforever.fujisync.data.uvc.UvcSessionState
 import com.ilfforever.fujisync.data.uvc.UvcStreamOption
 import com.ilfforever.fujisync.domain.repository.CameraRepository
@@ -49,8 +50,12 @@ class MonitorViewModel @Inject constructor(
     private var pollJob: Job? = null
     /** Fujifilm mode seen on the last USB scan, for the "wrong mode" hint. */
     private var scannedMode = CameraUsbMode.NotPlugged
+    private var lastScanLine = ""
+    private var lastStage: Any? = null
 
     init {
+        WebcamLog.init(appContext)
+        WebcamLog.i("MonitorViewModel created (camera permission: ${hasCameraPermission()})")
         // The library looks up the Application by reflection unless it is handed one.
         UVCUtils.init(appContext as Application)
         session = UvcMonitorSession(usbManager)
@@ -59,6 +64,7 @@ class MonitorViewModel @Inject constructor(
 
     fun onForeground() {
         foreground = true
+        WebcamLog.i("foreground (camera permission: ${hasCameraPermission()})")
         if (hasCameraPermission()) {
             session.resume()
             startPolling()
@@ -67,12 +73,14 @@ class MonitorViewModel @Inject constructor(
     }
 
     fun onBackground() {
+        WebcamLog.i("background")
         foreground = false
         pollJob?.cancel()
         session.pause()
     }
 
     fun onCameraPermissionResult(granted: Boolean) {
+        WebcamLog.i("CAMERA permission result: granted=$granted foreground=$foreground")
         if (granted && foreground) startPolling()
         publish(session.state.value)
     }
@@ -87,6 +95,7 @@ class MonitorViewModel @Inject constructor(
 
     /** Try the USB side again after a refused permission or an error. */
     fun retry() {
+        WebcamLog.i("retry tapped")
         scanOnce(forceStart = true)
     }
 
@@ -117,12 +126,29 @@ class MonitorViewModel @Inject constructor(
     }
 
     private fun scanOnce(forceStart: Boolean) {
-        val devices = runCatching { repository.scanUsb() }.getOrDefault(emptyList())
+        val devices = runCatching { repository.scanUsb() }
+            .onFailure { WebcamLog.e("USB scan failed", it) }
+            .getOrDefault(emptyList())
         scannedMode = devices.firstOrNull()?.mode ?: CameraUsbMode.NotPlugged
         val webcam = devices.firstOrNull { it.mode == CameraUsbMode.Webcam }
         val phase = session.state.value.phase
         val idle = phase == UvcPhase.Idle || phase == UvcPhase.Detached
-        if (webcam != null && (idle || forceStart) && hasCameraPermission()) {
+        val permission = hasCameraPermission()
+        val summary = devices.joinToString { "${it.deviceName} vid=0x%04X pid=0x%04X mode=${it.mode}".format(it.vendorId, it.productId) }
+            .ifEmpty { "no Fujifilm device on USB" }
+        val decision = when {
+            webcam == null -> "no webcam-mode device"
+            !permission -> "waiting for CAMERA permission"
+            !(idle || forceStart) -> "already $phase"
+            else -> "starting the stream"
+        }
+        // Scans run every 1.5 s, so only log when the picture changed.
+        val line = "scan: $summary | phase=$phase | $decision"
+        if (line != lastScanLine || forceStart) {
+            WebcamLog.i(line)
+            lastScanLine = line
+        }
+        if (webcam != null && (idle || forceStart) && permission) {
             session.start(webcam.device)
         }
         publish(session.state.value)
@@ -141,6 +167,10 @@ class MonitorViewModel @Inject constructor(
             scannedMode == CameraUsbMode.Webcam -> MonitorStage.Opening
             else -> MonitorStage.NoCamera
         }
+        if (stage != lastStage) {
+            WebcamLog.i("page stage -> $stage (phase=${s.phase}, error=${s.error})")
+            lastStage = stage
+        }
         _state.update {
             it.copy(
                 stage = stage,
@@ -154,6 +184,7 @@ class MonitorViewModel @Inject constructor(
     }
 
     override fun onCleared() {
+        WebcamLog.i("MonitorViewModel cleared")
         session.release()
     }
 
