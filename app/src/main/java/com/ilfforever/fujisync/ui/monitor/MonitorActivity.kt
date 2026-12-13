@@ -27,6 +27,9 @@ import javax.inject.Inject
  * Full-screen monitor for a body in USB webcam mode. Its own activity so the stream follows
  * this page's lifecycle (closed in the background), the screen stays on, and rotating the
  * phone does not tear the stream down.
+ *
+ * It rotates freely on phones too: it deliberately does not call the portrait lock that
+ * MainActivity uses, since a 16:9 picture is biggest sideways.
  */
 @AndroidEntryPoint
 class MonitorActivity : ComponentActivity() {

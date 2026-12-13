@@ -89,7 +89,8 @@ internal fun MonitorSizeSheet(
     }
 }
 
-private fun groupName(option: UvcStreamOption): String {
+/** "1080p", "4K", or "W × H" for an unusual size; YUYV sizes say so. */
+internal fun groupName(option: UvcStreamOption): String {
     val size = when {
         option.width == 3840 && option.height == 2160 -> "4K"
         option.height in setOf(2160, 1440, 1080, 720, 480) && option.width * 9 == option.height * 16 -> "${option.height}p"
