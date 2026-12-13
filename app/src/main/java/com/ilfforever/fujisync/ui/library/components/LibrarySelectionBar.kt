@@ -84,7 +84,7 @@ internal fun LibrarySelectionBar(
             icon = IconTrash,
             label = "Delete",
             tint = Danger,
-            container = Danger.copy(alpha = 0.14f),
+            container = Color.Transparent,
             onClick = onDelete,
         )
     }
