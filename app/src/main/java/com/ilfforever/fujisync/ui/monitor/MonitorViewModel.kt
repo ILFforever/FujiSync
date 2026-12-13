@@ -15,6 +15,7 @@ import com.ilfforever.fujisync.data.uvc.COUNT_FRAMES
 import com.ilfforever.fujisync.data.uvc.FeedHealth
 import com.ilfforever.fujisync.data.uvc.UvcMonitorSession
 import com.ilfforever.fujisync.data.uvc.UvcPhase
+import com.ilfforever.fujisync.data.uvc.UvcRawBench
 import com.ilfforever.fujisync.data.uvc.WebcamLog
 import com.ilfforever.fujisync.data.uvc.UvcSessionState
 import com.ilfforever.fujisync.data.uvc.UvcStreamOption
@@ -22,7 +23,9 @@ import com.ilfforever.fujisync.domain.repository.CameraRepository
 import com.serenegiant.utils.UVCUtils
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -39,7 +42,7 @@ import javax.inject.Inject
 @HiltViewModel
 class MonitorViewModel @Inject constructor(
     @ApplicationContext private val appContext: Context,
-    usbManager: UsbManager,
+    private val usbManager: UsbManager,
     private val repository: CameraRepository,
 ) : ViewModel() {
 
@@ -95,6 +98,21 @@ class MonitorViewModel @Inject constructor(
     fun choose(option: UvcStreamOption) = session.choose(option)
 
     fun restartFeed() = session.restartStream()
+
+    /**
+     * Pause the library stream and read the camera's video endpoint directly for a few seconds,
+     * logging what arrives. A diagnostic for a stream that opens but shows nothing.
+     */
+    fun runRawTest() {
+        val device = session.currentDevice() ?: run { WebcamLog.w("rawbench: no device selected"); return }
+        viewModelScope.launch {
+            WebcamLog.i("rawbench: pausing the library stream")
+            session.pause()
+            delay(800)
+            withContext(Dispatchers.IO) { UvcRawBench(usbManager).run(device) }
+            session.resume()
+        }
+    }
 
     /** Try the USB side again after a refused permission or an error. */
     fun retry() {

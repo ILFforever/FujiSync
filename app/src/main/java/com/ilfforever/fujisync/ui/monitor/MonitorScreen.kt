@@ -95,6 +95,7 @@ fun MonitorScreen(
                     wireFormats = state.wireFormats,
                     stats = state.stats,
                     onChoose = viewModel::choose,
+                    onRawTest = viewModel::runRawTest,
                     modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
                 )
             }

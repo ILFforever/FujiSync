@@ -47,6 +47,7 @@ internal fun MonitorDetails(
     wireFormats: List<UvcDescriptorFormat>,
     stats: FeedStats?,
     onChoose: (UvcStreamOption) -> Unit,
+    onRawTest: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     var sheetOpen by rememberSaveable { mutableStateOf(false) }
@@ -70,7 +71,8 @@ internal fun MonitorDetails(
             if (wireFormats.isNotEmpty()) DetailRow("Sent as", wireFormats.joinToString(" and ") { it.label })
             DetailRow("Frame rate", stats?.takeIf { it.frames > 1 }?.let { "%.1f fps".format(it.fps) })
             DetailRow("First frame", stats?.firstFrameMs?.let { "%.1f s".format(it / 1000f) })
-            DetailRow("Longest gap", stats?.takeIf { it.frames > 1 }?.let { "${it.longestGapMs} ms" }, last = true)
+            DetailRow("Longest gap", stats?.takeIf { it.frames > 1 }?.let { "${it.longestGapMs} ms" })
+            DetailRow("Raw USB test", "Tap to run", onClick = onRawTest, last = true)
         }
         Spacer(Modifier.height(24.dp))
     }

@@ -160,6 +160,9 @@ class UvcMonitorSession(
         permissionReceiver = null
     }
 
+    /** The camera this session is pointed at, for the raw bench. */
+    fun currentDevice(): UsbDevice? = device
+
     fun attachSurface(target: Surface) {
         WebcamLog.d("attachSurface valid=${target.isValid} cameraOpen=$cameraOpen alreadyAdded=$surfaceAdded")
         if (surface === target && surfaceAdded) return
