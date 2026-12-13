@@ -132,6 +132,8 @@ dependencies {
     implementation("com.drewnoakes:metadata-extractor:2.19.0")
     implementation("com.google.android.gms:play-services-mlkit-text-recognition:19.0.1")
     implementation("com.google.zxing:core:3.5.3")
+    // UVC webcam preview for the Monitor page (libuvc + libusb, MJPEG and YUYV). Maven Central.
+    implementation("com.herohan:UVCAndroid:1.0.13")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")

@@ -33,17 +33,20 @@ class UsbCameraScanner(
     private fun UsbDevice.detectMode(): CameraUsbMode {
         var sawPtp = false
         var sawMassStorage = false
+        var sawVideo = false
 
         for (index in 0 until interfaceCount) {
             when (getInterface(index).interfaceClass) {
                 PtpConstants.PTP_INTERFACE_CLASS -> sawPtp = true
                 PtpConstants.MASS_STORAGE_INTERFACE_CLASS -> sawMassStorage = true
+                UsbVideoClass.VIDEO_INTERFACE_CLASS -> sawVideo = true
             }
         }
 
         return when {
             sawMassStorage -> CameraUsbMode.CardReader
             sawPtp -> CameraUsbMode.Ptp
+            sawVideo -> CameraUsbMode.Webcam
             else -> CameraUsbMode.Other
         }
     }

@@ -142,6 +142,7 @@ class CameraViewModel @Inject constructor(
                 val fujiMode = devices.firstOrNull()?.mode
                 val message = when (fujiMode) {
                     CameraUsbMode.CardReader -> appContext.getString(R.string.error_card_reader_mode)
+                    CameraUsbMode.Webcam -> appContext.getString(R.string.error_webcam_mode)
                     CameraUsbMode.Other -> appContext.getString(R.string.error_no_ptp_interface)
                     CameraUsbMode.NotPlugged, null -> appContext.getString(R.string.error_no_camera_found)
                     CameraUsbMode.Ptp -> appContext.getString(R.string.error_no_camera_found)

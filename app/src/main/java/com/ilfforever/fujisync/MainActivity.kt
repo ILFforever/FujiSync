@@ -36,6 +36,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
 import com.ilfforever.fujisync.capture.OcrCaptureService
+import com.ilfforever.fujisync.data.usb.isFujiWebcam
 import com.ilfforever.fujisync.ui.DisclaimerScreen
 import com.ilfforever.fujisync.ui.FujiSyncApp
 import com.ilfforever.fujisync.ui.BackupImportMode
@@ -46,6 +47,7 @@ import com.ilfforever.fujisync.ui.camera.CameraEvent
 import com.ilfforever.fujisync.ui.camera.CameraViewModel
 import com.ilfforever.fujisync.ui.haptics.FujiHapticEffect
 import com.ilfforever.fujisync.ui.haptics.FujiHaptics
+import com.ilfforever.fujisync.ui.monitor.MonitorActivity
 import com.ilfforever.fujisync.ui.profile.ImportEvent
 import com.ilfforever.fujisync.ui.profile.ImportViewModel
 import com.ilfforever.fujisync.ui.theme.ApplySystemBars
@@ -416,6 +418,13 @@ class MainActivity : ComponentActivity() {
         val device = intent.usbDeviceExtra()
         if (device?.vendorId != FUJI_VENDOR_ID) {
             cameraVm.refreshDevices()
+            return true
+        }
+        // A body in USB webcam mode has no PTP side to read; the only thing to do with it
+        // is show its picture, so open the Monitor instead of a recipe scan that would fail.
+        if (device?.isFujiWebcam() == true) {
+            cameraVm.refreshDevices()
+            MonitorActivity.start(this)
             return true
         }
         cameraVm.onReconnect()
