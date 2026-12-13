@@ -23,6 +23,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.lifecycle.lifecycleScope
 import com.ilfforever.fujisync.capture.CaptureDiag
 import androidx.compose.animation.AnimatedVisibility
@@ -41,7 +43,9 @@ import com.ilfforever.fujisync.ui.FujiSyncApp
 import com.ilfforever.fujisync.ui.BackupImportMode
 import com.ilfforever.fujisync.ui.MainViewModel
 import com.ilfforever.fujisync.ui.MainViewModelEvent
-import com.ilfforever.fujisync.ui.SplashScreen
+import com.ilfforever.fujisync.ui.splash.LocalSplashHandoff
+import com.ilfforever.fujisync.ui.splash.SplashHandoff
+import com.ilfforever.fujisync.ui.splash.SplashScreen
 import com.ilfforever.fujisync.ui.camera.CameraEvent
 import com.ilfforever.fujisync.ui.camera.CameraViewModel
 import com.ilfforever.fujisync.ui.haptics.FujiHapticEffect
@@ -168,9 +172,8 @@ class MainActivity : ComponentActivity() {
                     smartRefPendingRecipe = importState.smartRefPendingRecipe,
                     smartRefResult = importState.smartRefResult,
                 )
-                if (showSplash) {
-                    SplashScreen(onComplete = { showSplash = false })
-                } else {
+                val splashHandoff = remember { SplashHandoff(revealed = !showSplash) }
+                CompositionLocalProvider(LocalSplashHandoff provides splashHandoff) {
                     Box(modifier = Modifier.fillMaxSize()) {
                     FujiSyncApp(
                     state = combinedState,
@@ -266,6 +269,18 @@ class MainActivity : ComponentActivity() {
                                slideOutVertically(tween(300, easing = FastOutSlowInEasing)) { it },
                     ) {
                         DisclaimerScreen(onAccept = viewModel::handleDisclaimerAccepted)
+                    }
+
+                    // Drawn over the app, which is already laid out, so it can hand the mark
+                    // and name onto the page the app opens on.
+                    if (showSplash) {
+                        SplashScreen(
+                            handoff = splashHandoff,
+                            onComplete = {
+                                splashHandoff.revealed = true
+                                showSplash = false
+                            },
+                        )
                     }
                     } // Box
                 }

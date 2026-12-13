@@ -382,7 +382,7 @@ fun ProfileScreen(
         ) {
             DisclaimerScreen(
                 onAccept = { disclaimerOpen = false },
-                actionLabel = "CLOSE",
+                actionLabel = "Close",
             )
         }
     }
