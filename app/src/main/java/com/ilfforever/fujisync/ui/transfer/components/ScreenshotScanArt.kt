@@ -1,11 +1,9 @@
 package com.ilfforever.fujisync.ui.transfer.components
 
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.animation.core.Animatable
 import android.animation.ValueAnimator
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
@@ -33,26 +31,26 @@ private val ShotInk = Color(0xFFE9DEC9)
 private val ShotSky = Color(0xFF8A6A3E)
 private val ShotGround = Color(0xFF2B2117)
 
+private const val SWEEP_MS = 1900
+private const val SWEEP_FROM = 0.08f
+private const val SWEEP_TO = 0.92f
+private const val FADE_START = 0.8f
+
 private val ArtWidth = 84.dp
 private val ArtHeight = 132.dp
 
 /**
  * Hero art for "Scan a screenshot": a recipe screenshot (photo, title, settings grid) with
- * bracket corners and a gold scan line sweeping over it. The sweep is skipped when the system
- * has animations turned off.
+ * bracket corners and a gold scan line that sweeps down over it once, then fades away. With
+ * system animations off the line never shows.
  */
 @Composable
 internal fun ScreenshotScanArt(modifier: Modifier = Modifier) {
     val animate = remember { ValueAnimator.areAnimatorsEnabled() }
-    val sweep = if (animate) {
-        rememberInfiniteTransition(label = "scan-art").animateFloat(
-            initialValue = 0.12f,
-            targetValue = 0.88f,
-            animationSpec = infiniteRepeatable(tween(2600, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-            label = "scan-art-sweep",
-        ).value
-    } else {
-        0.5f
+    // One pass top to bottom, then the line is gone. Without animations it never appears.
+    val progress = remember { Animatable(if (animate) 0f else 1f) }
+    LaunchedEffect(Unit) {
+        if (animate) progress.animateTo(1f, tween(SWEEP_MS, easing = FastOutSlowInEasing))
     }
     Box(modifier = modifier.size(ArtWidth, ArtHeight)) {
         Canvas(modifier = Modifier.size(ArtWidth, ArtHeight)) {
@@ -60,7 +58,11 @@ internal fun ScreenshotScanArt(modifier: Modifier = Modifier) {
             val shot = Size(size.width - inset * 2, size.height - inset * 2)
             val origin = Offset(inset, inset)
             drawShot(origin, shot)
-            drawScanLine(origin, shot, sweep)
+            val p = progress.value
+            if (p < 1f) {
+                val fade = 1f - ((p - FADE_START) / (1f - FADE_START)).coerceIn(0f, 1f)
+                drawScanLine(origin, shot, SWEEP_FROM + (SWEEP_TO - SWEEP_FROM) * p, fade)
+            }
             drawBrackets(Offset.Zero, size, length = 12.dp)
         }
     }
@@ -118,15 +120,15 @@ private fun DrawScope.drawShot(origin: Offset, shot: Size) {
     }
 }
 
-private fun DrawScope.drawScanLine(origin: Offset, shot: Size, progress: Float) {
+private fun DrawScope.drawScanLine(origin: Offset, shot: Size, progress: Float, alpha: Float) {
     val y = origin.y + shot.height * progress
     val glow = 22.dp.toPx()
     drawRect(
-        brush = Brush.verticalGradient(listOf(Color.Transparent, Gold.copy(alpha = 0.28f)), startY = y - glow, endY = y),
+        brush = Brush.verticalGradient(listOf(Color.Transparent, Gold.copy(alpha = 0.28f * alpha)), startY = y - glow, endY = y),
         topLeft = Offset(origin.x, y - glow),
         size = Size(shot.width, glow),
     )
-    drawLine(Gold, Offset(origin.x - 2.dp.toPx(), y), Offset(origin.x + shot.width + 2.dp.toPx(), y), strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round)
+    drawLine(Gold.copy(alpha = alpha), Offset(origin.x - 2.dp.toPx(), y), Offset(origin.x + shot.width + 2.dp.toPx(), y), strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round)
 }
 
 private fun DrawScope.drawBrackets(origin: Offset, area: Size, length: Dp) {
