@@ -63,57 +63,6 @@ import com.ilfforever.fujisync.ui.theme.TextDim
 import com.ilfforever.fujisync.ui.theme.TextMuted
 import com.ilfforever.fujisync.ui.theme.TextPrimary
 
-// ── Wordmark ─────────────────────────────────────────────────────
-@Composable
-fun Wordmark(compact: Boolean = false) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        // Gold square with cutout centre + filled dot (3-layer stack)
-        Box(modifier = Modifier.size(14.dp)) {
-            // Gold outer
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .clip(RoundedCornerShape(2.dp))
-                    .background(Gold),
-            )
-            // Bg cutout ring
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .padding(3.dp)
-                    .clip(RoundedCornerShape(1.dp))
-                    .background(Bg),
-            )
-            // Gold centre dot
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .padding(5.dp)
-                    .background(Gold),
-            )
-        }
-        // The nav rail is only 96dp wide, so it shows the mark alone.
-        if (!compact) {
-            Spacer(Modifier.width(8.dp))
-            Text(
-                text = "FUJISYNC",
-                fontFamily = MonoFamily,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 13.sp,
-                letterSpacing = 1.1.sp,
-                color = TextPrimary,
-            )
-            Text(
-                text = ".",
-                fontFamily = MonoFamily,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 13.sp,
-                color = Gold,
-            )
-        }
-    }
-}
-
 // ── App header ────────────────────────────────────────────────────
 @Composable
 fun AppHeader(
