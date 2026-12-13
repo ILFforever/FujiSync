@@ -35,7 +35,10 @@ import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 private const val INTRO_MS = 600
-private const val HOLD_MS = 650L
+// The name shows on its own first; the gold full stop arrives at DOT_AT_MS after launch.
+private const val DOT_AT_MS = 1500L
+private const val DOT_MS = 260
+private const val HOLD_AFTER_DOT_MS = 450L
 private const val MOVE_MS = 750
 private const val VEIL_DELAY_MS = 150L
 
@@ -56,13 +59,16 @@ fun SplashScreen(handoff: SplashHandoff, onComplete: () -> Unit) {
     val intro = remember { Animatable(0f) }
     val travel = remember { Animatable(0f) }
     val veil = remember { Animatable(1f) }
+    val dot = remember { Animatable(0f) }
     var markTarget by remember { mutableStateOf<Rect?>(null) }
     var titleTarget by remember { mutableStateOf<Rect?>(null) }
     var nameSize by remember { mutableStateOf(IntSize.Zero) }
 
     LaunchedEffect(Unit) {
         intro.animateTo(1f, tween(INTRO_MS, easing = ArriveEasing))
-        delay(HOLD_MS)
+        delay(DOT_AT_MS - INTRO_MS)
+        dot.animateTo(1f, tween(DOT_MS, easing = ArriveEasing))
+        delay(HOLD_AFTER_DOT_MS)
         markTarget = handoff.target(SplashSlot.Mark)
         titleTarget = handoff.target(SplashSlot.Title)
         coroutineScope {
@@ -125,6 +131,7 @@ fun SplashScreen(handoff: SplashHandoff, onComplete: () -> Unit) {
         val nameIn = ((shown - 0.25f) / 0.75f).coerceIn(0f, 1f)
         val nameTopLeft = titleTarget?.let { lerpOffset(nameStart, it.topLeft, t) } ?: nameStart
         BrandTitle(
+            dotAlpha = dot.value,
             modifier = Modifier
                 .onSizeChanged { nameSize = it }
                 .offset { IntOffset(nameTopLeft.x.roundToInt(), nameTopLeft.y.roundToInt()) }

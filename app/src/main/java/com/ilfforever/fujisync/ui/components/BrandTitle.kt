@@ -15,13 +15,14 @@ import com.ilfforever.fujisync.ui.theme.TextPrimary
 /**
  * "FujiSync." in the large title size, with the gold full stop. The welcome card, the terms
  * page and the splash all draw it from here so the splash can land on it exactly.
+ * [dotAlpha] fades the gold full stop in on its own; it changes colour only, never the layout.
  */
 @Composable
-fun BrandTitle(modifier: Modifier = Modifier) {
+fun BrandTitle(modifier: Modifier = Modifier, dotAlpha: Float = 1f) {
     Text(
         text = buildAnnotatedString {
             append("FujiSync")
-            withStyle(SpanStyle(color = Gold)) { append(".") }
+            withStyle(SpanStyle(color = Gold.copy(alpha = dotAlpha))) { append(".") }
         },
         fontFamily = SansFamily,
         fontWeight = FontWeight.SemiBold,
