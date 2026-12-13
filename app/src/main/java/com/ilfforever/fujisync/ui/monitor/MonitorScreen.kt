@@ -9,17 +9,18 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.material3.Text
 import com.ilfforever.fujisync.data.uvc.FeedHealth
-import com.ilfforever.fujisync.ui.monitor.components.MonitorDetails
+import com.ilfforever.fujisync.ui.monitor.components.MonitorControls
 import com.ilfforever.fujisync.ui.monitor.components.MonitorSetupGuide
 import com.ilfforever.fujisync.ui.monitor.components.MonitorTitle
 import com.ilfforever.fujisync.ui.monitor.components.MonitorTopBar
@@ -27,11 +28,13 @@ import com.ilfforever.fujisync.ui.monitor.components.MonitorViewport
 import com.ilfforever.fujisync.ui.monitor.components.monitorNotice
 import com.ilfforever.fujisync.ui.theme.Bg
 import com.ilfforever.fujisync.ui.theme.Gold
+import com.ilfforever.fujisync.ui.theme.SansFamily
+import com.ilfforever.fujisync.ui.theme.TextDim
 import com.ilfforever.fujisync.ui.theme.TextMuted
 
 /**
- * The Monitor page. With a picture: the picture on top and stream details under it in
- * portrait, the picture alone in landscape. Without one: the setup guide.
+ * The Monitor page. With a picture: in portrait the picture sits in the middle with two
+ * setting rows under it; in landscape the picture fills the height. Without one: the setup guide.
  */
 @Composable
 fun MonitorScreen(
@@ -84,18 +87,31 @@ fun MonitorScreen(
                 )
             }
         } else {
+            // Portrait reads like a viewfinder: the picture holds the middle, settings sit in
+            // two rows at the bottom and open as sheets.
             Column(modifier = Modifier.fillMaxSize().background(Bg).statusBarsPadding()) {
                 MonitorTopBar(status = status, statusColor = statusColor, onClose = onClose)
-                MonitorTitle()
-                viewport(Modifier.fillMaxWidth().padding(top = 14.dp))
-                MonitorDetails(
+                Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        viewport(Modifier.fillMaxWidth())
+                        Text(
+                            text = "For framing only. The picture runs a little behind the camera.",
+                            fontFamily = SansFamily,
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
+                            color = TextDim,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp),
+                        )
+                    }
+                }
+                MonitorControls(
                     modelName = state.modelName,
                     active = state.active,
                     options = state.options,
                     wireFormats = state.wireFormats,
                     stats = state.stats,
                     onChoose = viewModel::choose,
-                    modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
                 )
             }
         }
