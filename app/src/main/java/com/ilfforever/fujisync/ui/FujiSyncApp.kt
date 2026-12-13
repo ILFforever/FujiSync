@@ -23,7 +23,6 @@ import com.ilfforever.fujisync.ui.camera.ConnectGuide
 import com.ilfforever.fujisync.ui.components.AppHeader
 import com.ilfforever.fujisync.ui.discover.DiscoverScreen
 import com.ilfforever.fujisync.ui.haptics.FujiHaptics
-import com.ilfforever.fujisync.ui.library.LibraryScreen
 import com.ilfforever.fujisync.ui.model.LibraryRecipeSource
 import com.ilfforever.fujisync.ui.model.LibraryRecipeUiModel
 import com.ilfforever.fujisync.ui.model.RecipeUiModel
@@ -36,6 +35,7 @@ import com.ilfforever.fujisync.ui.adaptive.detailPaneStart
 import com.ilfforever.fujisync.ui.adaptive.LocalWindowWidthClass
 import com.ilfforever.fujisync.ui.adaptive.currentWindowWidthClass
 import com.ilfforever.fujisync.ui.library.components.LibraryDetailPlaceholder
+import com.ilfforever.fujisync.ui.library.LibraryTab
 import com.ilfforever.fujisync.ui.profile.ProfileScreen
 import com.ilfforever.fujisync.ui.theme.Bg
 import com.ilfforever.fujisync.ui.transfer.TransferScreen
@@ -388,34 +388,21 @@ fun FujiSyncApp(
                         )
                         }
                     }
-                    AppTab.Library -> {
-                        val libraryList: @Composable () -> Unit = {
-                            LibraryScreen(
-                                showImages = state.settings.showLibraryImages,
-                                showCardImageCount = state.settings.showCardImageCount,
-                                compactCards = state.settings.compactLibraryCards,
-                                favoritesOnTop = state.settings.favoritesOnTop,
-                                scrollToTopSignal = state.library.saveConfirmed,
-                                onOpenItem = onOpenLibraryItem,
-                                onCreateRecipe = onOpenRecipeCreator,
-                                onAddGroupImage = onAddLibraryGroupImage,
-                                onImportFromPhoto = { showImportFromPhotoGuide = true },
-                                onImportFromScreenshot = { showImportFromScreenshotGuide = true },
-                                onImportFromQr = { showQrScanner = true },
-                                onScanTileGuide = { showScanTileGuide = true },
-                                onComposeSet = { picks -> composeSetPicks = picks },
-                            )
-                        }
-                        if (libraryTwoPane) {
-                            // List on the left, detail rendered into the right by AppOverlays.
-                            ListDetailRow(
-                                list = libraryList,
-                                detail = { if (state.detailRecipe == null) LibraryDetailPlaceholder() },
-                            )
-                        } else {
-                            libraryList()
-                        }
-                    }
+                    AppTab.Library -> LibraryTab(
+                        settings = state.settings,
+                        scrollToTopSignal = state.library.saveConfirmed,
+                        twoPane = libraryTwoPane,
+                        detailOpen = state.detailRecipe != null,
+                        onOpenItem = onOpenLibraryItem,
+                        onCloseDetail = onCloseDetail,
+                        onCreateRecipe = onOpenRecipeCreator,
+                        onAddGroupImage = onAddLibraryGroupImage,
+                        onImportFromPhoto = { showImportFromPhotoGuide = true },
+                        onImportFromScreenshot = { showImportFromScreenshotGuide = true },
+                        onImportFromQr = { showQrScanner = true },
+                        onScanTileGuide = { showScanTileGuide = true },
+                        onComposeSet = { picks -> composeSetPicks = picks },
+                    )
                     AppTab.Discover -> if (BuildConfig.DISCOVER_ENABLED) DiscoverScreen()
                     AppTab.Transfer -> TransferScreen(
                         recipes = state.library.recipes,
