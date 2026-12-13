@@ -37,8 +37,9 @@ class MonitorActivity : ComponentActivity() {
 
     private var themeMode by mutableStateOf<ThemeMode?>(null)
 
-    private val cameraPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        viewModel.onCameraPermissionResult(granted)
+    private val monitorPermissions = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
+        WebcamLog.i("permission results: $result")
+        viewModel.onCameraPermissionResult(result.values.all { it })
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -60,14 +61,14 @@ class MonitorActivity : ComponentActivity() {
                 MonitorScreen(
                     viewModel = viewModel,
                     onClose = ::finish,
-                    onRequestCameraPermission = { cameraPermission.launch(Manifest.permission.CAMERA) },
+                    onRequestCameraPermission = { monitorPermissions.launch(MONITOR_PERMISSIONS) },
                 )
             }
         }
 
         if (!viewModel.hasCameraPermission()) {
-            WebcamLog.i("asking for CAMERA permission")
-            cameraPermission.launch(Manifest.permission.CAMERA)
+            WebcamLog.i("asking for camera and microphone permission")
+            monitorPermissions.launch(MONITOR_PERMISSIONS)
         }
     }
 
@@ -84,6 +85,9 @@ class MonitorActivity : ComponentActivity() {
     }
 
     companion object {
+        // The microphone is only the key Android wants before it opens a USB camera that has one.
+        private val MONITOR_PERMISSIONS = arrayOf(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO)
+
         fun start(context: Context) {
             WebcamLog.init(context)
             WebcamLog.i("MonitorActivity.start requested")

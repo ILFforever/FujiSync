@@ -6,9 +6,9 @@ import com.ilfforever.fujisync.ui.monitor.MonitorStage
 /** The notice text for every stage that has no picture. */
 internal fun monitorNotice(stage: MonitorStage): MonitorNotice = when (stage) {
     MonitorStage.NeedsCameraPermission -> MonitorNotice(
-        title = "Camera access needed",
-        body = "Android only lets an app read a USB camera after camera access is allowed. FujiSync shows the picture and records nothing.",
-        action = "Allow camera access",
+        title = "Camera and microphone access needed",
+        body = "Android only lets an app read a USB camera once camera access is allowed. This camera has a microphone, so Android asks for that too. FujiSync shows the picture and records nothing.",
+        action = "Allow access",
     )
     MonitorStage.NoCamera -> MonitorNotice(
         title = "Waiting for a camera",

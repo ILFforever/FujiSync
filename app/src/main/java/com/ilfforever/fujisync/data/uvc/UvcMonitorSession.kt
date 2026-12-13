@@ -1,9 +1,16 @@
 package com.ilfforever.fujisync.data.uvc
 
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.hardware.usb.UsbDevice
 import android.hardware.usb.UsbManager
+import android.os.Build
 import android.os.SystemClock
 import android.view.Surface
+import androidx.core.content.ContextCompat
 import com.herohan.uvcapp.CameraException
 import com.herohan.uvcapp.CameraHelper
 import com.herohan.uvcapp.ICameraHelper
@@ -17,6 +24,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+
+private const val PERMISSION_ACTION = "com.ilfforever.fujisync.USB_WEBCAM_PERMISSION"
 
 enum class UvcPhase { Idle, Opening, Streaming, Unsupported, PermissionDenied, Detached, Error }
 
@@ -37,6 +46,7 @@ data class UvcSessionState(
  * The library calls back on the main thread; frames arrive on its native thread.
  */
 class UvcMonitorSession(
+    private val context: Context,
     private val usbManager: UsbManager,
     val tracker: FrameStallTracker = FrameStallTracker(),
 ) {
@@ -83,9 +93,52 @@ class UvcMonitorSession(
         _state.update {
             UvcSessionState(phase = UvcPhase.Opening, modelName = target.webcamModelName())
         }
-        // Shows the system USB permission dialog when the app does not hold it yet.
-        WebcamLog.i("selectDevice (usb permission held: ${usbManager.hasPermission(target)})")
-        runCatching { h.selectDevice(target) }.onFailure { WebcamLog.e("selectDevice threw", it) }
+        // Ask for USB access ourselves first, so the answer is logged and the library only
+        // sees a device it is already allowed to open.
+        ensureUsbPermission(target) {
+            WebcamLog.i("selectDevice (usb permission held: ${usbManager.hasPermission(target)})")
+            runCatching { h.selectDevice(target) }.onFailure { WebcamLog.e("selectDevice threw", it) }
+        }
+    }
+
+    private var permissionReceiver: BroadcastReceiver? = null
+
+    private fun ensureUsbPermission(target: UsbDevice, onGranted: () -> Unit) {
+        if (usbManager.hasPermission(target)) {
+            WebcamLog.i("USB permission already held")
+            onGranted()
+            return
+        }
+        clearPermissionReceiver()
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(c: Context, intent: Intent) {
+                val granted = intent.getBooleanExtra(UsbManager.EXTRA_PERMISSION_GRANTED, false)
+                val held = usbManager.hasPermission(target)
+                WebcamLog.i("USB permission answered: granted=$granted heldNow=$held extras=${intent.extras?.keySet()}")
+                clearPermissionReceiver()
+                if (granted || held) {
+                    onGranted()
+                } else {
+                    _state.update { it.copy(phase = UvcPhase.PermissionDenied) }
+                }
+            }
+        }
+        permissionReceiver = receiver
+        ContextCompat.registerReceiver(context, receiver, IntentFilter(PERMISSION_ACTION), ContextCompat.RECEIVER_NOT_EXPORTED)
+        // The system fills in the answer, so the intent has to be mutable on Android 12 and up.
+        val flags = PendingIntent.FLAG_UPDATE_CURRENT or if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0
+        val reply = PendingIntent.getBroadcast(context, 0, Intent(PERMISSION_ACTION).setPackage(context.packageName), flags)
+        WebcamLog.i("requesting USB permission for ${target.deviceName}")
+        runCatching { usbManager.requestPermission(target, reply) }.onFailure {
+            WebcamLog.e("requestPermission threw", it)
+            clearPermissionReceiver()
+            _state.update { s -> s.copy(phase = UvcPhase.Error, error = "USB access could not be requested.") }
+        }
+    }
+
+    private fun clearPermissionReceiver() {
+        permissionReceiver?.let { runCatching { context.unregisterReceiver(it) } }
+        permissionReceiver = null
     }
 
     fun attachSurface(target: Surface) {
@@ -146,6 +199,7 @@ class UvcMonitorSession(
 
     fun release() {
         WebcamLog.i("release")
+        clearPermissionReceiver()
         helper?.release()
         helper = null
         device = null

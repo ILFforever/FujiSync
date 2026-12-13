@@ -58,7 +58,7 @@ class MonitorViewModel @Inject constructor(
         WebcamLog.i("MonitorViewModel created (camera permission: ${hasCameraPermission()})")
         // The library looks up the Application by reflection unless it is handed one.
         UVCUtils.init(appContext as Application)
-        session = UvcMonitorSession(usbManager)
+        session = UvcMonitorSession(appContext, usbManager)
         viewModelScope.launch { session.state.collect { publish(it) } }
     }
 
@@ -99,9 +99,14 @@ class MonitorViewModel @Inject constructor(
         scanOnce(forceStart = true)
     }
 
+    /**
+     * Camera and microphone. Android will not open a USB camera that has a microphone for an app
+     * without both, even though FujiSync records no sound.
+     */
     fun hasCameraPermission(): Boolean =
-        ContextCompat.checkSelfPermission(appContext, Manifest.permission.CAMERA) ==
-            PackageManager.PERMISSION_GRANTED
+        listOf(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO).all {
+            ContextCompat.checkSelfPermission(appContext, it) == PackageManager.PERMISSION_GRANTED
+        }
 
     /**
      * Polls USB while the page is open: picks up a body switched into webcam mode, and keeps
