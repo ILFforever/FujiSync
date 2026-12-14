@@ -252,7 +252,7 @@ fun RecipeDetailScreen(
                     connected = connected,
                     cameraModel = cameraModel,
                     cameraSlots = cameraSlots,
-                    recipeName = visibleRecipe.name,
+                    recipe = visibleRecipe,
                     writeBusy = writeBusy,
                     onDismiss = { slotPickerOpen = false },
                     onWriteToSlot = { slot ->
