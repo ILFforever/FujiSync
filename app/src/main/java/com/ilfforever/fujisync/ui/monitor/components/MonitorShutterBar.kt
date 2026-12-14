@@ -27,11 +27,12 @@ import com.ilfforever.fujisync.ui.theme.MonoFamily
 import com.ilfforever.fujisync.ui.theme.SansFamily
 import com.ilfforever.fujisync.ui.theme.TextPrimary
 
-private val RecordRed = Color(0xFFE03A3A)
+internal val RecordRed = Color(0xFFE03A3A)
 
 /**
  * Shutter / Movie Rec and AF-ON controls for USB tether mode.
  * Arranged horizontally in portrait (under the viewfinder) or vertically in landscape (right edge).
+ * [trailing] sits beside the shutter (below it when vertical): the last shot's thumbnail in stills.
  */
 @Composable
 internal fun MonitorShutterBar(
@@ -44,6 +45,7 @@ internal fun MonitorShutterBar(
     vertical: Boolean = false,
     onDark: Boolean = false,
     modifier: Modifier = Modifier,
+    trailing: (@Composable () -> Unit)? = null,
 ) {
     val afBg = if (onDark) Color.Black.copy(alpha = 0.55f) else ControlBg
     val afBorder = if (onDark) Color.White.copy(alpha = 0.35f) else Border
@@ -112,6 +114,7 @@ internal fun MonitorShutterBar(
         ) {
             afButton()
             captureButton()
+            trailing?.invoke()
         }
     } else {
         Column(
@@ -128,30 +131,22 @@ internal fun MonitorShutterBar(
             ) {
                 afButton()
                 captureButton()
-                // Symmetric spacer so the shutter button stays dead center.
-                Box(modifier = Modifier.size(44.dp))
+                // The same width as AF either way, so the shutter button stays dead center.
+                Box(modifier = Modifier.size(44.dp), contentAlignment = Alignment.Center) { trailing?.invoke() }
             }
         }
     }
 }
 
+/** The REC timer, as plain red text. */
 @Composable
 internal fun RecordingBadge(elapsed: String, modifier: Modifier = Modifier) {
-    Row(
-        modifier = modifier
-            .clip(RoundedCornerShape(999.dp))
-            .background(Color.Black.copy(alpha = 0.72f))
-            .padding(horizontal = 12.dp, vertical = 5.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(RecordRed))
-        Text(
-            text = "REC $elapsed",
-            fontFamily = MonoFamily,
-            fontWeight = FontWeight.Medium,
-            fontSize = 12.sp,
-            color = Color.White,
-        )
-    }
+    Text(
+        text = "REC $elapsed",
+        fontFamily = MonoFamily,
+        fontWeight = FontWeight.Medium,
+        fontSize = 13.sp,
+        color = RecordRed,
+        modifier = modifier,
+    )
 }

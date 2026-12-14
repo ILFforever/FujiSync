@@ -1,4 +1,4 @@
-package com.ilfforever.fujisync.ui.shots.components
+package com.ilfforever.fujisync.ui.monitor.components
 
 import com.ilfforever.fujisync.data.tether.IncomingShot
 import com.ilfforever.fujisync.data.tether.ShotStatus

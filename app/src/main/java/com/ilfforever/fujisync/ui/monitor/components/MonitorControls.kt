@@ -14,20 +14,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.ilfforever.fujisync.data.tether.LiveViewQuality
-import com.ilfforever.fujisync.data.tether.LiveViewSize
 import com.ilfforever.fujisync.data.tether.TetherExposureControl
-import com.ilfforever.fujisync.data.uvc.UvcStreamOption
 import com.ilfforever.fujisync.ui.components.IconChevronRight
 import com.ilfforever.fujisync.ui.monitor.MonitorSource
 import com.ilfforever.fujisync.ui.monitor.MonitorUiState
@@ -39,34 +32,29 @@ import com.ilfforever.fujisync.ui.theme.TextMuted
 import com.ilfforever.fujisync.ui.theme.TextPrimary
 
 /**
- * What sits under the picture in portrait. Tether: shutter and AF bar, tappable exposure
- * readouts, then the Monitor tools, live view quality and stream details rows. Webcam: Monitor
- * tools, picture size and stream details rows. Rows open sheets, so the picture keeps the middle.
+ * What sits under the picture in portrait. Tether: shutter and AF bar (with the last shot beside
+ * the shutter), tappable exposure readouts, then rows for the tools, live view, copying and
+ * stream details. Webcam: rows for the tools, picture size and stream details. Every row opens
+ * the Monitor settings at its group, over the picture, so the picture keeps the middle.
  */
 @Composable
 internal fun MonitorControls(
     state: MonitorUiState,
     toolsSummary: String,
-    onOpenTools: () -> Unit,
-    onChoose: (UvcStreamOption) -> Unit,
-    onRawTest: () -> Unit = {},
+    copyingSummary: String,
+    onOpenSettings: (MonitorSettingsGroup) -> Unit,
     onShutter: () -> Unit = {},
     onToggleRecord: () -> Unit = {},
     onAf: () -> Unit = {},
     onExposureClick: (TetherExposureControl) -> Unit = {},
-    onSelectLiveViewSize: (LiveViewSize) -> Unit = {},
-    onSelectLiveViewQuality: (LiveViewQuality) -> Unit = {},
+    lastShot: (@Composable () -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
-    var sizesOpen by rememberSaveable { mutableStateOf(false) }
-    var liveViewOpen by rememberSaveable { mutableStateOf(false) }
-    var detailsOpen by rememberSaveable { mutableStateOf(false) }
     val tether = state.source == MonitorSource.Tether
     val active = state.active
     val fps = state.stats?.takeIf { it.frames > 1 }?.let { "%.1f fps".format(it.fps) }
     val lv = state.liveViewSettings
-    val hasLiveViewPicker = tether && (lv.sizeSupported || lv.qualitySupported)
-    val liveViewSummary = listOfNotNull(lv.size?.label, lv.quality?.label).joinToString(" · ").ifEmpty { null }
+    val liveViewSummary = listOfNotNull(lv.size?.label, lv.quality?.label).joinToString(" and ").ifEmpty { null }
 
     Column(modifier = modifier.fillMaxWidth().navigationBarsPadding().padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
         if (tether) {
@@ -77,6 +65,7 @@ internal fun MonitorControls(
                 onShutter = onShutter,
                 onToggleRecord = onToggleRecord,
                 onAf = onAf,
+                trailing = lastShot,
                 modifier = Modifier.padding(bottom = 10.dp),
             )
             MonitorReadouts(
@@ -86,28 +75,19 @@ internal fun MonitorControls(
             )
         }
         Column(modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(PanelLow)) {
-            ControlRow(label = "Monitor tools", value = toolsSummary, onClick = onOpenTools)
-            Box(modifier = Modifier.fillMaxWidth().padding(start = 16.dp).height(1.dp).background(Border))
-            if (!tether) {
-                ControlRow(
-                    label = "Picture size",
-                    value = active?.let { "${groupName(it)} at ${it.fps} fps" },
-                    onClick = if (state.options.size > 1) ({ sizesOpen = true }) else null,
-                )
-                Box(modifier = Modifier.fillMaxWidth().padding(start = 16.dp).height(1.dp).background(Border))
-            } else if (hasLiveViewPicker) {
-                ControlRow(
-                    label = "Live view quality",
-                    value = liveViewSummary,
-                    onClick = { liveViewOpen = true },
-                )
-                Box(modifier = Modifier.fillMaxWidth().padding(start = 16.dp).height(1.dp).background(Border))
+            ControlRow(label = "Monitor tools", value = toolsSummary) { onOpenSettings(MonitorSettingsGroup.Tools) }
+            RowDivider()
+            if (tether) {
+                ControlRow(label = "Live view", value = liveViewSummary) { onOpenSettings(MonitorSettingsGroup.Picture) }
+                RowDivider()
+                ControlRow(label = "Copying", value = copyingSummary) { onOpenSettings(MonitorSettingsGroup.Copying) }
+            } else {
+                ControlRow(label = "Picture size", value = active?.let { "${groupName(it)} at ${it.fps} fps" }) {
+                    onOpenSettings(MonitorSettingsGroup.Picture)
+                }
             }
-            ControlRow(label = "Stream details", value = fps, onClick = { detailsOpen = true })
-            if (!tether) {
-                Box(modifier = Modifier.fillMaxWidth().padding(start = 16.dp).height(1.dp).background(Border))
-                ControlRow(label = "Raw USB test", value = "Tap to run", onClick = onRawTest)
-            }
+            RowDivider()
+            ControlRow(label = "Stream details", value = fps) { onOpenSettings(MonitorSettingsGroup.Details) }
         }
         Text(
             text = "Turn the phone sideways for a bigger picture.",
@@ -119,29 +99,11 @@ internal fun MonitorControls(
             modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
         )
     }
+}
 
-    if (sizesOpen) {
-        MonitorSizeSheet(
-            options = state.options,
-            active = active,
-            onChoose = {
-                sizesOpen = false
-                onChoose(it)
-            },
-            onDismiss = { sizesOpen = false },
-        )
-    }
-    if (liveViewOpen) {
-        MonitorLiveViewSheet(
-            settings = lv,
-            onSelectSize = onSelectLiveViewSize,
-            onSelectQuality = onSelectLiveViewQuality,
-            onDismiss = { liveViewOpen = false },
-        )
-    }
-    if (detailsOpen) {
-        MonitorStatsSheet(rows = streamDetailRows(state), onDismiss = { detailsOpen = false })
-    }
+@Composable
+private fun RowDivider() {
+    Box(modifier = Modifier.fillMaxWidth().padding(start = 16.dp).height(1.dp).background(Border))
 }
 
 @Composable

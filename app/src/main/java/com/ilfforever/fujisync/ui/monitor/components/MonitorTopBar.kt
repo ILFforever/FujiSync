@@ -31,7 +31,7 @@ internal fun MonitorTopBar(
     statusColor: Color,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
-    onTools: (() -> Unit)? = null,
+    onSettings: (() -> Unit)? = null,
 ) {
     Row(
         modifier = modifier.fillMaxWidth().height(52.dp).padding(horizontal = 16.dp),
@@ -39,10 +39,10 @@ internal fun MonitorTopBar(
     ) {
         BackChevron(onClick = onClose, modifier = Modifier.clip(RoundedCornerShape(8.dp)))
         Spacer(Modifier.weight(1f))
-        if (onTools != null) {
-            // Sideways there is no row for the tools, so they open from the bar.
+        if (onSettings != null) {
+            // Sideways there are no rows under the picture, so the settings open from the bar.
             Text(
-                text = "TOOLS",
+                text = "SETTINGS",
                 fontFamily = SansFamily,
                 fontWeight = FontWeight.Medium,
                 fontSize = 11.sp,
@@ -50,7 +50,7 @@ internal fun MonitorTopBar(
                 color = TextPrimary,
                 modifier = Modifier
                     .clip(RoundedCornerShape(8.dp))
-                    .clickable(onClickLabel = "Open Monitor tools", onClick = onTools)
+                    .clickable(onClickLabel = "Open Monitor settings", onClick = onSettings)
                     .padding(horizontal = 10.dp, vertical = 10.dp),
             )
             Spacer(Modifier.width(12.dp))

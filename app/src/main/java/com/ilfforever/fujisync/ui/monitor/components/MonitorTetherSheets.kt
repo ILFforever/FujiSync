@@ -25,13 +25,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.ilfforever.fujisync.data.tether.LiveViewQuality
-import com.ilfforever.fujisync.data.tether.LiveViewSize
 import com.ilfforever.fujisync.data.tether.TetherExposureControl
 import com.ilfforever.fujisync.data.tether.TetherExposurePickerState
-import com.ilfforever.fujisync.data.tether.TetherLiveViewSettings
 import com.ilfforever.fujisync.ui.components.IconCheck
-import com.ilfforever.fujisync.ui.components.SectionLabel
 import com.ilfforever.fujisync.ui.theme.Border
 import com.ilfforever.fujisync.ui.theme.ControlBg
 import com.ilfforever.fujisync.ui.theme.Gold
@@ -102,75 +98,6 @@ internal fun MonitorExposureSheet(
                                 onClick = { onSelect(picker.control, option.payload) },
                             )
                         }
-                    }
-                }
-            }
-        }
-    }
-}
-
-/** Bottom sheet for selecting live view image size (S/M/L) and JPEG quality (Fine/Normal/Basic). */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-internal fun MonitorLiveViewSheet(
-    settings: TetherLiveViewSettings,
-    onSelectSize: (LiveViewSize) -> Unit,
-    onSelectQuality: (LiveViewQuality) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState, containerColor = PanelLow) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .verticalScroll(rememberScrollState())
-                .padding(start = 16.dp, end = 16.dp, bottom = 20.dp),
-        ) {
-            Text(
-                text = "Live view quality",
-                fontFamily = SansFamily,
-                fontWeight = FontWeight.Medium,
-                fontSize = 20.sp,
-                lineHeight = 26.sp,
-                color = TextPrimary,
-                modifier = Modifier.padding(horizontal = 4.dp),
-            )
-            Text(
-                text = "Larger frames look sharper; smaller frames run faster over USB.",
-                fontFamily = SansFamily,
-                fontSize = 13.sp,
-                lineHeight = 18.sp,
-                color = TextMuted,
-                modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 4.dp, bottom = 8.dp),
-            )
-            if (settings.sizeSupported) {
-                SectionLabel(text = "Frame size", modifier = Modifier.padding(start = 4.dp, top = 12.dp, bottom = 8.dp))
-                Column(modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(ControlBg)) {
-                    settings.availableSizes.forEachIndexed { index, item ->
-                        OptionRow(
-                            label = when (item) {
-                                LiveViewSize.Small -> "Small (S)"
-                                LiveViewSize.Medium -> "Medium (M)"
-                                LiveViewSize.Large -> "Large (L)"
-                            },
-                            selected = settings.size == item,
-                            last = index == settings.availableSizes.lastIndex,
-                            onClick = { onSelectSize(item) },
-                        )
-                    }
-                }
-            }
-            if (settings.qualitySupported) {
-                SectionLabel(text = "JPEG quality", modifier = Modifier.padding(start = 4.dp, top = 16.dp, bottom = 8.dp))
-                Column(modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(ControlBg)) {
-                    settings.availableQualities.forEachIndexed { index, item ->
-                        OptionRow(
-                            label = item.label,
-                            selected = settings.quality == item,
-                            last = index == settings.availableQualities.lastIndex,
-                            onClick = { onSelectQuality(item) },
-                        )
                     }
                 }
             }

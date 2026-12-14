@@ -12,11 +12,16 @@ import android.view.Surface
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.ilfforever.fujisync.data.monitor.MonitorPrefs
+import com.ilfforever.fujisync.data.monitor.MonitorPrefsStore
 import com.ilfforever.fujisync.data.tether.LiveViewQuality
 import com.ilfforever.fujisync.data.tether.LiveViewSize
 import com.ilfforever.fujisync.data.tether.TetherExposureControl
 import com.ilfforever.fujisync.data.tether.TetherMonitorSession
+import com.ilfforever.fujisync.data.tether.ShotPicture
 import com.ilfforever.fujisync.data.tether.TetherPhase
+import com.ilfforever.fujisync.data.tether.TetherShotState
+import com.ilfforever.fujisync.data.tether.TetherShotStore
 import com.ilfforever.fujisync.data.usb.CameraHeartbeat
 import com.ilfforever.fujisync.data.usb.CameraUsbMode
 import com.ilfforever.fujisync.data.usb.FujiUsbDevice
@@ -51,9 +56,9 @@ import javax.inject.Inject
  * Drives the Monitor page. A body in USB tether mode gets live view over PTP ([TetherMonitorSession]);
  * a body in webcam mode gets the UVC stream ([UvcMonitorSession]) as the fallback.
  *
- * The tether path sends PTP commands for live view and reads exposure values. It changes no
- * camera setting, and closes capture when the page goes to the background. The webcam path
- * sends no PTP at all.
+ * The tether path runs live view, the shutter and the exposure controls, and copies new shots
+ * to the phone as they are taken. It closes capture when the page goes to the background. The
+ * webcam path sends no PTP at all.
  */
 @HiltViewModel
 class MonitorViewModel @Inject constructor(
@@ -65,7 +70,17 @@ class MonitorViewModel @Inject constructor(
 ) : ViewModel() {
 
     private val uvc: UvcMonitorSession
-    private val tether = TetherMonitorSession(usbManager, connectionFactory, heartbeat.usbMutex)
+    private val tether = TetherMonitorSession(usbManager, connectionFactory, heartbeat.usbMutex, TetherShotStore(appContext))
+
+    private val prefsStore = MonitorPrefsStore(appContext)
+    private val _prefs = MutableStateFlow(prefsStore.load())
+    /** Copying and keep-the-screen-on, as set on the Monitor settings. */
+    val prefs: StateFlow<MonitorPrefs> = _prefs.asStateFlow()
+
+    /** Shots and clips copied to the phone while the page is open, newest first. */
+    val shots: StateFlow<TetherShotState> = tether.shots.state
+    val shotThumbnails: StateFlow<Map<Int, Bitmap>> = tether.shots.thumbnails
+    val latestShot: StateFlow<ShotPicture?> = tether.shots.latest
 
     private val _state = MutableStateFlow(MonitorUiState())
     val state: StateFlow<MonitorUiState> = _state.asStateFlow()
@@ -97,6 +112,7 @@ class MonitorViewModel @Inject constructor(
         // The library looks up the Application by reflection unless it is handed one.
         UVCUtils.init(appContext as Application)
         uvc = UvcMonitorSession(appContext, usbManager)
+        applyPrefs(_prefs.value)
         viewModelScope.launch { uvc.state.collect { publish() } }
         viewModelScope.launch { tether.state.collect { publish() } }
     }
@@ -158,6 +174,24 @@ class MonitorViewModel @Inject constructor(
     fun setLiveViewQuality(quality: LiveViewQuality) = tether.setLiveViewQuality(quality)
 
     fun clearActionStatus() = tether.clearActionStatus()
+
+    fun setCopyShots(on: Boolean) = updatePrefs { it.copy(copyShots = on) }
+
+    fun setCopyClips(on: Boolean) = updatePrefs { it.copy(copyClips = on) }
+
+    fun setKeepScreenOn(on: Boolean) = updatePrefs { it.copy(keepScreenOn = on) }
+
+    private fun updatePrefs(change: (MonitorPrefs) -> MonitorPrefs) {
+        val next = change(_prefs.value)
+        _prefs.value = next
+        prefsStore.save(next)
+        applyPrefs(next)
+    }
+
+    private fun applyPrefs(value: MonitorPrefs) {
+        tether.copyShots = value.copyShots
+        tether.copyClips = value.copyClips
+    }
 
     /**
      * Pause the library stream and read the camera's video endpoint directly for a few seconds,

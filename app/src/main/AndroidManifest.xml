@@ -57,13 +57,6 @@
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
             android:launchMode="singleTop" />
 
-        <!-- Tether shots: each shot taken on a body in USB tether mode is copied to the phone
-             while this page is open. -->
-        <activity
-            android:name=".ui.shots.ShotsActivity"
-            android:exported="false"
-            android:launchMode="singleTop" />
-
         <!-- Transparent activity that requests MediaProjection permission from the user -->
         <activity
             android:name=".capture.OcrCaptureActivity"

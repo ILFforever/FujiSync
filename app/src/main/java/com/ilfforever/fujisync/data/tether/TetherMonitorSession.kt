@@ -29,42 +29,29 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlin.coroutines.coroutineContext
 
-enum class TetherPhase { Idle, Opening, Streaming, NotTetherMode, Refused, Error }
-
-data class TetherSessionState(
-    val phase: TetherPhase = TetherPhase.Idle,
-    val modelName: String? = null,
-    val readouts: TetherReadouts = TetherReadouts(),
-    val frameSize: Pair<Int, Int>? = null,
-    val liveViewSettings: TetherLiveViewSettings = TetherLiveViewSettings(),
-    val exposurePicker: TetherExposurePickerState? = null,
-    val actionStatus: String? = null,
-    val error: String? = null,
-)
-
-private sealed interface TetherCommand {
-    data object TriggerShutter : TetherCommand
-    data object ToggleMovieRecord : TetherCommand
-    data object TriggerAf : TetherCommand
-    data class TapToFocus(val nx: Float, val ny: Float) : TetherCommand
-    data class OpenExposurePicker(val control: TetherExposureControl) : TetherCommand
-    data class SelectExposureOption(val control: TetherExposureControl, val payload: ByteArray) : TetherCommand
-    data class SetLiveViewSize(val size: LiveViewSize) : TetherCommand
-    data class SetLiveViewQuality(val quality: LiveViewQuality) : TetherCommand
-}
-
 /**
  * Live view and tether controls from a body in USB tether mode, for the Monitor page.
  *
  * It holds the app's USB lock for as long as live view runs, so the recipe heartbeat waits
- * instead of claiming the interface under it. All camera calls (frames, readouts, and controls)
- * run sequentially on one IO coroutine; frames are decoded there and published as a [Bitmap].
+ * instead of claiming the interface under it. All camera calls (frames, readouts, controls and
+ * copying new shots) run sequentially on one IO coroutine; frames are decoded there and
+ * published as a [Bitmap]. Shots and clips copied to the phone are listed in [shots].
  */
 class TetherMonitorSession(
     private val usbManager: UsbManager,
     private val connectionFactory: UsbPtpConnection,
     private val usbMutex: Mutex,
+    private val store: TetherShotStore,
 ) {
+    /** Shots and clips copied to the phone while the page is open. */
+    val shots = ShotFeed()
+
+    /** Copy each still to the phone as it is taken. Set from the Monitor settings. */
+    @Volatile var copyShots: Boolean = true
+
+    /** Copy each clip to the phone once recording stops. Off unless the user turns it on. */
+    @Volatile var copyClips: Boolean = false
+
     private val _state = MutableStateFlow(TetherSessionState())
     val state: StateFlow<TetherSessionState> = _state.asStateFlow()
 
@@ -197,6 +184,8 @@ class TetherMonitorSession(
 
         val readouts = TetherReadoutReader(connection, info)
         val controls = TetherControls(connection, info)
+        val runner = TetherCommandRunner(controls, live, _state, ::fail)
+        val watcher = ShotWatcher(connection, store, shots)
         runCatching { controls.readLiveViewSettings() }.getOrNull()?.let { lv ->
             _state.update { it.copy(liveViewSettings = lv) }
         }
@@ -214,7 +203,7 @@ class TetherMonitorSession(
                 var forceReadout = false
                 while (true) {
                     val cmd = commands.tryReceive().getOrNull() ?: break
-                    if (handleCommand(cmd, controls, live)) forceReadout = true
+                    if (runner.run(cmd)) forceReadout = true
                 }
 
                 val jpeg = try {
@@ -253,89 +242,17 @@ class TetherMonitorSession(
                     lastReadout = now
                     runCatching { readouts.read() }.getOrNull()?.let { r -> _state.update { it.copy(readouts = r) } }
                 }
+
+                // A clip only lands on the card once recording stops, so there is nothing to look for meanwhile.
+                val current = _state.value.readouts
+                if (!current.isRecording) watcher.step(if (current.movieMode) copyClips else copyShots)
             }
         } catch (e: Exception) {
             if (e is CancellationException) throw e
             fail(TetherPhase.Error, "The camera stopped answering over USB.")
         } finally {
             live.stop()
-        }
-    }
-
-    /** Runs one queued command on the IO thread. Returns true when readouts should refresh right away. */
-    private suspend fun handleCommand(cmd: TetherCommand, controls: TetherControls, live: FujiLiveView): Boolean {
-        val current = _state.value.readouts
-        return when (cmd) {
-            TetherCommand.TriggerShutter -> {
-                val result = controls.triggerShutter()
-                publishActionResult(result)
-                true
-            }
-            TetherCommand.ToggleMovieRecord -> {
-                val result = controls.toggleMovieRecord(current.isRecording)
-                publishActionResult(result)
-                true
-            }
-            TetherCommand.TriggerAf -> {
-                val result = controls.triggerAf()
-                publishActionResult(result)
-                false
-            }
-            is TetherCommand.TapToFocus -> {
-                val result = controls.tapToFocus(cmd.nx, cmd.ny, current.movieMode)
-                publishActionResult(result)
-                false
-            }
-            is TetherCommand.OpenExposurePicker -> {
-                val picker = runCatching { controls.readExposureOptions(cmd.control, current.movieMode) }
-                    .getOrElse { TetherExposurePickerState(control = cmd.control, writable = false, error = "Could not read options.") }
-                _state.update { state ->
-                    // Only publish if the user hasn't dismissed the sheet while loading.
-                    if (state.exposurePicker?.control == cmd.control) state.copy(exposurePicker = picker) else state
-                }
-                false
-            }
-            is TetherCommand.SelectExposureOption -> {
-                val result = controls.setExposureOption(cmd.control, current.movieMode, cmd.payload)
-                publishActionResult(result)
-                true
-            }
-            is TetherCommand.SetLiveViewSize -> {
-                // Close live view before changing 0xD174, then reopen so the camera reallocates its JPEG buffer cleanly.
-                live.stop()
-                val result = controls.setLiveViewSize(cmd.size)
-                val reopened = runCatching { live.start() }.getOrNull()
-                if (reopened != LiveViewStart.Started) {
-                    fail(TetherPhase.Error, "Live view did not restart after changing size.")
-                } else {
-                    runCatching { controls.readLiveViewSettings() }.getOrNull()?.let { lv ->
-                        _state.update { it.copy(liveViewSettings = lv) }
-                    }
-                    publishActionResult(result)
-                }
-                false
-            }
-            is TetherCommand.SetLiveViewQuality -> {
-                // Close live view before changing 0xD173, then reopen so the camera applies the new quality cleanly.
-                live.stop()
-                val result = controls.setLiveViewQuality(cmd.quality)
-                val reopened = runCatching { live.start() }.getOrNull()
-                if (reopened != LiveViewStart.Started) {
-                    fail(TetherPhase.Error, "Live view did not restart after changing quality.")
-                } else {
-                    runCatching { controls.readLiveViewSettings() }.getOrNull()?.let { lv ->
-                        _state.update { it.copy(liveViewSettings = lv) }
-                    }
-                    publishActionResult(result)
-                }
-                false
-            }
-        }
-    }
-
-    private fun publishActionResult(result: Result<Unit>) {
-        result.exceptionOrNull()?.message?.let { msg ->
-            _state.update { it.copy(actionStatus = msg) }
+            shots.setPhase(ShotWatchPhase.Idle)
         }
     }
 

@@ -5,7 +5,7 @@ import android.graphics.Bitmap
 enum class ShotWatchPhase {
     Idle,
     Opening,
-    /** Connected in tether mode, waiting for the next shot. */
+    /** Connected in tether mode and copying, waiting for the next shot. */
     Watching,
     NotTetherMode,
     Error,
@@ -29,6 +29,9 @@ data class IncomingShot(
 ) {
     val percent: Int
         get() = if (sizeBytes <= 0) 0 else ((receivedBytes * 100) / sizeBytes).toInt().coerceIn(0, 100)
+
+    /** A movie clip rather than a still. */
+    val isClip: Boolean get() = kind == "MOV" || kind == "MP4"
 }
 
 data class TetherShotState(

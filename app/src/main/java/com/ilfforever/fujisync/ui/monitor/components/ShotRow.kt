@@ -1,4 +1,4 @@
-package com.ilfforever.fujisync.ui.shots.components
+package com.ilfforever.fujisync.ui.monitor.components
 
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image

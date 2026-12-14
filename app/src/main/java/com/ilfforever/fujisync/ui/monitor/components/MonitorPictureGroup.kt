@@ -7,85 +7,87 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.ilfforever.fujisync.data.tether.LiveViewQuality
+import com.ilfforever.fujisync.data.tether.LiveViewSize
+import com.ilfforever.fujisync.data.tether.TetherLiveViewSettings
 import com.ilfforever.fujisync.data.uvc.UvcFrameFormat
 import com.ilfforever.fujisync.data.uvc.UvcStreamOption
 import com.ilfforever.fujisync.ui.components.IconCheck
-import com.ilfforever.fujisync.ui.components.SectionLabel
 import com.ilfforever.fujisync.ui.theme.Border
-import com.ilfforever.fujisync.ui.theme.ControlBg
 import com.ilfforever.fujisync.ui.theme.Gold
-import com.ilfforever.fujisync.ui.theme.PanelLow
 import com.ilfforever.fujisync.ui.theme.SansFamily
 import com.ilfforever.fujisync.ui.theme.TextMuted
 import com.ilfforever.fujisync.ui.theme.TextPrimary
 
-/** The sizes the camera offers, grouped by size (1080p, 4K...), with a gold check on the one in use. */
-@OptIn(ExperimentalMaterial3Api::class)
+/** What the Picture group can change. */
+internal class MonitorPictureActions(
+    val onLiveViewSize: (LiveViewSize) -> Unit,
+    val onLiveViewQuality: (LiveViewQuality) -> Unit,
+    val onWebcamSize: (UvcStreamOption) -> Unit,
+    val onKeepScreenOn: (Boolean) -> Unit,
+)
+
+/**
+ * The Picture group of the Monitor settings. Tether: live view frame size and JPEG quality, as
+ * the camera offers them. Webcam: the sizes the camera offers, grouped by size. Either way, the
+ * switch that keeps the phone's screen on while the page is open.
+ */
 @Composable
-internal fun MonitorSizeSheet(
-    options: List<UvcStreamOption>,
-    active: UvcStreamOption?,
-    onChoose: (UvcStreamOption) -> Unit,
-    onDismiss: () -> Unit,
+internal fun MonitorPictureGroup(
+    tether: Boolean,
+    liveView: TetherLiveViewSettings,
+    webcamOptions: List<UvcStreamOption>,
+    webcamActive: UvcStreamOption?,
+    keepScreenOn: Boolean,
+    actions: MonitorPictureActions,
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState, containerColor = PanelLow) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .verticalScroll(rememberScrollState())
-                .padding(start = 16.dp, end = 16.dp, bottom = 20.dp),
-        ) {
-            Text(
-                text = "Picture size",
-                fontFamily = SansFamily,
-                fontWeight = FontWeight.Medium,
-                fontSize = 20.sp,
-                lineHeight = 26.sp,
-                color = TextPrimary,
-                modifier = Modifier.padding(horizontal = 4.dp),
-            )
-            Text(
-                text = "Sizes the camera offers. 1080p is the safe choice over USB.",
-                fontFamily = SansFamily,
-                fontSize = 13.sp,
-                lineHeight = 18.sp,
-                color = TextMuted,
-                modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 4.dp, bottom = 10.dp),
-            )
-            options.groupBy { groupName(it) }.forEach { (name, group) ->
-                SectionLabel(text = name, modifier = Modifier.padding(start = 4.dp, top = 14.dp, bottom = 8.dp))
-                Column(modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(ControlBg)) {
-                    group.forEachIndexed { index, option ->
-                        SizeRow(
-                            option = option,
-                            selected = option == active,
-                            last = index == group.lastIndex,
-                            onClick = { onChoose(option) },
-                        )
+    if (tether) {
+        if (liveView.sizeSupported || liveView.qualitySupported) {
+            SettingsSection("Live view") {
+                if (liveView.sizeSupported) {
+                    ToolChoiceRow("Size", liveView.availableSizes, liveView.size, { it?.label.orEmpty() }) { size ->
+                        size?.let(actions.onLiveViewSize)
+                    }
+                }
+                if (liveView.sizeSupported && liveView.qualitySupported) ToolDivider()
+                if (liveView.qualitySupported) {
+                    ToolChoiceRow("Quality", liveView.availableQualities, liveView.quality, { it?.label.orEmpty() }) { quality ->
+                        quality?.let(actions.onLiveViewQuality)
                     }
                 }
             }
+            SettingsNote("Larger frames look sharper; smaller frames run faster over USB. The picture restarts for a moment after a change.")
+        } else {
+            SettingsNote("This camera does not offer a choice of live view size or quality.")
         }
+    } else if (webcamOptions.size > 1) {
+        SettingsNote("Sizes the camera offers. 1080p is the safe choice over USB.")
+        webcamOptions.groupBy { groupName(it) }.forEach { (name, group) ->
+            SettingsSection(name) {
+                group.forEachIndexed { index, option ->
+                    SizeRow(
+                        option = option,
+                        selected = option == webcamActive,
+                        last = index == group.lastIndex,
+                        onClick = { actions.onWebcamSize(option) },
+                    )
+                }
+            }
+        }
+    }
+
+    SettingsSection("Screen") {
+        ToolSwitchRow("Keep the screen on", keepScreenOn) { actions.onKeepScreenOn(!keepScreenOn) }
     }
 }
 

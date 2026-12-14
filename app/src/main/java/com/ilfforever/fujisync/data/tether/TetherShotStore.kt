@@ -38,9 +38,10 @@ class PendingShotFile internal constructor(
 }
 
 /**
- * Saves tethered shots on the phone. On Android 10 and later they go to Pictures/FujiSync, where
- * the gallery shows them, with no storage permission needed. On older versions, or for a file
- * type the gallery refuses, they go to the app's own Pictures folder instead.
+ * Saves tethered shots and clips on the phone. On Android 10 and later stills go to
+ * Pictures/FujiSync and clips to Movies/FujiSync, where the gallery shows them, with no storage
+ * permission needed. On older versions, or for a file type the gallery refuses, they go to the
+ * app's own folder instead.
  */
 class TetherShotStore(private val context: Context) {
 
@@ -48,19 +49,24 @@ class TetherShotStore(private val context: Context) {
         val name = info.filename.ifBlank { "FUJISYNC_${System.currentTimeMillis()}" }
         val mime = mimeFor(info)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && mime != null) {
-            runCatching { openInGallery(name, mime) }.getOrNull()?.let { return it }
+            runCatching { openInGallery(name, mime, isVideo = mime.startsWith("video/")) }.getOrNull()?.let { return it }
         }
         return openInAppFolder(name)
     }
 
-    private fun openInGallery(name: String, mime: String): PendingShotFile? {
+    private fun openInGallery(name: String, mime: String, isVideo: Boolean): PendingShotFile? {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return null
         val resolver = context.contentResolver
-        val collection = MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+        val collection = if (isVideo) {
+            MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+        } else {
+            MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+        }
+        val folder = "${if (isVideo) Environment.DIRECTORY_MOVIES else Environment.DIRECTORY_PICTURES}/$FOLDER"
         val values = ContentValues().apply {
             put(MediaStore.MediaColumns.DISPLAY_NAME, name)
             put(MediaStore.MediaColumns.MIME_TYPE, mime)
-            put(MediaStore.MediaColumns.RELATIVE_PATH, "${Environment.DIRECTORY_PICTURES}/$FOLDER")
+            put(MediaStore.MediaColumns.RELATIVE_PATH, folder)
             put(MediaStore.MediaColumns.IS_PENDING, 1)
         }
         val uri: Uri = resolver.insert(collection, values) ?: return null
@@ -70,7 +76,7 @@ class TetherShotStore(private val context: Context) {
         }
         return PendingShotFile(
             displayName = name,
-            location = "${Environment.DIRECTORY_PICTURES}/$FOLDER",
+            location = folder,
             stream = stream.buffered(STREAM_BUFFER_BYTES),
             onCommit = {
                 val done = ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }
@@ -112,6 +118,8 @@ class TetherShotStore(private val context: Context) {
         info.isJpeg -> "image/jpeg"
         info.isRaf -> "image/x-fuji-raf"
         info.isHeif -> "image/heif"
+        info.filename.endsWith(".MOV", ignoreCase = true) -> "video/quicktime"
+        info.filename.endsWith(".MP4", ignoreCase = true) -> "video/mp4"
         else -> null
     }
 
