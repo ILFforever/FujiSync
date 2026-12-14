@@ -1,0 +1,80 @@
+package com.ilfforever.fujisync.data.monitor
+
+import android.graphics.Bitmap
+
+/** One live view frame after the tools ran: the picture to draw and the scope to show beside it. */
+class ProcessedFrame(
+    val picture: Bitmap,
+    val histogram: IntArray?,
+    /** [WAVEFORM_COLUMNS] by [WAVEFORM_ROWS] pixels, or null when the waveform is off. */
+    val waveform: Bitmap?,
+)
+
+const val WAVEFORM_COLUMNS = 192
+const val WAVEFORM_ROWS = 96
+
+/**
+ * Runs the pixel tools on a frame: the LUT first, so the aids and scopes measure the picture
+ * as it is shown, then zebra or false color, then focus peaking on top. Not thread safe; one
+ * caller feeds it frames in turn. Reuses its buffers between frames of the same size.
+ */
+class FrameProcessor {
+    private var pixels = IntArray(0)
+    private var luma = IntArray(0)
+    private val ring = arrayOfNulls<Bitmap>(RING)
+    private var next = 0
+
+    fun process(frame: Bitmap, tools: MonitorTools, lutTable: IntArray?): ProcessedFrame {
+        val w = frame.width
+        val h = frame.height
+        val n = w * h
+        if (pixels.size != n) {
+            pixels = IntArray(n)
+            luma = IntArray(n)
+        }
+        frame.getPixels(pixels, 0, w, 0, 0, w, h)
+
+        if (lutTable != null) for (i in 0 until n) pixels[i] = lutTable[CubeLut.tableIndex(pixels[i])]
+        for (i in 0 until n) luma[i] = luma(pixels[i])
+
+        val histogram = if (tools.scope == Scope.Histogram) Scopes.histogram(luma) else null
+        val waveform = if (tools.scope == Scope.Waveform) {
+            val dots = Scopes.waveform(luma, w, h, WAVEFORM_COLUMNS, WAVEFORM_ROWS)
+            Bitmap.createBitmap(dots, WAVEFORM_COLUMNS, WAVEFORM_ROWS, Bitmap.Config.ARGB_8888)
+        } else {
+            null
+        }
+
+        when (tools.exposure) {
+            ExposureAid.Zebra -> ExposureAids.zebra(pixels, luma, w, tools.zebraLevel)
+            ExposureAid.FalseColor -> ExposureAids.falseColor(pixels, luma)
+            ExposureAid.Off -> Unit
+        }
+        if (tools.peaking) {
+            FocusPeaking.apply(pixels, luma, w, h, tools.peakingLevel.threshold, tools.peakingColor.argb)
+        }
+
+        val out = target(w, h)
+        out.setPixels(pixels, 0, w, 0, 0, w, h)
+        return ProcessedFrame(out, histogram, waveform)
+    }
+
+    /**
+     * Frames go out through a ring of three bitmaps, so the one being written is never the one
+     * on screen or the one just handed over.
+     */
+    private fun target(w: Int, h: Int): Bitmap {
+        val existing = ring[next]
+        val bitmap = if (existing != null && existing.width == w && existing.height == h) {
+            existing
+        } else {
+            Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also { ring[next] = it }
+        }
+        next = (next + 1) % RING
+        return bitmap
+    }
+
+    private companion object {
+        const val RING = 3
+    }
+}
