@@ -52,4 +52,25 @@ class ReadoutFormatTest {
         val desc = byteArrayOf(0x01, 0x50, 0x02, 0x00, 0x00, 100, 72, 0x00)
         assertEquals(72, ReadoutFormat.batteryPercent(desc))
     }
+
+    @Test
+    fun shutterTreatsTheErrorValueAsMissing() {
+        assertNull(ReadoutFormat.shutter(0xFFFFL))
+    }
+
+    @Test
+    fun movieShutterReadsTheCameraString() {
+        assertEquals("1/50", ReadoutFormat.movieShutter("1,50.0"))
+        assertEquals("1/125", ReadoutFormat.movieShutter("1,125.0"))
+        assertEquals("1/24.8", ReadoutFormat.movieShutter("1,24.8"))
+        assertNull(ReadoutFormat.movieShutter("0"))
+        assertNull(ReadoutFormat.movieShutter("65535,1"))
+    }
+
+    @Test
+    fun bodyBatteryTakesTheFirstOfThreeSlots() {
+        assertEquals(85, ReadoutFormat.bodyBattery("85,0,0"))
+        assertEquals(40, ReadoutFormat.bodyBattery("40,100,100"))
+        assertNull(ReadoutFormat.bodyBattery(""))
+    }
 }

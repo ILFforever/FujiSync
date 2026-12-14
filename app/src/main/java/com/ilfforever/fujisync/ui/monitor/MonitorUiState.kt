@@ -48,8 +48,6 @@ data class MonitorUiState(
     val active: UvcStreamOption? = null,
     val wireFormats: List<UvcDescriptorFormat> = emptyList(),
     val stats: FeedStats? = null,
-    /** Tether only: whether FujiSync holds USB control of the camera right now. */
-    val tookControl: Boolean = false,
     val readouts: TetherReadouts = TetherReadouts(),
     /** Tether only: the live view frame's size in pixels, once the first frame is in. */
     val frameSize: Pair<Int, Int>? = null,

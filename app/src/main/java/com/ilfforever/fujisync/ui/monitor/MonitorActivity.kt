@@ -29,8 +29,8 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
- * Full-screen monitor. Its own activity so live view follows this page's lifecycle (stopped,
- * and camera control handed back, in the background), the screen stays on, and rotating the
+ * Full-screen monitor. Its own activity so live view follows this page's lifecycle (stopped
+ * and capture closed in the background), the screen stays on, and rotating the
  * phone does not tear the picture down.
  *
  * It rotates freely on phones too: it deliberately does not call the portrait lock that

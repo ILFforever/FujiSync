@@ -7,15 +7,34 @@ import kotlin.math.roundToInt
 /** Turns the camera's raw readout values into what its own screen shows. Pure, so it is unit tested. */
 internal object ReadoutFormat {
 
-    /** Fujifilm sends exposure time in microseconds, with a few codes above 64 s for long exposures. */
+    /**
+     * Fujifilm sends exposure time in microseconds, with a few codes above 64 s for long
+     * exposures. 0xFFFF is the X-H2's error value, not 1/15.
+     */
     fun shutter(micros: Long): String? = when {
-        micros <= 0L -> null
+        micros <= 0L || micros == SHUTTER_ERROR -> null
         micros == 0xFFFFFFFFL -> "Bulb"
         micros == SIXTY_SECONDS -> "60s"
         micros > SIXTY_SECONDS -> LONG_EXPOSURES[micros]
         micros >= 600_000L -> nearestSeconds(micros / 1_000_000.0)
         else -> "1/" + nearestDenominator(1_000_000.0 / micros)
     }
+
+    /**
+     * Movie shutter as the X-H2 sends it: "1,<denominator>.<tenths>", such as "1,50.0" or
+     * "1,24.8" for synchro scan. "0" and "65535,1" mean it has no value.
+     */
+    fun movieShutter(text: String): String? {
+        val parts = text.trim().split(',')
+        if (parts.size != 2 || parts[0] != "1") return null
+        val denominator = parts[1].toDoubleOrNull()?.takeIf { it > 0 } ?: return null
+        val shown = if (abs(denominator - denominator.roundToInt()) < 0.05) denominator.roundToInt().toString() else String.format(Locale.ROOT, "%.1f", denominator)
+        return "1/$shown"
+    }
+
+    /** The body's own battery from "<body%>,<grip1%>,<grip2%>". Grip slots read 0 when empty. */
+    fun bodyBattery(text: String): Int? =
+        text.trim().split(',').firstOrNull()?.trim()?.toIntOrNull()?.takeIf { it in 0..100 }
 
     /** F-number in hundredths. Zero means the lens does not report one, such as a manual lens. */
     fun aperture(hundredths: Int): String? {
@@ -72,6 +91,7 @@ internal object ReadoutFormat {
     private const val FORM_RANGE = 1
     private const val FORM_ENUM = 2
     private const val SIXTY_SECONDS = 64_000_000L
+    private const val SHUTTER_ERROR = 0xFFFFL
 
     private val LONG_EXPOSURES = mapOf(
         64_000_030L to "2m",

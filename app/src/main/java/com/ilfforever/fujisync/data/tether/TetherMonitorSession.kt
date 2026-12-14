@@ -30,8 +30,6 @@ enum class TetherPhase { Idle, Opening, Streaming, NotTetherMode, Refused, Error
 data class TetherSessionState(
     val phase: TetherPhase = TetherPhase.Idle,
     val modelName: String? = null,
-    /** True while FujiSync holds USB control of the camera (handed back when Monitor closes). */
-    val tookControl: Boolean = false,
     val readouts: TetherReadouts = TetherReadouts(),
     val frameSize: Pair<Int, Int>? = null,
     val error: String? = null,
@@ -69,7 +67,7 @@ class TetherMonitorSession(
         }
     }
 
-    /** Stops live view. The camera is handed back on the IO thread once the current frame ends. */
+    /** Stops live view. Capture is closed on the IO thread once the current frame ends. */
     fun stop() {
         job?.cancel()
         job = null
@@ -118,12 +116,11 @@ class TetherMonitorSession(
                 return
             }
             is LiveViewStart.Refused -> {
-                fail(TetherPhase.Refused, "The camera turned down live view (${start.responseName}).")
+                val hint = if (start.wasBusy) " If it keeps saying busy, unplug the camera and plug it back in." else ""
+                fail(TetherPhase.Refused, "The camera turned down live view (${start.responseName}).$hint")
                 return
             }
-            is LiveViewStart.Started -> _state.update {
-                it.copy(phase = TetherPhase.Streaming, tookControl = start.tookControl, error = null)
-            }
+            LiveViewStart.Started -> _state.update { it.copy(phase = TetherPhase.Streaming, error = null) }
         }
 
         val readouts = TetherReadoutReader(connection, info)
@@ -152,7 +149,6 @@ class TetherMonitorSession(
             fail(TetherPhase.Error, "The camera stopped answering over USB.")
         } finally {
             live.stop()
-            _state.update { it.copy(tookControl = false) }
         }
     }
 
@@ -170,7 +166,7 @@ class TetherMonitorSession(
     }.getOrNull()
 
     private fun fail(phase: TetherPhase, message: String?) {
-        _state.update { it.copy(phase = phase, error = message, tookControl = false) }
+        _state.update { it.copy(phase = phase, error = message) }
     }
 
     private companion object {

@@ -86,7 +86,6 @@ internal fun streamDetailRows(state: MonitorUiState): List<Pair<String, String?>
         state.modelName?.let { add("Camera" to it) }
         if (state.source == MonitorSource.Tether) {
             add("Connection" to "USB tether")
-            add("Control" to if (state.tookControl) "FujiSync until you close Monitor" else "Camera")
             add("Frame size" to state.frameSize?.let { (w, h) -> "$w × $h" })
         } else {
             add("Connection" to "USB webcam")

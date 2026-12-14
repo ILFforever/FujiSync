@@ -42,9 +42,9 @@ import javax.inject.Inject
  * Drives the Monitor page. A body in USB tether mode gets live view over PTP ([TetherMonitorSession]);
  * a body in webcam mode gets the UVC stream ([UvcMonitorSession]) as the fallback.
  *
- * The tether path sends PTP commands for live view and reads exposure values. The only camera
- * setting it may change is who has control, and only if the camera asks; it is handed back when
- * the page closes. The webcam path sends no PTP at all.
+ * The tether path sends PTP commands for live view and reads exposure values. It changes no
+ * camera setting, and closes capture when the page goes to the background. The webcam path
+ * sends no PTP at all.
  */
 @HiltViewModel
 class MonitorViewModel @Inject constructor(
@@ -96,7 +96,7 @@ class MonitorViewModel @Inject constructor(
         foreground = false
         pollJob?.cancel()
         uvc.pause()
-        // Stopping live view hands control back to the camera.
+        // Close capture so the camera is free for the next open.
         tether.stop()
         if (source == MonitorSource.Tether) source = null
         publish()
@@ -241,7 +241,6 @@ class MonitorViewModel @Inject constructor(
                 options = if (tethered) emptyList() else u.options,
                 active = if (tethered) null else u.active,
                 wireFormats = if (tethered) emptyList() else u.wireFormats,
-                tookControl = tethered && t.tookControl,
                 readouts = t.readouts,
                 frameSize = t.frameSize,
                 stats = if (stage == MonitorStage.Streaming) it.stats else null,

@@ -2,6 +2,7 @@ package com.ilfforever.fujisync.data.tether
 
 import com.ilfforever.fujisync.data.ptp.PtpConstants
 import com.ilfforever.fujisync.data.ptp.PtpDeviceInfo
+import com.ilfforever.fujisync.data.ptp.decodePtpString
 import com.ilfforever.fujisync.data.usb.OpenPtpConnection
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -17,17 +18,47 @@ data class TetherReadouts(
 /**
  * Reads the exposure readouts. Only GetDevicePropValue and GetDevicePropDesc: nothing here
  * changes the camera. A property the body does not list is skipped, so it never errors.
+ *
+ * The X-H2 keeps separate exposure properties for stills and movie mode and turns down the
+ * set that is not active. The reader asks the set that answered last time first, and falls
+ * back to the other when the camera has been switched.
  */
 class TetherReadoutReader(
     private val connection: OpenPtpConnection,
     private val info: PtpDeviceInfo,
 ) {
-    fun read(): TetherReadouts = TetherReadouts(
-        shutter = value(TetherProtocol.EXPOSURE_TIME)?.let { ReadoutFormat.shutter(it.u32()) },
-        aperture = value(TetherProtocol.F_NUMBER)?.let { ReadoutFormat.aperture(it.u16()) },
-        iso = value(TetherProtocol.EXPOSURE_INDEX)?.let { ReadoutFormat.iso(it.i32()) },
-        battery = batteryPercent()?.let { "$it%" },
-    )
+    private var movieMode = false
+
+    fun read(): TetherReadouts {
+        val exposure = if (movieMode) movie() ?: still() else still() ?: movie()
+        return (exposure ?: TetherReadouts()).copy(battery = battery()?.let { "$it%" })
+    }
+
+    private fun still(): TetherReadouts? {
+        val shutter = value(TetherProtocol.EXPOSURE_TIME)
+        val aperture = value(TetherProtocol.F_NUMBER)
+        val iso = value(TetherProtocol.EXPOSURE_INDEX)
+        if (shutter == null && aperture == null && iso == null) return null
+        movieMode = false
+        return TetherReadouts(
+            shutter = shutter?.let { ReadoutFormat.shutter(it.u32()) },
+            aperture = aperture?.let { ReadoutFormat.aperture(it.u16()) },
+            iso = iso?.let { ReadoutFormat.iso(it.i32()) },
+        )
+    }
+
+    private fun movie(): TetherReadouts? {
+        val shutter = value(TetherProtocol.MOVIE_SHUTTER)
+        val aperture = value(TetherProtocol.MOVIE_F_NUMBER)
+        val iso = value(TetherProtocol.MOVIE_ISO)
+        if (shutter == null && aperture == null && iso == null) return null
+        movieMode = true
+        return TetherReadouts(
+            shutter = shutter?.let(::decodePtpString)?.let(ReadoutFormat::movieShutter),
+            aperture = aperture?.let { ReadoutFormat.aperture(it.u16()) },
+            iso = iso?.let { ReadoutFormat.iso(it.i32()) },
+        )
+    }
 
     private fun value(code: Int): ByteArray? {
         if (code !in info.supportedDeviceProperties) return null
@@ -36,10 +67,11 @@ class TetherReadoutReader(
     }
 
     /**
-     * Battery is a UINT8 whose scale varies by body: a percentage, a range, or a few steps.
-     * The property's description says which, so read that rather than guess.
+     * The X-H2 reports battery as a string of percentages, body first. Other bodies may only
+     * list the standard UINT8, whose scale its description gives, so read that rather than guess.
      */
-    private fun batteryPercent(): Int? {
+    private fun battery(): Int? {
+        value(TetherProtocol.BATTERY_LEVELS)?.let(::decodePtpString)?.let(ReadoutFormat::bodyBattery)?.let { return it }
         if (TetherProtocol.BATTERY_LEVEL !in info.supportedDeviceProperties) return null
         val transaction = connection.executeCommand(PtpConstants.GET_DEVICE_PROP_DESC, listOf(TetherProtocol.BATTERY_LEVEL))
         val payload = transaction.data?.payload?.takeIf { transaction.isOk } ?: return null

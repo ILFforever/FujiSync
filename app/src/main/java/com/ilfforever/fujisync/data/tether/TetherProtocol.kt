@@ -2,7 +2,9 @@ package com.ilfforever.fujisync.data.tether
 
 /**
  * PTP codes for live view on a Fujifilm body set to USB TETHER SHOOTING AUTO (or PC SHOOT
- * AUTO). Taken from libgphoto2's Fujifilm driver, which drives the same calls on the X-H2.
+ * AUTO). The loop comes from libgphoto2's Fujifilm driver; the X-H2 specifics come from the
+ * firmware 5.33 analysis in docs/research/xh2-tether-liveview.md (static analysis, not yet
+ * checked on a camera).
  *
  * Live view is a loop over one fixed object: open capture once, then for every frame ask for
  * the object's info until it exists, read it (a bare JPEG), and delete it so the camera makes
@@ -16,24 +18,27 @@ object TetherProtocol {
     /** The object the camera keeps the current live view frame in. */
     const val LIVE_VIEW_HANDLE: Int = 0x80000001.toInt()
 
-    /**
-     * Who the camera takes orders from: 1 is the camera's own controls, 2 is the USB host.
-     * Live view usually runs without touching it. FujiSync only sets it when the camera refuses
-     * live view otherwise, and sets it back to the camera when Monitor closes.
-     */
-    const val PRIORITY_MODE = 0xD207
-    const val PRIORITY_CAMERA = 0x0001
-    const val PRIORITY_USB = 0x0002
-
-    // Read-only exposure readouts. Standard PTP properties; Fujifilm fills them in tether mode.
-    const val BATTERY_LEVEL = 0x5001
+    // Readouts. All read only here. The X-H2 answers the still codes only in stills mode and the
+    // movie codes only in movie mode, and turns the other set down with access denied.
     const val F_NUMBER = 0x5007
     const val EXPOSURE_TIME = 0x500D
     const val EXPOSURE_INDEX = 0x500F
+    const val MOVIE_F_NUMBER = 0xD240
+    /** PTP string "1,<denominator>.<tenths>", such as "1,50.0" for 1/50. */
+    const val MOVIE_SHUTTER = 0xD241
+    const val MOVIE_ISO = 0xD242
+
+    /** PTP string "<body%>,<grip1%>,<grip2%>", in both modes. The X-H2 does not list 0x5001. */
+    const val BATTERY_LEVELS = 0xD36B
+    /** Standard UINT8 battery level, for bodies that list it. */
+    const val BATTERY_LEVEL = 0x5001
 
     const val RESPONSE_INVALID_OBJECT_HANDLE = 0x2009
     const val RESPONSE_ACCESS_DENIED = 0x200F
     const val RESPONSE_DEVICE_BUSY = 0x2019
+
+    /** Answers the camera gives while busy or changing state. They pass, so they are retried. */
+    val TRANSIENT_RESPONSES = setOf(RESPONSE_DEVICE_BUSY, RESPONSE_ACCESS_DENIED)
 
     /**
      * USB product IDs libgphoto2 lists for tether mode, with live view. The same X-H2 shows up
