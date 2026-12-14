@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.ilfforever.fujisync.ui.adaptive.LocalInDetailPane
 import com.ilfforever.fujisync.ui.adaptive.WideContentWidth
 import com.ilfforever.fujisync.ui.adaptive.tabletContentWidth
 import com.ilfforever.fujisync.ui.components.BackChevron
@@ -50,11 +51,16 @@ internal fun ProfileSubPage(
                 .statusBarsPadding()
                 .tabletContentWidth(WideContentWidth),
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                BackChevron(onClick = onBack, modifier = Modifier.clip(RoundedCornerShape(8.dp)))
+            if (LocalInDetailPane.current) {
+                // Beside the Profile menu on a tablet: no back arrow, just room above the title.
+                Spacer(Modifier.height(24.dp))
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    BackChevron(onClick = onBack, modifier = Modifier.clip(RoundedCornerShape(8.dp)))
+                }
             }
             Column(
                 modifier = Modifier

@@ -3,10 +3,6 @@ package com.ilfforever.fujisync.ui.detail
 import com.ilfforever.fujisync.domain.model.customSlotsFor
 import com.ilfforever.fujisync.ui.theme.SheetBg
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -28,7 +24,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -49,9 +44,14 @@ import com.ilfforever.fujisync.ui.theme.PanelLow
 import com.ilfforever.fujisync.ui.theme.SansFamily
 import com.ilfforever.fujisync.ui.theme.TextMuted
 import com.ilfforever.fujisync.ui.theme.TextPrimary
+import com.ilfforever.fujisync.ui.adaptive.SheetPlacement
+import com.ilfforever.fujisync.ui.adaptive.alignment
+import com.ilfforever.fujisync.ui.adaptive.enter
+import com.ilfforever.fujisync.ui.adaptive.shape
+import com.ilfforever.fujisync.ui.adaptive.sheetFrame
+import com.ilfforever.fujisync.ui.adaptive.sheetPlacement
 
 private val SheetColor: Color get() = SheetBg
-private val SheetShape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
 
 @Composable
 internal fun SyncToCameraSheet(
@@ -71,27 +71,27 @@ internal fun SyncToCameraSheet(
     var confirmingWrite by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) { sheetVisible = true }
+    // Picking a slot is a short choice, so tablets show it as a centred dialog.
+    val placement = sheetPlacement(tablet = SheetPlacement.Dialog)
+    val sheetShape = placement.shape(20.dp)
 
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(Color.Black.copy(alpha = 0.6f))
             .clickable(onClick = onDismiss),
-        contentAlignment = Alignment.BottomCenter,
+        contentAlignment = placement.alignment,
     ) {
         AnimatedVisibility(
             visible = sheetVisible,
-            enter = slideInVertically(
-                animationSpec = tween(300, easing = FastOutSlowInEasing),
-                initialOffsetY = { it / 3 },
-            ) + fadeIn(tween(200)),
+            enter = placement.enter(),
         ) {
             Column(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(SheetShape)
+                    .sheetFrame(placement)
+                    .clip(sheetShape)
                     .background(SheetColor)
-                    .border(1.dp, Border, SheetShape)
+                    .border(1.dp, Border, sheetShape)
                     .clickable(onClick = {})
                     .navigationBarsPadding()
                     .padding(horizontal = 16.dp)

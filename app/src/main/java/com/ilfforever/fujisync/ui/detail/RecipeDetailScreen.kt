@@ -77,6 +77,8 @@ fun RecipeDetailScreen(
     interactionsEnabled: Boolean = true,
     showReferenceImageBlur: Boolean = true,
     maxReferenceImages: Int = 20,
+    /** True when drawn in a tablet's detail pane: no Close, and no pull-down to dismiss. */
+    inPane: Boolean = false,
 ) {
     var expandedImageIndex by remember { mutableStateOf<Int?>(null) }
     var pendingDelete by remember { mutableStateOf(false) }
@@ -100,7 +102,7 @@ fun RecipeDetailScreen(
         object : NestedScrollConnection {
             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
                 // If user pulls down and we are at the top, consume the delta to track pull distance
-                if (available.y > 0 && scrollState.value == 0) {
+                if (!inPane && available.y > 0 && scrollState.value == 0) {
                     pullDistance += available.y
                     return available
                 }
@@ -173,6 +175,7 @@ fun RecipeDetailScreen(
                     favorite = visibleRecipe.favorite,
                     interactionsEnabled = interactionsEnabled,
                     onClose = onClose,
+                    showClose = !inPane,
                     onToggleFavorite = { haptic(); onToggleFavorite(visibleRecipe) },
                     onEdit = { haptic(); onEdit(visibleRecipe) },
                     onClone = { haptic(); onClone(visibleRecipe) },

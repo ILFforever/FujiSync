@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -26,21 +25,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.ilfforever.fujisync.ui.adaptive.LocalWindowWidthClass
 import com.ilfforever.fujisync.ui.adaptive.WideContentWidth
 import com.ilfforever.fujisync.ui.adaptive.tabletContentWidth
-import com.ilfforever.fujisync.ui.components.BrandTitle
-import com.ilfforever.fujisync.ui.components.SectionLabel
 import com.ilfforever.fujisync.ui.components.Wordmark
 import com.ilfforever.fujisync.ui.disclaimer.components.DisclaimerFooter
+import com.ilfforever.fujisync.ui.disclaimer.components.DisclaimerIntro
 import com.ilfforever.fujisync.ui.disclaimer.components.DisclaimerRow
 import com.ilfforever.fujisync.ui.disclaimer.components.DisclaimerSections
-import com.ilfforever.fujisync.ui.splash.SplashSlot
-import com.ilfforever.fujisync.ui.splash.splashTarget
 import com.ilfforever.fujisync.ui.theme.Bg
 import com.ilfforever.fujisync.ui.theme.PanelLow
-import com.ilfforever.fujisync.ui.theme.SansFamily
-import com.ilfforever.fujisync.ui.theme.TextMuted
 import kotlinx.coroutines.delay
 
 private const val COOLDOWN_SECONDS = 5
@@ -95,38 +89,43 @@ fun DisclaimerScreen(
                 .weight(1f)
                 .verticalScroll(rememberScrollState()),
         ) {
-            Column(modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 18.dp)) {
-                SectionLabel(text = "Before you use")
-                BrandTitle(modifier = Modifier.splashTarget(SplashSlot.Title, HANDOFF_PRIORITY))
-                Text(
-                    text = if (showCooldown) {
-                        "Four things to know first. You can read them again in Profile."
-                    } else {
-                        "The four things you agreed to when you first opened FujiSync."
-                    },
-                    fontFamily = SansFamily,
-                    fontSize = 14.sp,
-                    lineHeight = 21.sp,
-                    color = TextMuted,
-                    modifier = Modifier.padding(top = 10.dp),
-                )
-            }
-            Column(
-                modifier = Modifier
-                    .padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 24.dp)
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(PanelLow),
-                verticalArrangement = Arrangement.Top,
-            ) {
-                DisclaimerSections.forEachIndexed { index, section ->
-                    DisclaimerRow(
-                        section = section,
-                        open = openIndex == index,
-                        isFirst = index == 0,
-                        onClick = { openIndex = if (openIndex == index) -1 else index },
-                    )
+            val rows: @Composable (Modifier) -> Unit = { modifier ->
+                Column(
+                    modifier = modifier
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(PanelLow),
+                    verticalArrangement = Arrangement.Top,
+                ) {
+                    DisclaimerSections.forEachIndexed { index, section ->
+                        DisclaimerRow(
+                            section = section,
+                            open = openIndex == index,
+                            isFirst = index == 0,
+                            onClick = { openIndex = if (openIndex == index) -1 else index },
+                        )
+                    }
                 }
+            }
+            if (LocalWindowWidthClass.current.supportsTwoPane) {
+                // Wide tablets: the heading on the left, the four rows beside it.
+                Row(
+                    modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 18.dp, bottom = 24.dp),
+                    horizontalArrangement = Arrangement.spacedBy(40.dp),
+                ) {
+                    DisclaimerIntro(
+                        firstBoot = showCooldown,
+                        handoffPriority = HANDOFF_PRIORITY,
+                        modifier = Modifier.weight(1f).padding(top = 6.dp),
+                    )
+                    rows(Modifier.weight(1.3f))
+                }
+            } else {
+                DisclaimerIntro(
+                    firstBoot = showCooldown,
+                    handoffPriority = HANDOFF_PRIORITY,
+                    modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 18.dp),
+                )
+                rows(Modifier.padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 24.dp).fillMaxWidth())
             }
             Spacer(Modifier.height(8.dp))
         }

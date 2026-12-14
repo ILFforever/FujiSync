@@ -6,10 +6,6 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.updateTransition
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -39,7 +35,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -58,6 +53,13 @@ import com.ilfforever.fujisync.ui.theme.TextMuted
 import com.ilfforever.fujisync.ui.theme.TextPrimary
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import com.ilfforever.fujisync.ui.adaptive.SheetPlacement
+import com.ilfforever.fujisync.ui.adaptive.alignment
+import com.ilfforever.fujisync.ui.adaptive.enter
+import com.ilfforever.fujisync.ui.adaptive.exit
+import com.ilfforever.fujisync.ui.adaptive.shape
+import com.ilfforever.fujisync.ui.adaptive.sheetFrame
+import com.ilfforever.fujisync.ui.adaptive.sheetPlacement
 
 private enum class OpenSetting { Name, Cover, Color }
 
@@ -122,30 +124,26 @@ internal fun LibraryGroupEditorSheet(
         label = "library-editor-overlay-alpha",
     ) { isVisible -> if (isVisible) 1f else 0f }
 
-    val sheetShape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+    // A short settings card: centred on tablets rather than spread along the bottom edge.
+    val placement = sheetPlacement(tablet = SheetPlacement.Dialog)
+    val sheetShape = placement.shape(24.dp)
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(LibrarySheetOverlay.copy(alpha = 0.88f * overlayAlpha))
             .clickable(onClick = ::dismissWithMotion),
-        contentAlignment = Alignment.BottomCenter,
+        contentAlignment = placement.alignment,
     ) {
         AnimatedVisibility(
             visible = visible,
-            enter = fadeIn(tween(150, easing = FastOutSlowInEasing)) + slideInVertically(
-                animationSpec = tween(280, easing = FastOutSlowInEasing),
-                initialOffsetY = { it / 3 },
-            ),
-            exit = fadeOut(tween(105, easing = FastOutSlowInEasing)) + slideOutVertically(
-                animationSpec = tween(180, easing = FastOutSlowInEasing),
-                targetOffsetY = { it / 4 },
-            ),
-            modifier = Modifier.align(Alignment.BottomCenter),
+            enter = placement.enter(),
+            exit = placement.exit(),
+            modifier = Modifier.align(placement.alignment),
         ) {
             Column(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = 640.dp)
+                    .sheetFrame(placement)
+                    .heightIn(max = if (placement == SheetPlacement.Dialog) 560.dp else 640.dp)
                     .clip(sheetShape)
                     .background(LibrarySheetBg)
                     .border(1.dp, LibrarySheetBorder, sheetShape)

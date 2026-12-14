@@ -40,6 +40,9 @@ import androidx.compose.ui.Modifier
 import com.ilfforever.fujisync.capture.OcrCaptureService
 import com.ilfforever.fujisync.data.usb.isFujiWebcam
 import com.ilfforever.fujisync.ui.DisclaimerScreen
+import com.ilfforever.fujisync.ui.adaptive.LocalWindowWidthClass
+import com.ilfforever.fujisync.ui.adaptive.currentWindowWidthClass
+import com.ilfforever.fujisync.ui.adaptive.lockPortraitOnPhones
 import com.ilfforever.fujisync.ui.FujiSyncApp
 import com.ilfforever.fujisync.ui.BackupImportMode
 import com.ilfforever.fujisync.ui.MainViewModel
@@ -135,6 +138,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        lockPortraitOnPhones()
         enableEdgeToEdge()
 
         registerUsbPermissionReceiver()
@@ -175,7 +179,11 @@ class MainActivity : ComponentActivity() {
                     smartRefResult = importState.smartRefResult,
                 )
                 val splashHandoff = remember { SplashHandoff(revealed = !showSplash) }
-                CompositionLocalProvider(LocalSplashHandoff provides splashHandoff) {
+                // Provided here too, so the first-boot terms page over the app sees the tablet width.
+                CompositionLocalProvider(
+                    LocalSplashHandoff provides splashHandoff,
+                    LocalWindowWidthClass provides currentWindowWidthClass(),
+                ) {
                     Box(modifier = Modifier.fillMaxSize()) {
                     FujiSyncApp(
                     state = combinedState,

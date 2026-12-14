@@ -2,22 +2,10 @@ package com.ilfforever.fujisync.ui
 
 import com.ilfforever.fujisync.BuildConfig
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -27,7 +15,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.ilfforever.fujisync.ui.camera.CameraCardUiModel
@@ -36,7 +23,6 @@ import com.ilfforever.fujisync.ui.camera.ConnectGuide
 import com.ilfforever.fujisync.ui.components.AppHeader
 import com.ilfforever.fujisync.ui.discover.DiscoverScreen
 import com.ilfforever.fujisync.ui.haptics.FujiHaptics
-import com.ilfforever.fujisync.ui.library.LibraryScreen
 import com.ilfforever.fujisync.ui.model.LibraryRecipeSource
 import com.ilfforever.fujisync.ui.model.LibraryRecipeUiModel
 import com.ilfforever.fujisync.ui.model.RecipeUiModel
@@ -44,10 +30,12 @@ import com.ilfforever.fujisync.ui.model.ThemeMode
 import com.ilfforever.fujisync.ui.overlay.BackHandler
 import com.ilfforever.fujisync.ui.overlay.OverlayLayer
 import com.ilfforever.fujisync.ui.overlay.overlayStackOf
-import com.ilfforever.fujisync.ui.adaptive.LibraryPaneWidth
+import com.ilfforever.fujisync.ui.adaptive.ListDetailRow
+import com.ilfforever.fujisync.ui.adaptive.detailPaneStart
 import com.ilfforever.fujisync.ui.adaptive.LocalWindowWidthClass
 import com.ilfforever.fujisync.ui.adaptive.currentWindowWidthClass
 import com.ilfforever.fujisync.ui.library.components.LibraryDetailPlaceholder
+import com.ilfforever.fujisync.ui.library.LibraryTab
 import com.ilfforever.fujisync.ui.profile.ProfileScreen
 import com.ilfforever.fujisync.ui.theme.Bg
 import com.ilfforever.fujisync.ui.transfer.TransferScreen
@@ -268,7 +256,11 @@ fun FujiSyncApp(
     ).BackHandler()
 
     val widthClass = currentWindowWidthClass()
+    // Medium and up get the side rail; only Expanded is wide enough for list beside detail.
+    val showRail = widthClass.isTablet
     val libraryTwoPane = widthClass.supportsTwoPane && state.tab == AppTab.Library
+    val cameraTwoPane = widthClass.supportsTwoPane && state.tab == AppTab.Camera && state.camera.connected
+    val detailInPane = libraryTwoPane || cameraTwoPane
 
     CompositionLocalProvider(LocalWindowWidthClass provides widthClass) {
     Box(modifier = Modifier.fillMaxSize().background(Bg)) {
@@ -281,6 +273,8 @@ fun FujiSyncApp(
         }
 
         fun handleTabChange(tab: AppTab) {
+            // The open slot belongs to the Camera pane; don't carry it into Library's pane.
+            if (cameraTwoPane && tab != AppTab.Camera) onCloseDetail()
             if (showImportFromPhotoGuide) {
                 showImportFromPhotoGuide = false
                 onTabChange(tab)
@@ -296,11 +290,18 @@ fun FujiSyncApp(
 
         Row(modifier = Modifier.fillMaxSize()) {
         // Tablets get a vertical rail; a bottom bar would fling its targets to the corners.
-        if (widthClass.supportsTwoPane) {
-            AppNavRail(tab = state.tab, onTabChange = ::handleTabChange)
+        if (showRail) {
+            AppNavRail(
+                tab = state.tab,
+                onTabChange = ::handleTabChange,
+                connected = state.camera.connected,
+                cameraModel = state.camera.cameraModel,
+                onReconnect = onReconnect,
+            )
         }
         Column(modifier = Modifier.fillMaxSize()) {
-            if (state.tab == AppTab.Camera && !howToConnectOpen) {
+            // On tablets the rail's foot carries the camera state, so the top bar goes.
+            if (state.tab == AppTab.Camera && !howToConnectOpen && !showRail) {
                 AppHeader(
                     connected = state.camera.connected,
                     cameraModel = state.camera.cameraModel,
@@ -316,7 +317,7 @@ fun FujiSyncApp(
                 when (state.tab) {
                     AppTab.Camera -> {
                         if (state.camera.connected) {
-                            CameraConnected(
+                            val slotBoard: @Composable () -> Unit = { CameraConnected(
                                 cameraModel = state.camera.cameraModel,
                                 firmware = state.camera.firmware,
                                 battery = state.camera.battery,
@@ -355,7 +356,19 @@ fun FujiSyncApp(
                                 saveAllSlotsConfirmed = state.saveAllSlotsConfirmed,
                                 saveAllReport = state.saveAllReport,
                                 onSaveAllReportDismiss = onSaveAllReportDismiss,
-                            )
+                            ) }
+                            if (cameraTwoPane) {
+                                // Slot board on the left, the selected slot open on the right.
+                                ListDetailRow(
+                                    list = slotBoard,
+                                    detail = { if (state.detailRecipe == null) LibraryDetailPlaceholder() },
+                                )
+                                LaunchedEffect(state.camera.selectedSlotIdx, state.camera.slots) {
+                                    state.camera.slots.getOrNull(state.camera.selectedSlotIdx)?.let(onOpenDetail)
+                                }
+                            } else {
+                                slotBoard()
+                            }
                         } else {
                             ConnectGuide(
                             scanning = state.camera.scanning,
@@ -375,45 +388,21 @@ fun FujiSyncApp(
                         )
                         }
                     }
-                    AppTab.Library -> {
-                        val libraryList: @Composable () -> Unit = {
-                            LibraryScreen(
-                                showImages = state.settings.showLibraryImages,
-                                showCardImageCount = state.settings.showCardImageCount,
-                                compactCards = state.settings.compactLibraryCards,
-                                favoritesOnTop = state.settings.favoritesOnTop,
-                                scrollToTopSignal = state.library.saveConfirmed,
-                                onOpenItem = onOpenLibraryItem,
-                                onCreateRecipe = onOpenRecipeCreator,
-                                onAddGroupImage = onAddLibraryGroupImage,
-                                onImportFromPhoto = { showImportFromPhotoGuide = true },
-                                onImportFromScreenshot = { showImportFromScreenshotGuide = true },
-                                onImportFromQr = { showQrScanner = true },
-                                onScanTileGuide = { showScanTileGuide = true },
-                                onComposeSet = { picks -> composeSetPicks = picks },
-                            )
-                        }
-                        if (libraryTwoPane) {
-                            // List on the left, detail rendered into the right by AppOverlays.
-                            Row(modifier = Modifier.fillMaxSize()) {
-                                Box(modifier = Modifier.width(LibraryPaneWidth)) { libraryList() }
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxHeight()
-                                        .width(1.dp)
-                                        .background(com.ilfforever.fujisync.ui.theme.Border),
-                                )
-                                Box(
-                                    modifier = Modifier.weight(1f).fillMaxHeight(),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    if (state.detailRecipe == null) LibraryDetailPlaceholder()
-                                }
-                            }
-                        } else {
-                            libraryList()
-                        }
-                    }
+                    AppTab.Library -> LibraryTab(
+                        settings = state.settings,
+                        scrollToTopSignal = state.library.saveConfirmed,
+                        twoPane = libraryTwoPane,
+                        detailOpen = state.detailRecipe != null,
+                        onOpenItem = onOpenLibraryItem,
+                        onCloseDetail = onCloseDetail,
+                        onCreateRecipe = onOpenRecipeCreator,
+                        onAddGroupImage = onAddLibraryGroupImage,
+                        onImportFromPhoto = { showImportFromPhotoGuide = true },
+                        onImportFromScreenshot = { showImportFromScreenshotGuide = true },
+                        onImportFromQr = { showQrScanner = true },
+                        onScanTileGuide = { showScanTileGuide = true },
+                        onComposeSet = { picks -> composeSetPicks = picks },
+                    )
                     AppTab.Discover -> if (BuildConfig.DISCOVER_ENABLED) DiscoverScreen()
                     AppTab.Transfer -> TransferScreen(
                         recipes = state.library.recipes,
@@ -481,7 +470,7 @@ fun FujiSyncApp(
                 }
 
                 AppOverlays(
-                    detailPaneStart = if (libraryTwoPane) LibraryPaneWidth + 1.dp else 0.dp,
+                    detailPaneStart = if (detailInPane) detailPaneStart() else 0.dp,
                     state = state,
                     cameraLabel = cameraLabel,
                     cameraDetail = cameraDetail,
@@ -577,58 +566,13 @@ fun FujiSyncApp(
             }
 
 
-            if (!widthClass.supportsTwoPane) {
+            if (!showRail) {
                 AppTabBar(tab = state.tab, onTabChange = ::handleTabChange)
             }
         }
         }
 
-        state.captureLog?.let { log ->
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(androidx.compose.ui.graphics.Color(0xCC000000))
-                    .clickable(
-                        indication = null,
-                        interactionSource = remember { MutableInteractionSource() },
-                        onClick = onClearCaptureLog,
-                    ),
-                contentAlignment = androidx.compose.ui.Alignment.Center,
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(24.dp)
-                        .background(androidx.compose.ui.graphics.Color(0xFF1A1A1A), RoundedCornerShape(8.dp))
-                        .padding(16.dp)
-                        .verticalScroll(rememberScrollState())
-                        .clickable(
-                            indication = null,
-                            interactionSource = remember { MutableInteractionSource() },
-                            onClick = {},
-                        )
-                ) {
-                    Text("SCAN DIAGNOSTIC LOG",
-                        color = androidx.compose.ui.graphics.Color(0xFFC99A4E),
-                        fontSize = androidx.compose.ui.unit.TextUnit(10f, androidx.compose.ui.unit.TextUnitType.Sp),
-                        letterSpacing = androidx.compose.ui.unit.TextUnit(1.5f, androidx.compose.ui.unit.TextUnitType.Sp),
-                        modifier = Modifier.padding(bottom = 12.dp),
-                    )
-                    Text(log,
-                        color = androidx.compose.ui.graphics.Color(0xFFCCCCCC),
-                        fontSize = androidx.compose.ui.unit.TextUnit(11f, androidx.compose.ui.unit.TextUnitType.Sp),
-                        fontFamily = com.ilfforever.fujisync.ui.theme.MonoFamily,
-                        lineHeight = androidx.compose.ui.unit.TextUnit(16f, androidx.compose.ui.unit.TextUnitType.Sp),
-                    )
-                    Spacer(Modifier.height(12.dp))
-                    Text("TAP OUTSIDE TO DISMISS · CLEARS LOG",
-                        color = androidx.compose.ui.graphics.Color(0xFF555555),
-                        fontSize = androidx.compose.ui.unit.TextUnit(9f, androidx.compose.ui.unit.TextUnitType.Sp),
-                        letterSpacing = androidx.compose.ui.unit.TextUnit(1.2f, androidx.compose.ui.unit.TextUnitType.Sp),
-                    )
-                }
-            }
-        }
+        state.captureLog?.let { log -> CaptureLogOverlay(log = log, onDismiss = onClearCaptureLog) }
 
         composeSetPicks?.let { picks ->
             com.ilfforever.fujisync.ui.camera.ComposeSetSheet(

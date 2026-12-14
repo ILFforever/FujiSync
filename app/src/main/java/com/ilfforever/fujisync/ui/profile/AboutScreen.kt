@@ -1,5 +1,7 @@
 package com.ilfforever.fujisync.ui.profile
 
+import androidx.compose.runtime.CompositionLocalProvider
+import com.ilfforever.fujisync.ui.adaptive.LocalInDetailPane
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.animation.AnimatedVisibility
@@ -102,7 +104,10 @@ fun AboutScreen(
             exit = fadeOut(tween(200, easing = FastOutSlowInEasing)) +
                    slideOutVertically(tween(260, easing = FastOutSlowInEasing)) { it },
         ) {
-            LicenseScreen(onBack = { licenseOpen = false })
+            // The license opens over About, so it keeps its back arrow even in a tablet's pane.
+            CompositionLocalProvider(LocalInDetailPane provides false) {
+                LicenseScreen(onBack = { licenseOpen = false })
+            }
         }
 
         AnimatedVisibility(

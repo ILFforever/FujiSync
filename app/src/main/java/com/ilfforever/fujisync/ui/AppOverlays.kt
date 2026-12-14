@@ -157,6 +157,7 @@ internal fun BoxScope.AppOverlays(
             interactionsEnabled = !(state.creatingRecipe || state.editorRecipe != null),
             showReferenceImageBlur = state.settings.showReferenceImageBlur,
             maxReferenceImages = state.settings.maxReferenceImages,
+            inPane = detailPaneStart > 0.dp,
         )
     }
 
