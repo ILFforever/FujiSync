@@ -156,6 +156,20 @@ data class OpenPtpConnection(
         return received
     }
 
+    /**
+     * Sends only the command container and returns its transaction ID, for callers that read the
+     * data phase themselves (see [downloadObject], which streams files too big for one container).
+     */
+    fun sendCommandOnly(
+        code: Int,
+        params: List<Int> = emptyList(),
+        timeoutMs: Int = PtpConstants.STANDARD_TIMEOUT_MS,
+    ): Int {
+        val transactionId = nextTransactionId.getAndIncrement()
+        send(buildCommandPacket(code, transactionId, params), timeoutMs)
+        return transactionId
+    }
+
     override fun close() {
         connection.releaseInterface(ptpInterface)
         connection.close()
