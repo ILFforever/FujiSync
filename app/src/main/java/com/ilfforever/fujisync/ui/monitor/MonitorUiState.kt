@@ -1,5 +1,7 @@
 package com.ilfforever.fujisync.ui.monitor
 
+import com.ilfforever.fujisync.data.tether.TetherExposurePickerState
+import com.ilfforever.fujisync.data.tether.TetherLiveViewSettings
 import com.ilfforever.fujisync.data.tether.TetherReadouts
 import com.ilfforever.fujisync.data.usb.CameraUsbMode
 import com.ilfforever.fujisync.data.uvc.FeedStats
@@ -51,6 +53,9 @@ data class MonitorUiState(
     val readouts: TetherReadouts = TetherReadouts(),
     /** Tether only: the live view frame's size in pixels, once the first frame is in. */
     val frameSize: Pair<Int, Int>? = null,
+    val liveViewSettings: TetherLiveViewSettings = TetherLiveViewSettings(),
+    val exposurePicker: TetherExposurePickerState? = null,
+    val actionStatus: String? = null,
 ) {
     /** Width over height of the picture, for sizing the viewport. */
     val aspectRatio: Float

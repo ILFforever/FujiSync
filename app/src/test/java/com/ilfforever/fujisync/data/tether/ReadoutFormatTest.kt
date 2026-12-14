@@ -37,6 +37,13 @@ class ReadoutFormatTest {
     fun isoReadsTheLowBits() {
         assertEquals("ISO 400", ReadoutFormat.iso(400))
         assertEquals("ISO 3200", ReadoutFormat.iso(3200 or 0x40000000))
+        assertEquals("Auto 1", ReadoutFormat.iso(0xFFFFFFFF.toInt()))
+        assertEquals("Auto 2", ReadoutFormat.iso(0xFFFFFFFE.toInt()))
+        assertEquals("Auto 3", ReadoutFormat.iso(0xFFFFFFFD.toInt()))
+        assertEquals("Auto 1", ReadoutFormat.iso(0x80000001.toInt()))
+        assertEquals("Auto 2", ReadoutFormat.iso(0x80000002.toInt()))
+        assertEquals("Auto 3", ReadoutFormat.iso(0x80000003.toInt()))
+        assertEquals("Auto (6400)", ReadoutFormat.iso(0x80000000.toInt() or 6400))
         assertNull(ReadoutFormat.iso(0))
     }
 

@@ -64,6 +64,13 @@ class FujiLiveView(
         return jpeg?.takeIf { it.isJpeg() }
     }
 
+    /** Releases any stale frame object so the camera encodes the next one. Never throws. */
+    fun nudgeBuffer() {
+        runCatching {
+            connection.executeCommand(TetherProtocol.DELETE_OBJECT, listOf(TetherProtocol.LIVE_VIEW_HANDLE, 0))
+        }
+    }
+
     /**
      * Ends live view. Never throws. Skipping this leaves the camera answering busy to the next
      * open capture until the cable is unplugged, so every exit path calls it.

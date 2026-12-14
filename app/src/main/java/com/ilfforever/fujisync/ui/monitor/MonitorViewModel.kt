@@ -12,6 +12,9 @@ import android.view.Surface
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.ilfforever.fujisync.data.tether.LiveViewQuality
+import com.ilfforever.fujisync.data.tether.LiveViewSize
+import com.ilfforever.fujisync.data.tether.TetherExposureControl
 import com.ilfforever.fujisync.data.tether.TetherMonitorSession
 import com.ilfforever.fujisync.data.tether.TetherPhase
 import com.ilfforever.fujisync.data.usb.CameraHeartbeat
@@ -131,6 +134,27 @@ class MonitorViewModel @Inject constructor(
     fun onSurfaceGone(surface: Surface) = uvc.detachSurface(surface)
 
     fun choose(option: UvcStreamOption) = uvc.choose(option)
+
+    fun triggerShutter() = tether.triggerShutter()
+
+    fun toggleMovieRecord() = tether.toggleMovieRecord()
+
+    fun triggerAf() = tether.triggerAf()
+
+    fun tapToFocus(nx: Float, ny: Float) = tether.tapToFocus(nx, ny)
+
+    fun openExposurePicker(control: TetherExposureControl) = tether.openExposurePicker(control)
+
+    fun dismissExposurePicker() = tether.dismissExposurePicker()
+
+    fun selectExposureOption(control: TetherExposureControl, payload: ByteArray) =
+        tether.selectExposureOption(control, payload)
+
+    fun setLiveViewSize(size: LiveViewSize) = tether.setLiveViewSize(size)
+
+    fun setLiveViewQuality(quality: LiveViewQuality) = tether.setLiveViewQuality(quality)
+
+    fun clearActionStatus() = tether.clearActionStatus()
 
     /**
      * Pause the library stream and read the camera's video endpoint directly for a few seconds,
@@ -308,6 +332,9 @@ class MonitorViewModel @Inject constructor(
                 wireFormats = if (tethered) emptyList() else u.wireFormats,
                 readouts = t.readouts,
                 frameSize = t.frameSize,
+                liveViewSettings = t.liveViewSettings,
+                exposurePicker = t.exposurePicker,
+                actionStatus = t.actionStatus,
                 stats = if (stage == MonitorStage.Streaming) it.stats else null,
             )
         }
