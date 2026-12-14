@@ -30,6 +30,7 @@ import com.ilfforever.fujisync.ui.components.IconFolder
 import com.ilfforever.fujisync.ui.components.IconTransfer
 import com.ilfforever.fujisync.ui.components.SectionLabel
 import com.ilfforever.fujisync.ui.monitor.MonitorActivity
+import com.ilfforever.fujisync.ui.shots.ShotsActivity
 import com.ilfforever.fujisync.ui.theme.Border
 import com.ilfforever.fujisync.ui.theme.Gold
 import com.ilfforever.fujisync.ui.theme.PanelLow
@@ -101,6 +102,13 @@ internal fun WelcomeShortcuts(
                 trailing = "Live view",
                 clickLabel = "Open the monitor",
                 onClick = { MonitorActivity.start(context) },
+            )
+            Spacer(Modifier.height(10.dp))
+            ShortcutRow(
+                title = "Tether shots",
+                trailing = "Shots to phone",
+                clickLabel = "Open tether shots",
+                onClick = { ShotsActivity.start(context) },
             )
         }
         Spacer(Modifier.height(10.dp))
