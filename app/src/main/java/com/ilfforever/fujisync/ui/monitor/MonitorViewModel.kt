@@ -4,16 +4,22 @@ import android.Manifest
 import android.app.Application
 import android.content.Context
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.hardware.usb.UsbDevice
 import android.hardware.usb.UsbManager
 import android.os.SystemClock
 import android.view.Surface
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.ilfforever.fujisync.data.tether.TetherMonitorSession
+import com.ilfforever.fujisync.data.tether.TetherPhase
+import com.ilfforever.fujisync.data.usb.CameraHeartbeat
 import com.ilfforever.fujisync.data.usb.CameraUsbMode
+import com.ilfforever.fujisync.data.usb.FujiUsbDevice
+import com.ilfforever.fujisync.data.usb.UsbPtpConnection
 import com.ilfforever.fujisync.data.uvc.UvcMonitorSession
 import com.ilfforever.fujisync.data.uvc.UvcPhase
-import com.ilfforever.fujisync.data.uvc.UvcSessionState
 import com.ilfforever.fujisync.data.uvc.UvcStreamOption
 import com.ilfforever.fujisync.domain.repository.CameraRepository
 import com.serenegiant.utils.UVCUtils
@@ -21,8 +27,11 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
@@ -30,64 +39,102 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
- * Drives the Monitor page: finds a webcam-mode body, opens the UVC stream and watches frame
- * timing. Read only: nothing here talks PTP or writes to the camera.
+ * Drives the Monitor page. A body in USB tether mode gets live view over PTP ([TetherMonitorSession]);
+ * a body in webcam mode gets the UVC stream ([UvcMonitorSession]) as the fallback.
+ *
+ * The tether path sends PTP commands for live view and reads exposure values. The only camera
+ * setting it may change is who has control, and only if the camera asks; it is handed back when
+ * the page closes. The webcam path sends no PTP at all.
  */
 @HiltViewModel
 class MonitorViewModel @Inject constructor(
     @ApplicationContext private val appContext: Context,
-    usbManager: UsbManager,
+    private val usbManager: UsbManager,
     private val repository: CameraRepository,
+    connectionFactory: UsbPtpConnection,
+    heartbeat: CameraHeartbeat,
 ) : ViewModel() {
 
-    private val session: UvcMonitorSession
+    private val uvc: UvcMonitorSession
+    private val tether = TetherMonitorSession(usbManager, connectionFactory, heartbeat.usbMutex)
 
     private val _state = MutableStateFlow(MonitorUiState())
     val state: StateFlow<MonitorUiState> = _state.asStateFlow()
 
+    /** The latest tether live view frame. Kept out of [state] so a frame does not copy the page state. */
+    val tetherFrame: StateFlow<Bitmap?> = tether.frame
+
+    private val _usbPermissionRequests = MutableSharedFlow<UsbDevice>(extraBufferCapacity = 1)
+    /** The activity asks Android for USB access to these devices (tether mode). */
+    val usbPermissionRequests: SharedFlow<UsbDevice> = _usbPermissionRequests.asSharedFlow()
+
     private var foreground = false
     private var pollJob: Job? = null
-    /** Fujifilm mode seen on the last USB scan, for the "wrong mode" hint. */
+    private var source: MonitorSource? = null
     private var scannedMode = CameraUsbMode.NotPlugged
     private var scannedModel: String? = null
+    /** Device name we already asked USB access for, so the dialog is not raised on every scan. */
+    private var askedUsbFor: String? = null
+    private var usbPermissionDenied = false
 
     init {
         // The library looks up the Application by reflection unless it is handed one.
         UVCUtils.init(appContext as Application)
-        session = UvcMonitorSession(usbManager)
-        viewModelScope.launch { session.state.collect { publish(it) } }
+        uvc = UvcMonitorSession(usbManager)
+        viewModelScope.launch { uvc.state.collect { publish() } }
+        viewModelScope.launch { tether.state.collect { publish() } }
     }
 
     fun onForeground() {
         foreground = true
-        if (hasCameraPermission()) {
-            session.resume()
-            startPolling()
-        }
-        publish(session.state.value)
+        if (source == MonitorSource.Webcam && hasCameraPermission()) uvc.resume()
+        startPolling()
+        publish()
     }
 
     fun onBackground() {
         foreground = false
         pollJob?.cancel()
-        session.pause()
+        uvc.pause()
+        // Stopping live view hands control back to the camera.
+        tether.stop()
+        if (source == MonitorSource.Tether) source = null
+        publish()
     }
 
     fun onCameraPermissionResult(granted: Boolean) {
-        if (granted && foreground) startPolling()
-        publish(session.state.value)
+        if (granted && foreground) scanOnce(forceStart = true)
+        publish()
     }
 
-    fun onSurfaceReady(surface: Surface) = session.attachSurface(surface)
+    fun onUsbPermissionResult(granted: Boolean) {
+        usbPermissionDenied = !granted
+        if (granted && foreground) scanOnce(forceStart = true)
+        publish()
+    }
 
-    fun onSurfaceGone(surface: Surface) = session.detachSurface(surface)
+    fun onSurfaceReady(surface: Surface) = uvc.attachSurface(surface)
 
-    fun choose(option: UvcStreamOption) = session.choose(option)
+    fun onSurfaceGone(surface: Surface) = uvc.detachSurface(surface)
 
-    fun restartFeed() = session.restartStream()
+    fun choose(option: UvcStreamOption) = uvc.choose(option)
 
-    /** Try the USB side again after a refused permission or an error. */
+    fun restartFeed() {
+        when (source) {
+            MonitorSource.Tether -> {
+                tether.stop()
+                source = null
+                scanOnce(forceStart = true)
+            }
+            else -> uvc.restartStream()
+        }
+    }
+
+    /** Try again after a refused permission, a wrong mode or an error. */
     fun retry() {
+        usbPermissionDenied = false
+        askedUsbFor = null
+        if (source == MonitorSource.Tether && !tether.running) source = null
         scanOnce(forceStart = true)
     }
 
@@ -96,8 +143,8 @@ class MonitorViewModel @Inject constructor(
             PackageManager.PERMISSION_GRANTED
 
     /**
-     * Polls USB while the page is open: picks up a body switched into webcam mode, and keeps
-     * the frame stats fresh (four times a second) while streaming.
+     * Polls USB while the page is open: picks up a body plugged in or switched to tether or webcam
+     * mode, and keeps the frame stats fresh (four times a second) while the picture runs.
      */
     private fun startPolling() {
         pollJob?.cancel()
@@ -108,59 +155,108 @@ class MonitorViewModel @Inject constructor(
                     scanOnce(forceStart = false)
                     sinceScan = 0
                 }
-                if (session.state.value.phase == UvcPhase.Streaming) {
-                    _state.update { it.copy(stats = session.tracker.snapshot(SystemClock.elapsedRealtime())) }
-                }
+                refreshStats()
                 delay(TICK_MS)
                 sinceScan += TICK_MS
             }
         }
     }
 
+    private fun refreshStats() {
+        val now = SystemClock.elapsedRealtime()
+        val stats = when {
+            source == MonitorSource.Tether && tether.state.value.phase == TetherPhase.Streaming -> tether.tracker.snapshot(now)
+            source == MonitorSource.Webcam && uvc.state.value.phase == UvcPhase.Streaming -> uvc.tracker.snapshot(now)
+            else -> return
+        }
+        _state.update { it.copy(stats = stats) }
+    }
+
     private fun scanOnce(forceStart: Boolean) {
         val devices = runCatching { repository.scanUsb() }.getOrDefault(emptyList())
         scannedMode = devices.firstOrNull()?.mode ?: CameraUsbMode.NotPlugged
         scannedModel = devices.firstOrNull()?.productName
+
+        val ptp = devices.firstOrNull { it.mode == CameraUsbMode.Ptp }
         val webcam = devices.firstOrNull { it.mode == CameraUsbMode.Webcam }
-        val phase = session.state.value.phase
-        val idle = phase == UvcPhase.Idle || phase == UvcPhase.Detached
-        if (webcam != null && (idle || forceStart) && hasCameraPermission()) {
-            session.start(webcam.device)
+        when {
+            ptp != null -> startTether(ptp, forceStart)
+            webcam != null -> startWebcam(webcam, forceStart)
+            else -> {
+                // Unplugged: let a late session wind down, and start fresh next time.
+                tether.stop()
+                source = null
+                askedUsbFor = null
+            }
         }
-        publish(session.state.value)
+        publish()
     }
 
-    private fun publish(s: UvcSessionState) {
-        val stage = when {
-            !hasCameraPermission() -> MonitorStage.NeedsCameraPermission
-            s.phase == UvcPhase.Streaming -> MonitorStage.Streaming
-            s.phase == UvcPhase.Opening -> MonitorStage.Opening
-            s.phase == UvcPhase.Unsupported -> MonitorStage.Unsupported(s.wireFormats)
-            s.phase == UvcPhase.PermissionDenied -> MonitorStage.UsbPermissionDenied
-            s.phase == UvcPhase.Error -> MonitorStage.Failed(s.error ?: "The feed could not start.")
-            scannedMode == CameraUsbMode.Ptp || scannedMode == CameraUsbMode.CardReader ||
-                scannedMode == CameraUsbMode.Other -> MonitorStage.WrongMode(scannedMode, scannedModel)
-            scannedMode == CameraUsbMode.Webcam -> MonitorStage.Opening
-            else -> MonitorStage.NoCamera
+    private fun startTether(device: FujiUsbDevice, forceStart: Boolean) {
+        if (source == MonitorSource.Webcam) uvc.pause()
+        if (!usbManager.hasPermission(device.device)) {
+            source = null
+            if (askedUsbFor != device.deviceName && !usbPermissionDenied) {
+                askedUsbFor = device.deviceName
+                _usbPermissionRequests.tryEmit(device.device)
+            }
+            return
         }
+        // A body that refused or is not in tether mode stays put until the user tries again.
+        val settled = source == MonitorSource.Tether && tether.state.value.phase in SETTLED
+        if (tether.running || (settled && !forceStart)) return
+        source = MonitorSource.Tether
+        tether.start(device.device, viewModelScope)
+    }
+
+    private fun startWebcam(device: FujiUsbDevice, forceStart: Boolean) {
+        if (source == MonitorSource.Tether) tether.stop()
+        source = MonitorSource.Webcam
+        if (!hasCameraPermission()) return
+        val phase = uvc.state.value.phase
+        val idle = phase == UvcPhase.Idle || phase == UvcPhase.Detached
+        if (idle || forceStart) uvc.start(device.device)
+    }
+
+    private fun publish() {
+        val u = uvc.state.value
+        val t = tether.state.value
+        val stage = monitorStage(
+            MonitorInputs(
+                source = source,
+                scannedMode = scannedMode,
+                scannedModel = scannedModel,
+                hasCameraPermission = hasCameraPermission(),
+                usbPermissionDenied = usbPermissionDenied,
+                uvc = u,
+                tether = t,
+            ),
+        )
+        val tethered = source == MonitorSource.Tether
         _state.update {
             it.copy(
                 stage = stage,
-                modelName = s.modelName,
-                options = s.options,
-                active = s.active,
-                wireFormats = s.wireFormats,
+                source = source,
+                modelName = if (tethered) t.modelName else u.modelName,
+                options = if (tethered) emptyList() else u.options,
+                active = if (tethered) null else u.active,
+                wireFormats = if (tethered) emptyList() else u.wireFormats,
+                tookControl = tethered && t.tookControl,
+                readouts = t.readouts,
+                frameSize = t.frameSize,
                 stats = if (stage == MonitorStage.Streaming) it.stats else null,
             )
         }
     }
 
     override fun onCleared() {
-        session.release()
+        tether.stop()
+        uvc.release()
     }
 
     private companion object {
         const val TICK_MS = 250L
         const val SCAN_EVERY_MS = 1_500L
+        val SETTLED = setOf(TetherPhase.NotTetherMode, TetherPhase.Refused, TetherPhase.Error)
     }
 }

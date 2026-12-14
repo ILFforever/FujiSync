@@ -24,9 +24,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.ilfforever.fujisync.data.uvc.FeedStats
-import com.ilfforever.fujisync.data.uvc.UvcDescriptorFormat
 import com.ilfforever.fujisync.data.uvc.UvcStreamOption
+import com.ilfforever.fujisync.ui.monitor.MonitorSource
+import com.ilfforever.fujisync.ui.monitor.MonitorUiState
 import com.ilfforever.fujisync.ui.components.IconChevronRight
 import com.ilfforever.fujisync.ui.theme.Border
 import com.ilfforever.fujisync.ui.theme.PanelLow
@@ -36,31 +36,35 @@ import com.ilfforever.fujisync.ui.theme.TextMuted
 import com.ilfforever.fujisync.ui.theme.TextPrimary
 
 /**
- * The two rows under the picture in portrait: picture size and stream details, each opening
- * its own sheet, so the picture keeps the middle of the screen.
+ * What sits under the picture in portrait. Tether: the camera's exposure readouts, then a
+ * stream details row. Webcam: picture size and stream details rows. Each row opens a sheet,
+ * so the picture keeps the middle of the screen.
  */
 @Composable
 internal fun MonitorControls(
-    modelName: String?,
-    active: UvcStreamOption?,
-    options: List<UvcStreamOption>,
-    wireFormats: List<UvcDescriptorFormat>,
-    stats: FeedStats?,
+    state: MonitorUiState,
     onChoose: (UvcStreamOption) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var sizesOpen by rememberSaveable { mutableStateOf(false) }
     var detailsOpen by rememberSaveable { mutableStateOf(false) }
-    val fps = stats?.takeIf { it.frames > 1 }?.let { "%.1f fps".format(it.fps) }
+    val tether = state.source == MonitorSource.Tether
+    val active = state.active
+    val fps = state.stats?.takeIf { it.frames > 1 }?.let { "%.1f fps".format(it.fps) }
 
     Column(modifier = modifier.fillMaxWidth().navigationBarsPadding().padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
+        if (tether) {
+            MonitorReadouts(readouts = state.readouts, modifier = Modifier.padding(horizontal = 4.dp, vertical = 10.dp))
+        }
         Column(modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(PanelLow)) {
-            ControlRow(
-                label = "Picture size",
-                value = active?.let { "${groupName(it)} at ${it.fps} fps" },
-                onClick = if (options.size > 1) ({ sizesOpen = true }) else null,
-            )
-            Box(modifier = Modifier.fillMaxWidth().padding(start = 16.dp).height(1.dp).background(Border))
+            if (!tether) {
+                ControlRow(
+                    label = "Picture size",
+                    value = active?.let { "${groupName(it)} at ${it.fps} fps" },
+                    onClick = if (state.options.size > 1) ({ sizesOpen = true }) else null,
+                )
+                Box(modifier = Modifier.fillMaxWidth().padding(start = 16.dp).height(1.dp).background(Border))
+            }
             ControlRow(label = "Stream details", value = fps, onClick = { detailsOpen = true })
         }
         Text(
@@ -76,7 +80,7 @@ internal fun MonitorControls(
 
     if (sizesOpen) {
         MonitorSizeSheet(
-            options = options,
+            options = state.options,
             active = active,
             onChoose = {
                 sizesOpen = false
@@ -86,13 +90,7 @@ internal fun MonitorControls(
         )
     }
     if (detailsOpen) {
-        MonitorStatsSheet(
-            modelName = modelName,
-            active = active,
-            wireFormats = wireFormats,
-            stats = stats,
-            onDismiss = { detailsOpen = false },
-        )
+        MonitorStatsSheet(rows = streamDetailRows(state), onDismiss = { detailsOpen = false })
     }
 }
 

@@ -1,8 +1,14 @@
 package com.ilfforever.fujisync.ui.monitor
 
 import android.Manifest
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
+import android.hardware.usb.UsbDevice
+import android.hardware.usb.UsbManager
+import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
@@ -23,12 +29,12 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
- * Full-screen monitor for a body in USB webcam mode. Its own activity so the stream follows
- * this page's lifecycle (closed in the background), the screen stays on, and rotating the
- * phone does not tear the stream down.
+ * Full-screen monitor. Its own activity so live view follows this page's lifecycle (stopped,
+ * and camera control handed back, in the background), the screen stays on, and rotating the
+ * phone does not tear the picture down.
  *
  * It rotates freely on phones too: it deliberately does not call the portrait lock that
- * MainActivity uses, since a 16:9 picture is biggest sideways.
+ * MainActivity uses, since the picture is biggest sideways.
  */
 @AndroidEntryPoint
 class MonitorActivity : ComponentActivity() {
@@ -43,14 +49,26 @@ class MonitorActivity : ComponentActivity() {
         viewModel.onCameraPermissionResult(granted)
     }
 
+    // Its own action, so MainActivity's receiver does not also act on this answer.
+    private val usbPermissionReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            if (intent.action != ACTION_MONITOR_USB_PERMISSION) return
+            viewModel.onUsbPermissionResult(intent.getBooleanExtra(UsbManager.EXTRA_PERMISSION_GRANTED, false))
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        registerUsbPermissionReceiver()
 
         // Same theme as the rest of the app, read before the first frame is drawn.
         lifecycleScope.launch {
             themeMode = runCatching { localStore.loadSettings().themeMode }.getOrDefault(ThemeMode.Dark)
+        }
+        lifecycleScope.launch {
+            viewModel.usbPermissionRequests.collect(::requestUsbPermission)
         }
 
         setContent {
@@ -64,8 +82,6 @@ class MonitorActivity : ComponentActivity() {
                 )
             }
         }
-
-        if (!viewModel.hasCameraPermission()) cameraPermission.launch(Manifest.permission.CAMERA)
     }
 
     override fun onStart() {
@@ -78,7 +94,33 @@ class MonitorActivity : ComponentActivity() {
         super.onStop()
     }
 
+    override fun onDestroy() {
+        runCatching { unregisterReceiver(usbPermissionReceiver) }
+        super.onDestroy()
+    }
+
+    private fun requestUsbPermission(device: UsbDevice) {
+        val intent = Intent(ACTION_MONITOR_USB_PERMISSION).setPackage(packageName)
+        val pendingIntent = PendingIntent.getBroadcast(
+            this, 1, intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE,
+        )
+        (getSystemService(Context.USB_SERVICE) as UsbManager).requestPermission(device, pendingIntent)
+    }
+
+    private fun registerUsbPermissionReceiver() {
+        val filter = IntentFilter(ACTION_MONITOR_USB_PERMISSION)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            registerReceiver(usbPermissionReceiver, filter, RECEIVER_NOT_EXPORTED)
+        } else {
+            @Suppress("UnspecifiedRegisterReceiverFlag")
+            registerReceiver(usbPermissionReceiver, filter)
+        }
+    }
+
     companion object {
+        private const val ACTION_MONITOR_USB_PERMISSION = "com.ilfforever.fujisync.MONITOR_USB_PERMISSION"
+
         fun start(context: Context) {
             context.startActivity(Intent(context, MonitorActivity::class.java))
         }

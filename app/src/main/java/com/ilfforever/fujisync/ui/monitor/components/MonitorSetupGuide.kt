@@ -44,7 +44,7 @@ internal data class MonitorNotice(
 )
 
 private val Steps = listOf(
-    "On the camera, set the USB mode to webcam.",
+    "On the camera, set USB mode to USB TETHER SHOOTING AUTO.",
     "Use a USB-C cable that carries data, not one made only for charging.",
     "Plug the camera into the phone. The picture opens by itself.",
 )
@@ -64,7 +64,7 @@ internal fun MonitorSetupGuide(
                 .padding(horizontal = 16.dp),
         ) {
             Text(
-                text = "See what the camera sees, to frame a shot from the phone. FujiSync only reads the picture and changes nothing on the camera.",
+                text = "See what the camera sees and how it is exposing, to frame a shot from the phone. FujiSync shows the picture and the readouts and changes no shooting settings.",
                 fontFamily = SansFamily,
                 fontSize = 14.sp,
                 lineHeight = 21.sp,
