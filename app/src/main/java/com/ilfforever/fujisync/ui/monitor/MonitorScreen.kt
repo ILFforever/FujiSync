@@ -13,6 +13,10 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -28,7 +32,12 @@ import com.ilfforever.fujisync.ui.monitor.components.MonitorSetupGuide
 import com.ilfforever.fujisync.ui.monitor.components.MonitorTitle
 import com.ilfforever.fujisync.ui.monitor.components.MonitorTopBar
 import com.ilfforever.fujisync.ui.monitor.components.MonitorViewport
-import com.ilfforever.fujisync.ui.monitor.components.TetherPicture
+import com.ilfforever.fujisync.ui.monitor.components.MonitorToolsActions
+import com.ilfforever.fujisync.ui.monitor.components.MonitorToolsSheet
+import com.ilfforever.fujisync.ui.monitor.components.TetherPictureLayer
+import com.ilfforever.fujisync.ui.monitor.components.UvcPictureLayer
+import com.ilfforever.fujisync.ui.monitor.components.toolsSummary
+import com.ilfforever.fujisync.data.monitor.MonitorTools
 import com.ilfforever.fujisync.ui.monitor.components.UvcPicture
 import com.ilfforever.fujisync.ui.monitor.components.monitorNotice
 import com.ilfforever.fujisync.ui.theme.Bg
@@ -47,8 +56,11 @@ fun MonitorScreen(
     viewModel: MonitorViewModel,
     onClose: () -> Unit,
     onRequestCameraPermission: () -> Unit,
+    onImportLut: () -> Unit,
 ) {
     val state by viewModel.state.collectAsState()
+    val tools by viewModel.tools.tools.collectAsState()
+    var toolsOpen by rememberSaveable { mutableStateOf(false) }
     val stage = state.stage
     val hasPicture = stage == MonitorStage.Streaming || stage == MonitorStage.Opening
     val health = state.stats?.health
@@ -71,6 +83,9 @@ fun MonitorScreen(
         }
 
         val tether = state.source == MonitorSource.Tether
+        if (toolsOpen) {
+            MonitorToolsPanel(viewModel = viewModel, tools = tools, tether = tether, onImportLut = onImportLut) { toolsOpen = false }
+        }
         val viewport = @Composable { modifier: Modifier ->
             MonitorViewport(
                 aspectRatio = state.aspectRatio,
@@ -85,9 +100,11 @@ fun MonitorScreen(
                 modifier = modifier,
             ) {
                 if (tether) {
-                    TetherPicture(frames = viewModel.tetherFrame)
+                    TetherPictureLayer(frames = viewModel.tetherFrame, processed = viewModel.tools.processed, tools = tools)
                 } else {
-                    UvcPicture(onSurfaceReady = viewModel::onSurfaceReady, onSurfaceGone = viewModel::onSurfaceGone)
+                    UvcPictureLayer(tools = tools) {
+                        UvcPicture(onSurfaceReady = viewModel::onSurfaceReady, onSurfaceGone = viewModel::onSurfaceGone)
+                    }
                 }
             }
         }
@@ -99,6 +116,7 @@ fun MonitorScreen(
                     statusColor = statusColor,
                     onClose = onClose,
                     modifier = Modifier.align(Alignment.TopStart).statusBarsPadding(),
+                    onTools = { toolsOpen = true },
                 )
                 if (tether) {
                     // Sideways, the readouts sit over the bottom of the picture on a dark band.
@@ -133,10 +151,47 @@ fun MonitorScreen(
                         )
                     }
                 }
-                MonitorControls(state = state, onChoose = viewModel::choose)
+                MonitorControls(
+                    state = state,
+                    toolsSummary = toolsSummary(tools, pixelToolsAvailable = tether),
+                    onOpenTools = { toolsOpen = true },
+                    onChoose = viewModel::choose,
+                )
             }
         }
     }
+}
+
+/** The tools sheet, fed from the view model's tools holder. */
+@Composable
+private fun MonitorToolsPanel(
+    viewModel: MonitorViewModel,
+    tools: MonitorTools,
+    tether: Boolean,
+    onImportLut: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val holder = viewModel.tools
+    val luts by holder.luts.collectAsState()
+    val lutMessage by holder.lutMessage.collectAsState()
+    MonitorToolsSheet(
+        tools = tools,
+        luts = luts,
+        lutMessage = lutMessage,
+        pixelToolsAvailable = tether,
+        actions = remember(holder, onImportLut) {
+            MonitorToolsActions(
+                onChange = holder::update,
+                onPickLut = holder::chooseLut,
+                onImportLut = onImportLut,
+                onRemoveLut = holder::removeLut,
+            )
+        },
+        onDismiss = {
+            holder.dismissLutMessage()
+            onDismiss()
+        },
+    )
 }
 
 @Composable

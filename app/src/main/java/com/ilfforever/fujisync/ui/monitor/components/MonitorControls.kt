@@ -36,13 +36,15 @@ import com.ilfforever.fujisync.ui.theme.TextMuted
 import com.ilfforever.fujisync.ui.theme.TextPrimary
 
 /**
- * What sits under the picture in portrait. Tether: the camera's exposure readouts, then a
- * stream details row. Webcam: picture size and stream details rows. Each row opens a sheet,
- * so the picture keeps the middle of the screen.
+ * What sits under the picture in portrait. Tether: the camera's exposure readouts, then the
+ * Monitor tools and stream details rows. Webcam: Monitor tools, picture size and stream
+ * details rows. Each row opens a sheet, so the picture keeps the middle of the screen.
  */
 @Composable
 internal fun MonitorControls(
     state: MonitorUiState,
+    toolsSummary: String,
+    onOpenTools: () -> Unit,
     onChoose: (UvcStreamOption) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -57,6 +59,8 @@ internal fun MonitorControls(
             MonitorReadouts(readouts = state.readouts, modifier = Modifier.padding(horizontal = 4.dp, vertical = 10.dp))
         }
         Column(modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(PanelLow)) {
+            ControlRow(label = "Monitor tools", value = toolsSummary, onClick = onOpenTools)
+            Box(modifier = Modifier.fillMaxWidth().padding(start = 16.dp).height(1.dp).background(Border))
             if (!tether) {
                 ControlRow(
                     label = "Picture size",

@@ -45,6 +45,11 @@ class MonitorActivity : ComponentActivity() {
 
     private var themeMode by mutableStateOf<ThemeMode?>(null)
 
+    /** Picks a .cube file. Android has no type for .cube, so any file can be chosen and the parser checks it. */
+    private val lutPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        uri?.let(viewModel.tools::importLut)
+    }
+
     private val cameraPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         viewModel.onCameraPermissionResult(granted)
     }
@@ -79,6 +84,7 @@ class MonitorActivity : ComponentActivity() {
                     viewModel = viewModel,
                     onClose = ::finish,
                     onRequestCameraPermission = { cameraPermission.launch(Manifest.permission.CAMERA) },
+                    onImportLut = { lutPicker.launch(arrayOf("*/*")) },
                 )
             }
         }

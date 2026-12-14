@@ -64,6 +64,9 @@ class MonitorViewModel @Inject constructor(
     /** The latest tether live view frame. Kept out of [state] so a frame does not copy the page state. */
     val tetherFrame: StateFlow<Bitmap?> = tether.frame
 
+    /** Frame guides, exposure aids, scopes, peaking and LUT previews. All drawn on the phone. */
+    val tools = MonitorToolsHolder(appContext, viewModelScope, tether.frame)
+
     private val _usbPermissionRequests = MutableSharedFlow<UsbDevice>(extraBufferCapacity = 1)
     /** The activity asks Android for USB access to these devices (tether mode). */
     val usbPermissionRequests: SharedFlow<UsbDevice> = _usbPermissionRequests.asSharedFlow()
