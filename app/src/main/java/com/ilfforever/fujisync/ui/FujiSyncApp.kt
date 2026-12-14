@@ -636,6 +636,7 @@ fun FujiSyncApp(
                 onDismiss = { composeSetPicks = null },
                 onSave = { label, slots -> onComposeSet(label, slots) },
                 preselected = picks,
+                slotCount = state.camera.setSlotCount,
             )
         }
     }

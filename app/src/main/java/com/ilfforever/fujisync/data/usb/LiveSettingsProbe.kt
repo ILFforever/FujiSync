@@ -127,14 +127,14 @@ internal fun readValue(connection: OpenPtpConnection, code: Int, signed: Boolean
 }
 
 /**
- * Reads this setting's stored value from each of C1..C7. Those are values the camera itself is
+ * Reads this setting's stored value from each of the body's own C1..Cn (four on an X-M5). Those are values the camera itself is
  * holding, so every one is legal for this body — which makes them safe write-test targets even
  * when GetDevicePropDesc is unavailable.
  */
-internal fun legalValuesFromSlots(connection: OpenPtpConnection, prop: LiveProp): List<Int> {
+internal fun legalValuesFromSlots(connection: OpenPtpConnection, prop: LiveProp, slotCount: Int): List<Int> {
     if (prop.slotCode == 0) return emptyList()
     val seen = LinkedHashSet<Int>()
-    for (slot in 1..7) {
+    for (slot in 1..slotCount) {
         val sel = runCatching {
             connection.executeCommandWithData(
                 code = PtpConstants.SET_DEVICE_PROP_VALUE,

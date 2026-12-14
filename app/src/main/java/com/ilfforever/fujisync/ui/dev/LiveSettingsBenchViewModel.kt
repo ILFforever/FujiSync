@@ -2,6 +2,7 @@ package com.ilfforever.fujisync.ui.dev
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.ilfforever.fujisync.domain.model.customSlotCount
 import com.ilfforever.fujisync.data.usb.CameraHeartbeat
 import com.ilfforever.fujisync.data.usb.CameraUsbMode
 import com.ilfforever.fujisync.data.usb.LivePropReading
@@ -118,7 +119,7 @@ class LiveSettingsBenchViewModel @Inject constructor(
                         _state.value = State.Running(
                             "Testing ${index + 1}/${targets.size}: ${reading.prop.label}…",
                         )
-                        runCatching { runLiveWriteTest(conn, reading) }
+                        runCatching { runLiveWriteTest(conn, reading, customSlotCount(model.orEmpty())) }
                             .onSuccess { _tests.value = _tests.value + (reading.prop.liveCode to it) }
                         _busyCode.value = null
                     }
@@ -141,7 +142,7 @@ class LiveSettingsBenchViewModel @Inject constructor(
 
         viewModelScope.launch {
             try {
-                val test = withCamera { conn, _ -> runLiveWriteTest(conn, reading) }
+                val test = withCamera { conn, model -> runLiveWriteTest(conn, reading, customSlotCount(model.orEmpty())) }
                 _tests.value = _tests.value + (reading.prop.liveCode to test)
             } catch (e: Exception) {
                 _state.value = State.Error(

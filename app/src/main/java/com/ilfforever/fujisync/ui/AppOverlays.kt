@@ -287,7 +287,10 @@ internal fun BoxScope.AppOverlays(
     }
 
     if (state.camera.restoringSlots) {
-        RestoreSetLoadingScreen(currentSlotIndex = state.camera.restoringSlotIndex)
+        RestoreSetLoadingScreen(
+            currentSlotIndex = state.camera.restoringSlotIndex,
+            slotTotal = state.camera.restoringSlotTotal.takeIf { it > 0 } ?: state.camera.slotCount,
+        )
     }
 
     if (state.camera.rearrangingSlots) {
@@ -295,6 +298,7 @@ internal fun BoxScope.AppOverlays(
             currentSlotIndex = state.camera.rearrangingSlotIndex,
             writeIndex = state.camera.rearrangingWriteIndex,
             writeTotal = state.camera.rearrangingWriteTotal,
+            slotCount = state.camera.slotCount,
         )
     }
 

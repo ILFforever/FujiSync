@@ -45,11 +45,16 @@ import com.ilfforever.fujisync.ui.theme.TextPrimary
 // ── Restore set loading ───────────────────────────────────────────
 
 @Composable
-internal fun RestoreSetLoadingScreen(currentSlotIndex: Int) {
+internal fun RestoreSetLoadingScreen(
+    currentSlotIndex: Int,
+    /** Slots this restore writes, C1 up: four on an X-M5, or fewer than the body has for a smaller set. */
+    slotTotal: Int,
+) {
+    val total = slotTotal.coerceIn(1, 7)
     val context = LocalContext.current
     val view = LocalView.current
     LaunchedEffect(currentSlotIndex) {
-        if (currentSlotIndex >= 0) FujiHaptics.performStepClick(context, view, step = currentSlotIndex, total = 7)
+        if (currentSlotIndex >= 0) FujiHaptics.performStepClick(context, view, step = currentSlotIndex, total = total)
     }
     val transition = rememberInfiniteTransition(label = "restore-set")
     val pulse by transition.animateFloat(
@@ -61,8 +66,8 @@ internal fun RestoreSetLoadingScreen(currentSlotIndex: Int) {
         ),
         label = "restore-pulse",
     )
-    val activeIndex = currentSlotIndex.coerceIn(0, 6)
-    val progress = ((activeIndex + 1) / 7f).coerceIn(0f, 1f)
+    val activeIndex = currentSlotIndex.coerceIn(0, total - 1)
+    val progress = ((activeIndex + 1) / total.toFloat()).coerceIn(0f, 1f)
 
     Box(
         modifier = Modifier
@@ -96,7 +101,7 @@ internal fun RestoreSetLoadingScreen(currentSlotIndex: Int) {
                     color = TextPrimary,
                 )
                 Text(
-                    text = "Writing C${activeIndex + 1} of C7 to camera",
+                    text = "Writing C${activeIndex + 1} of C$total to camera",
                     fontFamily = SansFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 22.sp,
@@ -131,7 +136,7 @@ internal fun RestoreSetLoadingScreen(currentSlotIndex: Int) {
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                repeat(7) { index ->
+                repeat(total) { index ->
                     val active = index == activeIndex
                     val completed = index < activeIndex
                     Column(
@@ -201,7 +206,7 @@ internal fun RestoreSetLoadingScreen(currentSlotIndex: Int) {
                     color = TextDim,
                 )
                 Text(
-                    text = "${activeIndex + 1}/7",
+                    text = "${activeIndex + 1}/$total",
                     fontFamily = MonoFamily,
                     fontWeight = FontWeight.Bold,
                     fontSize = 12.sp,
@@ -219,6 +224,8 @@ internal fun RearrangeSlotsLoadingScreen(
     currentSlotIndex: Int,
     writeIndex: Int,
     writeTotal: Int,
+    /** Slots on the connected body; one tile each. */
+    slotCount: Int,
 ) {
     val context = LocalContext.current
     val view = LocalView.current
@@ -235,7 +242,7 @@ internal fun RearrangeSlotsLoadingScreen(
         ),
         label = "rearrange-pulse",
     )
-    val activeIndex = currentSlotIndex.coerceIn(0, 6)
+    val activeIndex = currentSlotIndex.coerceIn(0, (slotCount - 1).coerceAtLeast(0))
     val total = writeTotal.coerceAtLeast(1)
     val hasStarted = currentSlotIndex >= 0 && writeIndex >= 0
     val activeWrite = writeIndex.coerceIn(0, total - 1)
@@ -307,7 +314,7 @@ internal fun RearrangeSlotsLoadingScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                repeat(7) { index ->
+                repeat(slotCount) { index ->
                     val active = hasStarted && index == activeIndex
                     Box(
                         modifier = Modifier

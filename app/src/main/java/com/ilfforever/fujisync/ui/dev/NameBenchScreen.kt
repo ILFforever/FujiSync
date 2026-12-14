@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.ilfforever.fujisync.domain.model.customSlotsFor
 import com.ilfforever.fujisync.data.usb.CameraHeartbeat
 import com.ilfforever.fujisync.data.usb.CameraUsbMode
 import com.ilfforever.fujisync.data.usb.FujiRecipeCamera
@@ -82,12 +83,15 @@ class NameBenchViewModel @Inject constructor(
 
         viewModelScope.launch {
             try {
-                val device = withContext(Dispatchers.IO) {
-                    repository.scanUsb().firstOrNull { it.mode == CameraUsbMode.Ptp }?.device
+                val found = withContext(Dispatchers.IO) {
+                    repository.scanUsb().firstOrNull { it.mode == CameraUsbMode.Ptp }
                 } ?: run {
                     _state.value = State.Error("No camera in PTP mode.")
                     return@launch
                 }
+                val device = found.device
+                // Only the body's own slots (C1 to C4 on an X-M5); never touch a slot it doesn't have.
+                val benchSlots = customSlotsFor(found.productName.orEmpty())
 
                 val results = heartbeat.usbMutex.withLock {
                     withContext(Dispatchers.IO) {
@@ -95,7 +99,7 @@ class NameBenchViewModel @Inject constructor(
                             ?: throw IllegalStateException("Could not open camera USB interface.")
                         conn.use {
                             if (!conn.openSession()) throw IllegalStateException("Camera rejected OpenSession.")
-                            benchPresetNames(FujiRecipeCamera(conn)) { phase ->
+                            benchPresetNames(FujiRecipeCamera(conn), benchSlots) { phase ->
                                 _state.value = State.Running(phase)
                             }
                         }
@@ -200,7 +204,7 @@ fun NameBenchScreen(
                 }
                 Text(
                     text = if (running) (state as NameBenchViewModel.State.Running).phase
-                    else "RUN BENCH  (writes preset names to C1-C7)",
+                    else "RUN BENCH  (writes preset names to every slot)",
                     fontFamily = SansFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 13.5.sp,
@@ -209,7 +213,7 @@ fun NameBenchScreen(
             }
 
             Text(
-                text = "Camera must be connected in PTP mode. This writes targeted preset names to all 7 slots, then reads them back. Restore your backup afterwards.",
+                text = "Camera must be connected in PTP mode. This writes targeted preset names to every slot the camera has, then reads them back. Restore your backup afterwards.",
                 fontFamily = SansFamily,
                 fontSize = 11.sp,
                 color = TextDim,

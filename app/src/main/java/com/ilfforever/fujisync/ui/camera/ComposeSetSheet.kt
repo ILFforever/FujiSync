@@ -1,5 +1,8 @@
 package com.ilfforever.fujisync.ui.camera
 
+import com.ilfforever.fujisync.domain.model.CameraSlot
+import com.ilfforever.fujisync.domain.model.DEFAULT_CUSTOM_SLOT_COUNT
+import com.ilfforever.fujisync.domain.model.slotRangeLabel
 import com.ilfforever.fujisync.ui.theme.ControlBg
 import android.animation.ValueAnimator
 import androidx.activity.compose.BackHandler
@@ -88,8 +91,6 @@ import java.util.Locale
 
 private val ComposeControlBg: Color get() = ControlBg
 
-private val slotLabels = listOf("C1", "C2", "C3", "C4", "C5", "C6", "C7")
-
 private sealed class ComposePhase {
     data object Assigning : ComposePhase()
     data class Picking(val slotIdx: Int) : ComposePhase()
@@ -103,7 +104,10 @@ fun ComposeSetSheet(
     onSave: (label: String, slots: List<RecipeUiModel>) -> Unit,
     /** Recipes picked in Library; they fill C1 onward so the person only adjusts. */
     preselected: List<LibraryRecipeUiModel> = emptyList(),
+    /** Slots in the set: the camera's own count (four on an X-M5), so it restores cleanly. */
+    slotCount: Int = DEFAULT_CUSTOM_SLOT_COUNT,
 ) {
+    val slotLabels = remember(slotCount) { CameraSlot.entries.take(slotCount).map { it.label } }
     val motionEnabled = ValueAnimator.areAnimatorsEnabled()
     val scope = rememberCoroutineScope()
     var visible by remember { mutableStateOf(!motionEnabled) }
@@ -197,6 +201,7 @@ fun ComposeSetSheet(
                     is ComposePhase.Assigning -> SlotAssignmentContent(
                         label = label,
                         onLabelChange = { label = it },
+                        slotLabels = slotLabels,
                         assignments = assignments,
                         allAssigned = allAssigned,
                         onSlotTap = { idx ->
@@ -344,6 +349,7 @@ private fun SavedContent(setLabel: String, onDone: () -> Unit) {
 private fun SlotAssignmentContent(
     label: String,
     onLabelChange: (String) -> Unit,
+    slotLabels: List<String>,
     assignments: Map<Int, LibraryRecipeUiModel>,
     allAssigned: Boolean,
     onSlotTap: (Int) -> Unit,
@@ -373,7 +379,7 @@ private fun SlotAssignmentContent(
                 )
                 Spacer(Modifier.height(3.dp))
                 Text(
-                    text = "ASSIGN C1–C7 FROM LIBRARY",
+                    text = "ASSIGN ${slotRangeLabel(slotLabels.size)} FROM LIBRARY",
                     fontFamily = MonoFamily,
                     fontSize = 10.sp,
                     letterSpacing = 1.3.sp,
@@ -496,7 +502,7 @@ private fun SlotAssignmentContent(
 
         Spacer(Modifier.height(22.dp))
         PrimaryCTA(
-            label = if (allAssigned) "Save Set" else "Assign All 7 Slots to Save",
+            label = if (allAssigned) "Save Set" else "Assign All ${slotLabels.size} Slots to Save",
             enabled = allAssigned,
             onClick = onSave,
         )

@@ -1,5 +1,6 @@
 package com.ilfforever.fujisync.data.usb
 
+import com.ilfforever.fujisync.domain.model.DEFAULT_CUSTOM_SLOT_COUNT
 import com.ilfforever.fujisync.data.mapper.FujiValueMapper
 import com.ilfforever.fujisync.data.ptp.MONO_SIM_CODES
 import com.ilfforever.fujisync.data.ptp.PtpConstants
@@ -161,6 +162,8 @@ private fun candidateValues(prop: LiveProp, original: Int, fromSlots: List<Int>)
 suspend fun runLiveWriteTest(
     connection: OpenPtpConnection,
     reading: LivePropReading,
+    /** The body's custom slot count; slots past it are never selected. */
+    slotCount: Int = DEFAULT_CUSTOM_SLOT_COUNT,
     settleMs: Long = 120L,
 ): LiveWriteTest {
     val original = reading.value
@@ -192,7 +195,7 @@ suspend fun runLiveWriteTest(
     }
 
     // 2. Try candidates until one visibly changes the camera.
-    val candidates = candidateValues(reading.prop, original, legalValuesFromSlots(connection, reading.prop))
+    val candidates = candidateValues(reading.prop, original, legalValuesFromSlots(connection, reading.prop, slotCount))
     var lastResponse: Int? = null
     var accepted: Int? = null
     var readBack: Int? = null

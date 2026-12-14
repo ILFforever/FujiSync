@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.ilfforever.fujisync.domain.model.customSlotsFor
 import com.ilfforever.fujisync.data.usb.BENCH_DELAY_CANDIDATES
 import com.ilfforever.fujisync.data.usb.CameraUsbMode
 import com.ilfforever.fujisync.data.usb.DelayBenchResult
@@ -39,7 +40,6 @@ import com.ilfforever.fujisync.data.usb.UsbPtpConnection
 import com.ilfforever.fujisync.domain.repository.CameraRepository
 import com.ilfforever.fujisync.data.usb.benchWriteDelay
 import com.ilfforever.fujisync.data.usb.randomBenchPreset
-import com.ilfforever.fujisync.domain.model.CameraSlot
 import com.ilfforever.fujisync.ui.components.SectionLabel
 import com.ilfforever.fujisync.ui.theme.Bg
 import com.ilfforever.fujisync.ui.theme.Border
@@ -83,12 +83,15 @@ class WriteDelayBenchViewModel @Inject constructor(
 
         viewModelScope.launch {
             try {
-                val device = withContext(Dispatchers.IO) {
-                    repository.scanUsb().firstOrNull { it.mode == CameraUsbMode.Ptp }?.device
+                val found = withContext(Dispatchers.IO) {
+                    repository.scanUsb().firstOrNull { it.mode == CameraUsbMode.Ptp }
                 } ?: run {
                     _state.value = State.Error("No camera in PTP mode. Connect the camera and set USB to USB RAW CONV.")
                     return@launch
                 }
+                val device = found.device
+                // Only the body's own slots (C1 to C4 on an X-M5); never touch a slot it doesn't have.
+                val benchSlots = customSlotsFor(found.productName.orEmpty())
 
                 val results = heartbeat.usbMutex.withLock {
                     withContext(Dispatchers.IO) {
@@ -96,7 +99,7 @@ class WriteDelayBenchViewModel @Inject constructor(
                             ?: throw IllegalStateException("Could not open camera USB interface.")
                         conn.use {
                             if (!conn.openSession()) throw IllegalStateException("Camera rejected OpenSession.")
-                            val presets = CameraSlot.entries.map { slot -> randomBenchPreset(slot) }
+                            val presets = benchSlots.map { slot -> randomBenchPreset(slot) }
                             benchWriteDelay(conn, presets, BENCH_DELAY_CANDIDATES) { phase ->
                                 _state.value = State.Running(phase)
                             }
@@ -211,7 +214,7 @@ fun WriteDelayBenchScreen(
                 }
                 Text(
                     text = if (running) (state as WriteDelayBenchViewModel.State.Running).phase
-                    else "RUN BENCH  (writes bench recipe to all 7 slots × 5 delays)",
+                    else "RUN BENCH  (writes bench recipe to every slot × 5 delays)",
                     fontFamily = SansFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 13.5.sp,
@@ -221,7 +224,7 @@ fun WriteDelayBenchScreen(
             }
 
             Text(
-                text = "Camera must be connected in PTP mode. The bench writes a known test recipe (Velvia, BENCH-Cx name) to all 7 slots at each candidate delay. Restore your backup afterwards.",
+                text = "Camera must be connected in PTP mode. The bench writes a known test recipe (Velvia, BENCH-Cx name) to every slot the camera has at each candidate delay. Restore your backup afterwards.",
                 fontFamily = SansFamily,
                 fontSize = 11.sp,
                 color = TextDim,

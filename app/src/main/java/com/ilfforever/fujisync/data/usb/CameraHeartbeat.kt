@@ -33,14 +33,15 @@ class CameraHeartbeat(
 
     private val consecutiveFailures = AtomicInteger(0)
 
-    suspend fun monitor(device: UsbDevice) {
+    /** [slots] is the connected body's own C1..Cn; the pulse never reads past it. */
+    suspend fun monitor(device: UsbDevice, slots: List<CameraSlot>) {
         _alive.value = true
         consecutiveFailures.set(0)
 
         while (currentCoroutineContext().isActive) {
             delay(PULSE_INTERVAL_MS)
             val presets = usbMutex.withLock {
-                withContext(Dispatchers.IO) { readAllSlots(device) }
+                withContext(Dispatchers.IO) { readAllSlots(device, slots) }
             }
             if (presets != null) {
                 consecutiveFailures.set(0)
@@ -61,7 +62,7 @@ class CameraHeartbeat(
         _slots.value = emptyList()
     }
 
-    private suspend fun readAllSlots(device: UsbDevice): List<RecipePreset>? {
+    private suspend fun readAllSlots(device: UsbDevice, slots: List<CameraSlot>): List<RecipePreset>? {
         if (!usbManager.hasPermission(device)) return null
 
         return connectionFactory.open(device)?.use { connection ->
@@ -69,7 +70,7 @@ class CameraHeartbeat(
             try {
                 val cam = FujiRecipeCamera(connection)
                 val results = mutableListOf<RecipePreset>()
-                for (slot in CameraSlot.entries) {
+                for (slot in slots) {
                     results.add(runCatching { cam.readPreset(slot) }.getOrNull() ?: return null)
                 }
                 results

@@ -69,7 +69,7 @@ internal fun WelcomeShortcuts(
                 modifier = Modifier.align(Alignment.BottomEnd).offset(x = 56.dp, y = 8.dp),
             )
             WelcomeTitle(
-                body = "Plug in your camera to read its C1 to C7 slots.",
+                body = "Plug in your camera to read its custom slots.",
                 bodyWidth = 190.dp,
                 modifier = Modifier.padding(18.dp),
             )

@@ -1,5 +1,6 @@
 package com.ilfforever.fujisync.ui.camera
 
+import com.ilfforever.fujisync.domain.model.slotRangeLabel
 import com.ilfforever.fujisync.ui.theme.ControlBg
 import android.animation.ValueAnimator
 import androidx.activity.compose.BackHandler
@@ -319,7 +320,7 @@ fun SaveAllSheet(
                             )
                             Spacer(Modifier.height(3.dp))
                             Text(
-                                text = "ADD C1–C7 TO YOUR LIBRARY",
+                                text = "ADD ${slotRangeLabel(slots.size)} TO YOUR LIBRARY",
                                 fontFamily = MonoFamily,
                                 fontSize = 10.sp,
                                 letterSpacing = 1.3.sp,

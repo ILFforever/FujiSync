@@ -31,9 +31,11 @@ val NAME_BENCH_CASES: List<NameBenchCase> = listOf(
 
 suspend fun benchPresetNames(
     camera: FujiRecipeCamera,
+    /** The body's own slots; cases for slots it doesn't have are skipped. */
+    slots: List<CameraSlot>,
     onProgress: (phase: String) -> Unit = {},
 ): List<NameBenchResult> {
-    val written = NAME_BENCH_CASES.map { case ->
+    val written = NAME_BENCH_CASES.filter { it.slot in slots }.map { case ->
         onProgress("Writing ${case.slot.label}…")
         case to runCatching { camera.writePresetName(case.slot, case.rawName) }.getOrDefault(false)
     }

@@ -12,6 +12,7 @@
     <string name="error_probe_failed">Probe failed.</string>
     <string name="error_camera_disconnected">Camera disconnected. Reconnect the USB cable.</string>
     <string name="error_write_failed">Write failed.</string>
+    <string name="error_slot_not_on_camera">This camera only has %2$s, so nothing was written to %1$s.</string>
     <string name="error_rearrange_failed">Rearrange failed.</string>
     <string name="error_connect_before_rearrange">Connect camera before rearranging recipes.</string>
     <string name="error_connect_before_backup">Connect a camera before backing up slots.</string>

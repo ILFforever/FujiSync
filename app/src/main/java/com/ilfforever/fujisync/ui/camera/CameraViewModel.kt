@@ -22,6 +22,9 @@ import com.ilfforever.fujisync.data.usb.FujiRecipeCamera
 import com.ilfforever.fujisync.data.usb.UsbPtpConnection
 import com.ilfforever.fujisync.domain.model.CameraSlot
 import com.ilfforever.fujisync.domain.model.RecipePreset
+import com.ilfforever.fujisync.domain.model.customSlotCount
+import com.ilfforever.fujisync.domain.model.customSlotsFor
+import com.ilfforever.fujisync.domain.model.slotRangeLabel
 import com.ilfforever.fujisync.domain.repository.CameraRepository
 import com.ilfforever.fujisync.ui.CameraUiState
 import com.ilfforever.fujisync.ui.UiTimings
@@ -200,6 +203,8 @@ class CameraViewModel @Inject constructor(
                             battery = result.batteryPercent?.let { "$it%" } ?: "—",
                             firmware = fw,
                             slots = emptyList(),
+                            // A 4-slot body after a 7-slot one: keep the selection on a slot it has.
+                            selectedSlotIdx = state.selectedSlotIdx.coerceIn(0, customSlotCount(model) - 1),
                             cameraLabels = updatedLabels,
                             cameraModels = updatedModels,
                             cameraFirmwares = updatedFirmwares,
@@ -219,11 +224,12 @@ class CameraViewModel @Inject constructor(
     }
 
     private fun readAllSlots(device: UsbDevice) {
+        val cameraSlots = customSlotsFor(_state.value.cameraModel)
         viewModelScope.launch {
             var failCount = 0
             val result = sessionManager.withRawSession(device) { conn ->
                 val readSlots = mutableListOf<RecipeUiModel>()
-                for ((idx, slot) in CameraSlot.entries.withIndex()) {
+                for ((idx, slot) in cameraSlots.withIndex()) {
                     _state.update { it.copy(readingSlotIndex = idx) }
                     val preset = runCatching { FujiRecipeCamera(conn).readPreset(slot) }.getOrNull()
                     val recipe = if (preset != null) {
@@ -253,7 +259,7 @@ class CameraViewModel @Inject constructor(
         stopHeartbeat()
         heartbeat.reset()
         heartbeatJob = viewModelScope.launch {
-            launch { heartbeat.monitor(device) }
+            launch { heartbeat.monitor(device, customSlotsFor(_state.value.cameraModel)) }
             launch {
                 heartbeat.slots.collect { presets ->
                     if (presets.isEmpty()) return@collect
@@ -290,7 +296,7 @@ class CameraViewModel @Inject constructor(
         }
 
         val targetSlotLabel = recipe.slot.ifEmpty { "C1" }
-        val targetSlot = CameraSlot.entries.firstOrNull { it.label == targetSlotLabel } ?: CameraSlot.C1
+        val targetSlot = slotOnCamera(CameraSlot.entries.firstOrNull { it.label == targetSlotLabel } ?: CameraSlot.C1) ?: return
 
         viewModelScope.launch {
             val writeResult = sessionManager.withSession(selected.device, _state.value.writeDelayMs) { camera, _ ->
@@ -323,7 +329,7 @@ class CameraViewModel @Inject constructor(
             return
         }
 
-        val slot = CameraSlot.entries.firstOrNull { it.label == targetSlotLabel } ?: CameraSlot.C1
+        val slot = slotOnCamera(CameraSlot.entries.firstOrNull { it.label == targetSlotLabel } ?: CameraSlot.C1) ?: return
 
         viewModelScope.launch {
             val writeResult = sessionManager.withSession(selected.device, _state.value.writeDelayMs) { camera, _ ->
@@ -352,13 +358,14 @@ class CameraViewModel @Inject constructor(
         rdbg("START writes=${nextSlots.size} slots")
         val state = _state.value
         val selected = repository.scanUsb().firstOrNull { it.mode == CameraUsbMode.Ptp }
-        val ordered = CameraSlot.entries.mapIndexedNotNull { index, slot ->
+        val cameraSlots = customSlotsFor(state.cameraModel)
+        val ordered = cameraSlots.mapIndexedNotNull { index, slot ->
             nextSlots.getOrNull(index)?.copy(slot = slot.label, libraryId = null)
         }
-        if (ordered.size != CameraSlot.entries.size) { rdbg("ABORT ordered.size=${ordered.size}"); return }
+        if (ordered.size != cameraSlots.size) { rdbg("ABORT ordered.size=${ordered.size}"); return }
         val writes = ordered.mapIndexedNotNull { index, recipe ->
             val current = state.slots.getOrNull(index)
-            if (current != null && current.sameRecipeIgnoringSlot(recipe)) null else CameraSlot.entries[index] to recipe
+            if (current != null && current.sameRecipeIgnoringSlot(recipe)) null else cameraSlots[index] to recipe
         }
         if (writes.isEmpty()) { rdbg("ABORT no changes"); return }
         rdbg("writes needed: ${writes.size} slots: ${writes.map { it.first.label }}")
@@ -394,7 +401,7 @@ class CameraViewModel @Inject constructor(
                 writes.mapIndexedNotNull { index, (slot, recipe) ->
                     rdbg("WRITE ${slot.label} ($index/${writes.size})")
                     _state.update {
-                        it.copy(rearrangingSlotIndex = CameraSlot.entries.indexOf(slot), rearrangingWriteIndex = index)
+                        it.copy(rearrangingSlotIndex = cameraSlots.indexOf(slot), rearrangingWriteIndex = index)
                     }
                     val result = camera.writePreset(recipe.toPreset(slot))
                     if (result.isOk) null else slot.label
@@ -466,9 +473,10 @@ class CameraViewModel @Inject constructor(
             return
         }
 
+        val cameraSlots = customSlotsFor(state.cameraModel)
         val savedAt = LocalDate.now().format(DateTimeFormatter.ofPattern("MMM d", Locale.US))
         val meta = SlotBackupMeta(
-            label = label.trim().ifBlank { "C1–C7 · $savedAt" },
+            label = label.trim().ifBlank { "${slotRangeLabel(cameraSlots.size)} · $savedAt" },
             savedAt = savedAt,
             id = "slot-backup-${UUID.randomUUID()}",
         )
@@ -480,7 +488,7 @@ class CameraViewModel @Inject constructor(
             val readResult = sessionManager.withRawSession(selected.device) { conn ->
                 val readSlots = mutableListOf<RecipeUiModel>()
                 val failedSlots = mutableListOf<String>()
-                for ((idx, slot) in CameraSlot.entries.withIndex()) {
+                for ((idx, slot) in cameraSlots.withIndex()) {
                     _state.update { it.copy(backingUpSlotIndex = idx) }
                     val preset = runCatching { FujiRecipeCamera(conn).readPreset(slot) }.getOrNull()
                     if (preset != null) readSlots += preset.toUiModel()
@@ -587,17 +595,19 @@ class CameraViewModel @Inject constructor(
                 return@launch
             }
 
-            _writeBusy.value = true
-            _state.update { it.copy(scanError = null, restoringSlots = true, restoringSlotIndex = -1) }
+            val cameraSlots = customSlotsFor(_state.value.cameraModel)
+            val orderedBackup = backup.fitToCamera(cameraSlots) // only slots both have; see SlotSetFit.kt
+            if (orderedBackup.isEmpty()) return@launch
 
-            val orderedBackup = CameraSlot.entries.mapNotNull { slot ->
-                backup.firstOrNull { it.slot == slot.label }?.copy(slot = slot.label)
+            _writeBusy.value = true
+            _state.update {
+                it.copy(scanError = null, restoringSlots = true, restoringSlotIndex = -1, restoringSlotTotal = orderedBackup.size)
             }
 
             val writeResult = sessionManager.withSession(selected.device, _state.value.writeDelayMs) { camera, _ ->
                 orderedBackup.mapIndexedNotNull { index, recipe ->
                     _state.update { it.copy(restoringSlotIndex = index) }
-                    val slot = CameraSlot.entries.first { it.label == recipe.slot }
+                    val slot = cameraSlots.first { it.label == recipe.slot }
                     val result = camera.writePreset(recipe.toPreset(slot))
                     if (result.isOk) null else slot.label
                 }
@@ -726,6 +736,17 @@ class CameraViewModel @Inject constructor(
     }
 
     // ── Helpers ───────────────────────────────────────────────────────
+
+    /** [slot] if the connected body has it; otherwise reports why and releases the write lock. */
+    private fun slotOnCamera(slot: CameraSlot): CameraSlot? {
+        val cameraSlots = customSlotsFor(_state.value.cameraModel)
+        if (slot in cameraSlots) return slot
+        _writeBusy.value = false
+        _state.update {
+            it.copy(scanError = appContext.getString(R.string.error_slot_not_on_camera, slot.label, slotRangeLabel(cameraSlots.size)))
+        }
+        return null
+    }
 
     private fun List<RecipeUiModel>.replaceSlot(slot: CameraSlot, recipe: RecipeUiModel): List<RecipeUiModel> {
         val slotIndex = indexOfFirst { it.slot == slot.label }

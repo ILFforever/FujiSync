@@ -33,13 +33,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.ilfforever.fujisync.domain.model.customSlotsFor
 import com.ilfforever.fujisync.data.usb.CameraHeartbeat
 import com.ilfforever.fujisync.data.usb.CameraUsbMode
 import com.ilfforever.fujisync.data.usb.FujiRecipeCamera
 import com.ilfforever.fujisync.data.usb.SlotRoundTripResult
 import com.ilfforever.fujisync.data.usb.UsbPtpConnection
 import com.ilfforever.fujisync.data.usb.benchRoundTripSlot
-import com.ilfforever.fujisync.domain.model.CameraSlot
 import com.ilfforever.fujisync.domain.repository.CameraRepository
 import com.ilfforever.fujisync.ui.components.SectionLabel
 import com.ilfforever.fujisync.ui.theme.Bg
@@ -85,12 +85,15 @@ class UsbReadWriteBenchViewModel @Inject constructor(
 
         viewModelScope.launch {
             try {
-                val device = withContext(Dispatchers.IO) {
-                    repository.scanUsb().firstOrNull { it.mode == CameraUsbMode.Ptp }?.device
+                val found = withContext(Dispatchers.IO) {
+                    repository.scanUsb().firstOrNull { it.mode == CameraUsbMode.Ptp }
                 } ?: run {
                     _state.value = State.Error("No camera in PTP mode. Connect the camera and set USB to USB RAW CONV.")
                     return@launch
                 }
+                val device = found.device
+                // Only the body's own slots (C1 to C4 on an X-M5); never touch a slot it doesn't have.
+                val benchSlots = customSlotsFor(found.productName.orEmpty())
 
                 val totalStart = System.currentTimeMillis()
 
@@ -101,7 +104,7 @@ class UsbReadWriteBenchViewModel @Inject constructor(
                         conn.use {
                             if (!conn.openSession()) throw IllegalStateException("Camera rejected OpenSession.")
                             val cam = FujiRecipeCamera(conn)
-                            CameraSlot.entries.map { slot ->
+                            benchSlots.map { slot ->
                                 _state.value = State.Running("${slot.label}…")
                                 benchRoundTripSlot(conn, cam, slot)
                             }
@@ -140,7 +143,7 @@ private fun formatShareText(results: List<SlotRoundTripResult>, totalMs: Long): 
     appendLine()
     val ok = results.filter { it.readOk }
     val allClean = results.all { it.allOk }
-    appendLine(if (allClean) "PASS — all 7 slots clean" else "FAIL — see per-slot detail above")
+    appendLine(if (allClean) "PASS — all slots clean" else "FAIL — see per-slot detail above")
     appendLine("${ok.size}/${results.size} read · ${ok.sumOf { it.writeSuccess }}/${ok.sumOf { it.writeAttempted + it.writeSkipped }} write · ${ok.sumOf { it.verifyMatched }}/${ok.sumOf { it.verifyTotal }} verified")
 }
 
@@ -231,7 +234,7 @@ fun UsbReadWriteBenchScreen(
                 }
                 Text(
                     text = if (running) (state as UsbReadWriteBenchViewModel.State.Running).phase
-                    else "RUN BENCH  (read → write → verify all 7 slots)",
+                    else "RUN BENCH  (read → write → verify every slot)",
                     fontFamily = SansFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 13.5.sp,

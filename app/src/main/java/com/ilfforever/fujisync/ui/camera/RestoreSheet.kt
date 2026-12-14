@@ -62,6 +62,8 @@ import com.ilfforever.fujisync.ui.components.IconChevronRight
 import com.ilfforever.fujisync.ui.components.IconEdit
 import com.ilfforever.fujisync.ui.components.IconTrash
 import com.ilfforever.fujisync.ui.components.PrimaryCTA
+import com.ilfforever.fujisync.domain.model.CameraSlot
+import com.ilfforever.fujisync.ui.camera.components.RestoreFitNote
 import com.ilfforever.fujisync.ui.model.RecipeUiModel
 import com.ilfforever.fujisync.ui.model.SlotBackupMeta
 import com.ilfforever.fujisync.ui.model.SlotBackupSet
@@ -82,6 +84,8 @@ private enum class RestorePhase { Idle, Working, Validating }
 
 @Composable
 fun RestoreSheet(
+    /** The connected body's own slots; a set only writes the ones it shares with them. */
+    cameraSlots: List<CameraSlot>,
     meta: SlotBackupMeta?,
     backupSlots: List<RecipeUiModel>? = null,
     backupSets: List<SlotBackupSet> = emptyList(),
@@ -137,7 +141,7 @@ fun RestoreSheet(
     }
 
     LaunchedEffect(readingSlotIndex) {
-        if (readingSlotIndex >= 0) FujiHaptics.performStepClick(context, view, step = readingSlotIndex, total = 7)
+        if (readingSlotIndex >= 0) FujiHaptics.performStepClick(context, view, step = readingSlotIndex, total = cameraSlots.size)
     }
 
     // Transition Working → Validating when the VM starts its post-restore read.
@@ -198,6 +202,7 @@ fun RestoreSheet(
                 Spacer(Modifier.height(17.dp))
                 if (showValidation) {
                     RestoreReadingContent(
+                        slotCount = cameraSlots.size,
                         readingSlotIndex = readingSlotIndex,
                         loadedSlots = loadedSlots,
                         readingSlots = readingSlots,
@@ -500,6 +505,7 @@ fun RestoreSheet(
                         }
                     }
 
+                    RestoreFitNote(setSlots = backupSlots.orEmpty(), cameraSlots = cameraSlots)
                     Spacer(Modifier.height(22.dp))
                     PrimaryCTA(
                         label = "Restore Set",
