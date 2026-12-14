@@ -1,8 +1,5 @@
 package com.ilfforever.fujisync.ui.monitor.components
 
-import android.view.Surface
-import android.view.SurfaceHolder
-import android.view.SurfaceView
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,8 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -22,7 +17,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.viewinterop.AndroidView
 import com.ilfforever.fujisync.data.uvc.FeedHealth
 import com.ilfforever.fujisync.ui.components.PrimaryCTA
 import com.ilfforever.fujisync.ui.theme.SansFamily
@@ -32,38 +26,25 @@ private val OnVideo = Color.White
 private val OnVideoMuted = Color.White.copy(alpha = 0.68f)
 
 /**
- * The picture. A SurfaceView the UVC library draws into, kept at the stream's aspect ratio.
- * Messages sit over the picture rather than replacing it, so a late frame never blanks it.
+ * The picture, kept at its aspect ratio, with [picture] drawing the frames (tether image or
+ * webcam surface). Messages sit over the picture rather than replacing it, so a late frame
+ * never blanks it.
  */
 @Composable
 internal fun MonitorViewport(
     aspectRatio: Float,
     health: FeedHealth?,
     opening: Boolean,
-    onSurfaceReady: (Surface) -> Unit,
-    onSurfaceGone: (Surface) -> Unit,
+    startingHint: String,
     onRestart: () -> Unit,
     modifier: Modifier = Modifier,
+    picture: @Composable () -> Unit,
 ) {
-    val ready by rememberUpdatedState(onSurfaceReady)
-    val gone by rememberUpdatedState(onSurfaceGone)
     Box(modifier = modifier.aspectRatio(aspectRatio).background(Color.Black)) {
-        AndroidView(
-            modifier = Modifier.fillMaxSize(),
-            factory = { context ->
-                SurfaceView(context).apply {
-                    holder.addCallback(object : SurfaceHolder.Callback {
-                        override fun surfaceCreated(holder: SurfaceHolder) = ready(holder.surface)
-                        override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) = Unit
-                        override fun surfaceDestroyed(holder: SurfaceHolder) = gone(holder.surface)
-                    })
-                }
-            },
-        )
+        picture()
         when {
             opening -> CenterNote("Opening the camera", "Allow USB access if Android asks.")
-            health == FeedHealth.Starting || health == null ->
-                CenterNote("Starting the feed", "The camera takes about 2 seconds to send its first frame.")
+            health == FeedHealth.Starting || health == null -> CenterNote("Starting the feed", startingHint)
             health == FeedHealth.NoFirstFrame -> CenterNote(
                 title = "No picture yet",
                 body = "Check that the cable carries data, then restart the feed.",
@@ -72,7 +53,7 @@ internal fun MonitorViewport(
             )
             health == FeedHealth.Lost -> CenterNote(
                 title = "The picture stopped",
-                body = "No frames for 8 seconds. The stream is still open.",
+                body = "No frames for 8 seconds. The camera is still connected.",
                 action = "Restart feed",
                 onAction = onRestart,
             )

@@ -97,9 +97,9 @@ internal fun WelcomeShortcuts(
         if (showWebcam) {
             Spacer(Modifier.height(10.dp))
             ShortcutRow(
-                title = "Fuji webcam",
-                trailing = "Live picture",
-                clickLabel = "Open Fuji webcam",
+                title = "Monitor",
+                trailing = "Live view",
+                clickLabel = "Open the monitor",
                 onClick = { MonitorActivity.start(context) },
             )
         }

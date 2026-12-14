@@ -20,9 +20,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.ilfforever.fujisync.data.uvc.FeedStats
-import com.ilfforever.fujisync.data.uvc.UvcDescriptorFormat
-import com.ilfforever.fujisync.data.uvc.UvcStreamOption
+import com.ilfforever.fujisync.ui.monitor.MonitorSource
+import com.ilfforever.fujisync.ui.monitor.MonitorUiState
 import com.ilfforever.fujisync.ui.theme.Border
 import com.ilfforever.fujisync.ui.theme.ControlBg
 import com.ilfforever.fujisync.ui.theme.PanelLow
@@ -32,28 +31,16 @@ import com.ilfforever.fujisync.ui.theme.TextMuted
 import com.ilfforever.fujisync.ui.theme.TextPrimary
 
 /**
- * What is streaming and how it is doing. The timing rows are there so a phone test can be
- * checked against the Mac numbers (about 2.3 s to the first frame, about 28 fps).
+ * What is streaming and how it is doing, as label and value rows built by the caller. The
+ * timing rows are there so a phone test can be checked against the Mac numbers.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun MonitorStatsSheet(
-    modelName: String?,
-    active: UvcStreamOption?,
-    wireFormats: List<UvcDescriptorFormat>,
-    stats: FeedStats?,
+    rows: List<Pair<String, String?>>,
     onDismiss: () -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val running = stats?.takeIf { it.frames > 1 }
-    val rows = buildList {
-        modelName?.let { add("Camera" to it) }
-        add("Picture size" to active?.label)
-        if (wireFormats.isNotEmpty()) add("Sent as" to wireFormats.joinToString(" and ") { it.label })
-        add("Frame rate" to running?.let { "%.1f fps".format(it.fps) })
-        add("First frame" to stats?.firstFrameMs?.let { "%.1f s".format(it / 1000f) })
-        add("Longest gap" to running?.let { "${it.longestGapMs} ms" })
-    }
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState, containerColor = PanelLow) {
         Column(modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 16.dp, end = 16.dp, bottom = 20.dp)) {
             Text(
@@ -88,5 +75,25 @@ internal fun MonitorStatsSheet(
                 }
             }
         }
+    }
+}
+
+/** The rows for [MonitorStatsSheet], for either picture source. */
+internal fun streamDetailRows(state: MonitorUiState): List<Pair<String, String?>> {
+    val stats = state.stats
+    val running = stats?.takeIf { it.frames > 1 }
+    return buildList {
+        state.modelName?.let { add("Camera" to it) }
+        if (state.source == MonitorSource.Tether) {
+            add("Connection" to "USB tether")
+            add("Frame size" to state.frameSize?.let { (w, h) -> "$w × $h" })
+        } else {
+            add("Connection" to "USB webcam")
+            add("Picture size" to state.active?.label)
+            if (state.wireFormats.isNotEmpty()) add("Sent as" to state.wireFormats.joinToString(" and ") { it.label })
+        }
+        add("Frame rate" to running?.let { "%.1f fps".format(it.fps) })
+        add("First frame" to stats?.firstFrameMs?.let { "%.1f s".format(it / 1000f) })
+        add("Longest gap" to running?.let { "${it.longestGapMs} ms" })
     }
 }

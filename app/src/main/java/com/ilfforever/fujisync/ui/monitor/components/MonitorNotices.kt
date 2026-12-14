@@ -7,17 +7,17 @@ import com.ilfforever.fujisync.ui.monitor.MonitorStage
 internal fun monitorNotice(stage: MonitorStage): MonitorNotice = when (stage) {
     MonitorStage.NeedsCameraPermission -> MonitorNotice(
         title = "Camera and microphone access needed",
-        body = "Android only lets an app read a USB camera once camera access is allowed. This camera has a microphone, so Android asks for that too. FujiSync shows the picture and records nothing.",
+        body = "The camera is in webcam mode, and Android only lets an app read a USB camera once camera access is allowed. This camera has a microphone, so Android asks for that too. FujiSync shows the picture and records nothing.",
         action = "Allow access",
     )
     MonitorStage.NoCamera -> MonitorNotice(
         title = "No camera plugged in",
-        body = "Plug in a camera with its USB mode set to webcam. This page picks it up by itself.",
+        body = "Plug in a camera with its USB mode set to USB TETHER SHOOTING AUTO. Webcam mode works too, with the picture only. This page picks it up by itself.",
         action = "Check again",
     )
     is MonitorStage.WrongMode -> MonitorNotice(
         title = "${stage.model ?: "The camera"} is in ${modeName(stage.mode)}",
-        body = "Switch its USB mode to webcam to see the picture. Switch back to read recipes.",
+        body = wrongModeBody(stage.mode),
         model = stage.model,
         action = "Check again",
     )
@@ -36,11 +36,16 @@ internal fun monitorNotice(stage: MonitorStage): MonitorNotice = when (stage) {
         action = "Try again",
     )
     is MonitorStage.Failed -> MonitorNotice(
-        title = "The feed could not start",
+        title = "Live view could not start",
         body = stage.message,
         action = "Try again",
     )
     MonitorStage.Opening, MonitorStage.Streaming -> MonitorNotice(title = "", body = "")
+}
+
+private fun wrongModeBody(mode: CameraUsbMode): String = when (mode) {
+    CameraUsbMode.Ptp -> "That mode reads recipes only. Set USB mode to USB TETHER SHOOTING AUTO for live view, and switch back to read recipes."
+    else -> "Set its USB mode to USB TETHER SHOOTING AUTO for live view, or to webcam for the picture only."
 }
 
 private fun modeName(mode: CameraUsbMode): String = when (mode) {
