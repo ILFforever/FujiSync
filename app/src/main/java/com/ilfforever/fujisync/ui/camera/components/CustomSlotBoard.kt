@@ -42,7 +42,7 @@ private val BoardShape = RoundedCornerShape(16.dp)
 private val TileShape = RoundedCornerShape(6.dp)
 private val SaveAllOutline: Color get() = BorderStrong
 
-/** C1 to C7 as tiles on one panel, with Save all in the last cell. */
+/** The camera's slots as tiles on one panel (C1 to C4 on an X-M5, C1 to C7 on most bodies), with Save all in the last cell. */
 @Composable
 internal fun CustomSlotBoard(
     slots: List<RecipeUiModel>,

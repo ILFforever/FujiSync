@@ -88,6 +88,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ilfforever.fujisync.R
 import com.ilfforever.fujisync.domain.model.CameraSlot
+import com.ilfforever.fujisync.domain.model.customSlotsFor
 import com.ilfforever.fujisync.ui.components.FilmSimBadgeImage
 import com.ilfforever.fujisync.ui.components.IconDragHandle
 import com.ilfforever.fujisync.ui.components.MetaRow
@@ -184,6 +185,7 @@ fun CameraConnected(
         listOf(CameraCardUiModel(cameraModel, firmware, battery, connected = true, usbId = cameraSerial, lastSync = ""))
     }
     val pagerState = rememberPagerState(pageCount = { cameras.size })
+    val cameraSlots = remember(cameraModel) { customSlotsFor(cameraModel) }
 
     LaunchedEffect(isRestoringValidation) {
         if (isRestoringValidation) showRestoreSheet = true
@@ -282,7 +284,7 @@ fun CameraConnected(
                     )
 
                     RearrangeRecipesRow(
-                        enabled = !writeBusy && slots.size >= CameraSlot.entries.size,
+                        enabled = !writeBusy && slots.size >= cameraSlots.size,
                         onClick = { showRearrangeSheet = true },
                     )
                 }
@@ -291,6 +293,7 @@ fun CameraConnected(
 
         if (showBackupSheet) {
             BackupSheet(
+                slotCount = cameraSlots.size,
                 saving = backingUpSlots,
                 savingSlotIndex = backingUpSlotIndex,
                 onDismiss = { showBackupSheet = false },
@@ -300,6 +303,7 @@ fun CameraConnected(
 
         if (showRestoreSheet) {
             RestoreSheet(
+                cameraSlots = cameraSlots,
                 meta = slotBackupMeta,
                 backupSlots = slotBackupSlots,
                 backupSets = slotBackupSets,
@@ -340,6 +344,7 @@ fun CameraConnected(
         if (showRearrangeSheet) {
             RearrangeRecipesSheet(
                 slots = slots,
+                slotCount = cameraSlots.size,
                 writeBusy = writeBusy,
                 isRearrangeValidation = isRearrangeValidation,
                 readingSlots = readingSlots,
@@ -471,6 +476,7 @@ private fun CameraCard(
 @Composable
 private fun RearrangeRecipesSheet(
     slots: List<RecipeUiModel>,
+    slotCount: Int,
     writeBusy: Boolean,
     isRearrangeValidation: Boolean = false,
     readingSlots: Boolean = false,
@@ -481,10 +487,10 @@ private fun RearrangeRecipesSheet(
     val motionEnabled = ValueAnimator.areAnimatorsEnabled()
     val scope = rememberCoroutineScope()
     var visible by remember { mutableStateOf(!motionEnabled) }
-    val initialSlots = remember(slots) { slots.take(CameraSlot.entries.size) }
+    val initialSlots = remember(slots, slotCount) { slots.take(slotCount) }
     var draftSlots by remember(initialSlots) { mutableStateOf(initialSlots) }
     val changed = draftSlots != initialSlots
-    val canApply = changed && !writeBusy && draftSlots.size == CameraSlot.entries.size
+    val canApply = changed && !writeBusy && draftSlots.size == slotCount
     val context = LocalContext.current
     val view = LocalView.current
 
@@ -518,7 +524,7 @@ private fun RearrangeRecipesSheet(
     }
 
     LaunchedEffect(readingSlotIndex) {
-        if (readingSlotIndex >= 0) FujiHaptics.performStepClick(context, view, step = readingSlotIndex, total = 7)
+        if (readingSlotIndex >= 0) FujiHaptics.performStepClick(context, view, step = readingSlotIndex, total = slotCount)
     }
 
     // While writes run the sheet slides away so it never shows behind the loader.
@@ -570,6 +576,7 @@ private fun RearrangeRecipesSheet(
                 )
                 if (showValidation) {
                     RestoreReadingContent(
+                        slotCount = slotCount,
                         readingSlotIndex = readingSlotIndex,
                         loadedSlots = slots,
                         expectedSlots = draftSlots,

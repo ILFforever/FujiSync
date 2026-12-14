@@ -1,5 +1,6 @@
 package com.ilfforever.fujisync.ui.camera
 
+import com.ilfforever.fujisync.domain.model.slotRangeLabel
 import com.ilfforever.fujisync.ui.theme.ControlBg
 import android.animation.ValueAnimator
 import androidx.activity.compose.BackHandler
@@ -76,6 +77,8 @@ private val BackupControlBg: Color get() = ControlBg
 
 @Composable
 fun BackupSheet(
+    /** Slots on the connected body; a backup reads exactly these. */
+    slotCount: Int,
     saving: Boolean = false,
     savingSlotIndex: Int = -1,
     onDismiss: () -> Unit,
@@ -84,8 +87,9 @@ fun BackupSheet(
     val motionEnabled = ValueAnimator.areAnimatorsEnabled()
     val scope = rememberCoroutineScope()
     var visible by remember { mutableStateOf(!motionEnabled) }
-    val defaultLabel = remember {
-        "C1–C7 · " + LocalDate.now().format(DateTimeFormatter.ofPattern("MMM d", Locale.US))
+    val slotRange = slotRangeLabel(slotCount)
+    val defaultLabel = remember(slotRange) {
+        "$slotRange · " + LocalDate.now().format(DateTimeFormatter.ofPattern("MMM d", Locale.US))
     }
     var label by remember { mutableStateOf(defaultLabel) }
     var submitted by remember { mutableStateOf(false) }
@@ -180,7 +184,7 @@ fun BackupSheet(
                             )
                             Spacer(Modifier.height(3.dp))
                             Text(
-                                text = "SAVE C1–C7 TO PHONE",
+                                text = "SAVE $slotRange TO PHONE",
                                 fontFamily = MonoFamily,
                                 fontSize = 10.sp,
                                 letterSpacing = 1.3.sp,
@@ -231,7 +235,7 @@ fun BackupSheet(
                     )
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        text = "Reads C1–C7 from the camera, then saves a global backup set to this device.",
+                        text = "Reads $slotRange from the camera, then saves a global backup set to this device.",
                         fontFamily = SansFamily,
                         fontSize = 12.sp,
                         lineHeight = 17.sp,
@@ -240,7 +244,7 @@ fun BackupSheet(
                     AnimatedVisibility(visible = saving) {
                         Column {
                             Spacer(Modifier.height(16.dp))
-                            BackupReadProgress(currentSlotIndex = savingSlotIndex)
+                            BackupReadProgress(currentSlotIndex = savingSlotIndex, slotCount = slotCount)
                         }
                     }
                     Spacer(Modifier.height(22.dp))
@@ -257,11 +261,11 @@ fun BackupSheet(
 }
 
 @Composable
-private fun BackupReadProgress(currentSlotIndex: Int) {
+private fun BackupReadProgress(currentSlotIndex: Int, slotCount: Int) {
     val context = LocalContext.current
     val view = LocalView.current
     LaunchedEffect(currentSlotIndex) {
-        if (currentSlotIndex >= 0) FujiHaptics.performStepClick(context, view, step = currentSlotIndex, total = 7)
+        if (currentSlotIndex >= 0) FujiHaptics.performStepClick(context, view, step = currentSlotIndex, total = slotCount)
     }
     val transition = rememberInfiniteTransition(label = "backup-read-pulse")
     val pulse by transition.animateFloat(
@@ -273,7 +277,7 @@ private fun BackupReadProgress(currentSlotIndex: Int) {
         ),
         label = "backup-read-pulse-alpha",
     )
-    val safeIndex = currentSlotIndex.coerceIn(-1, 6)
+    val safeIndex = currentSlotIndex.coerceIn(-1, slotCount - 1)
     val statusText = if (safeIndex >= 0) {
         "Reading C${safeIndex + 1} from camera"
     } else {
@@ -313,7 +317,7 @@ private fun BackupReadProgress(currentSlotIndex: Int) {
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            repeat(7) { index ->
+            repeat(slotCount) { index ->
                 val active = safeIndex == index || (safeIndex < 0 && index == 0)
                 val complete = safeIndex > index
                 val slotAlpha = when {

@@ -1,5 +1,6 @@
 package com.ilfforever.fujisync.ui.detail
 
+import com.ilfforever.fujisync.domain.model.customSlotsFor
 import com.ilfforever.fujisync.ui.theme.SheetBg
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -51,7 +52,6 @@ import com.ilfforever.fujisync.ui.theme.TextPrimary
 
 private val SheetColor: Color get() = SheetBg
 private val SheetShape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
-private val SlotNames = listOf("C1", "C2", "C3", "C4", "C5", "C6", "C7")
 
 @Composable
 internal fun SyncToCameraSheet(
@@ -64,6 +64,8 @@ internal fun SyncToCameraSheet(
     onWriteToSlot: (String) -> Unit,
 ) {
     val slotMap = cameraSlots.associateBy { it.slot }
+    // Only the connected body's own slots: C1 to C4 on an X-M5, C1 to C7 where the model is unknown.
+    val slotNames = remember(cameraModel) { customSlotsFor(cameraModel).map { it.label } }
     var selectedSlot by remember { mutableStateOf("C1") }
     var sheetVisible by remember { mutableStateOf(false) }
     var confirmingWrite by remember { mutableStateOf(false) }
@@ -137,7 +139,7 @@ internal fun SyncToCameraSheet(
                             .verticalScroll(rememberScrollState())
                             .padding(4.dp),
                     ) {
-                        SlotNames.forEach { slot ->
+                        slotNames.forEach { slot ->
                             val current = slotMap[slot]
                             SyncSlotRow(
                                 slot = slot,

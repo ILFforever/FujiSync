@@ -52,7 +52,7 @@ internal fun ConnectCaption(phase: Int, menuDepth: Int, modifier: Modifier = Mod
                 1 -> CaptionText("USB-C DATA CABLE · PHONE TO CAMERA", TextMuted, lines)
                 2 -> CaptionText("IN FUJISYNC, TAP SCAN USB CAMERA", TextMuted, lines)
                 3 -> CaptionText("TAP OK ON THE USB PROMPT", TextMuted, lines)
-                else -> CaptionText("CONNECTED · READING C1–C7", Gold, lines)
+                else -> CaptionText("CONNECTED · READING CUSTOM SLOTS", Gold, lines)
             }
         }
     }

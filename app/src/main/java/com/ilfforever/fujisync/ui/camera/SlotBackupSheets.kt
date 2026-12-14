@@ -52,6 +52,8 @@ private val BackupControlBg: Color get() = ControlBg
 
 @Composable
 internal fun RestoreReadingContent(
+    /** Rows to show: the connected body's slot count. */
+    slotCount: Int,
     readingSlotIndex: Int,
     loadedSlots: List<RecipeUiModel>,
     expectedSlots: List<RecipeUiModel>? = null,
@@ -113,7 +115,7 @@ internal fun RestoreReadingContent(
                 .background(BackupControlBg)
                 .border(1.dp, SheetBorder, RoundedCornerShape(12.dp)),
         ) {
-            repeat(7) { idx ->
+            repeat(slotCount) { idx ->
                 val slotLabel = "C${idx + 1}"
                 val loaded = loadedSlots.getOrNull(idx)
                 val expected = expectedSlots?.getOrNull(idx)

@@ -31,12 +31,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.ilfforever.fujisync.domain.model.customSlotsFor
 import com.ilfforever.fujisync.data.usb.CameraHeartbeat
 import com.ilfforever.fujisync.data.usb.CameraUsbMode
 import com.ilfforever.fujisync.data.usb.FujiRecipeCamera
 import com.ilfforever.fujisync.data.usb.UsbPtpConnection
 import com.ilfforever.fujisync.domain.repository.CameraRepository
-import com.ilfforever.fujisync.domain.model.CameraSlot
 import com.ilfforever.fujisync.ui.theme.Bg
 import com.ilfforever.fujisync.ui.theme.Border
 import com.ilfforever.fujisync.ui.theme.Gold
@@ -67,7 +67,7 @@ class ReadSlotsBenchViewModel @Inject constructor(
     sealed class State {
         object Idle : State()
         data class Running(val slot: String) : State()
-        data class Done(val durationMs: Long, val failed: Int) : State()
+        data class Done(val durationMs: Long, val failed: Int, val slotCount: Int) : State()
         data class Error(val message: String) : State()
     }
 
@@ -80,12 +80,15 @@ class ReadSlotsBenchViewModel @Inject constructor(
 
         viewModelScope.launch {
             try {
-                val device = withContext(Dispatchers.IO) {
-                    repository.scanUsb().firstOrNull { it.mode == CameraUsbMode.Ptp }?.device
+                val found = withContext(Dispatchers.IO) {
+                    repository.scanUsb().firstOrNull { it.mode == CameraUsbMode.Ptp }
                 } ?: run {
                     _state.value = State.Error("No camera in PTP mode.")
                     return@launch
                 }
+                val device = found.device
+                // Only the body's own slots (C1 to C4 on an X-M5); never touch a slot it doesn't have.
+                val benchSlots = customSlotsFor(found.productName.orEmpty())
 
                 val started = System.currentTimeMillis()
                 var failed = 0
@@ -97,7 +100,7 @@ class ReadSlotsBenchViewModel @Inject constructor(
                         conn.use {
                             if (!conn.openSession()) throw IllegalStateException("Camera rejected OpenSession.")
                             val cam = FujiRecipeCamera(conn)
-                            for (slot in CameraSlot.entries) {
+                            for (slot in benchSlots) {
                                 _state.value = State.Running(slot.label)
                                 runCatching { cam.readPreset(slot) }.onFailure { failed++ }
                             }
@@ -105,7 +108,7 @@ class ReadSlotsBenchViewModel @Inject constructor(
                     }
                 }
 
-                _state.value = State.Done(System.currentTimeMillis() - started, failed)
+                _state.value = State.Done(System.currentTimeMillis() - started, failed, benchSlots.size)
             } catch (e: Exception) {
                 _state.value = State.Error(e.message ?: "Bench failed.")
             }
@@ -203,7 +206,7 @@ fun ReadSlotsBenchScreen(
                 }
                 Text(
                     text = if (running) "Reading ${(state as ReadSlotsBenchViewModel.State.Running).slot}..."
-                    else "RUN BENCH  (reads all 7 slots)",
+                    else "RUN BENCH  (reads every slot)",
                     fontFamily = SansFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 13.5.sp,
@@ -212,7 +215,7 @@ fun ReadSlotsBenchScreen(
             }
 
             Text(
-                text = "Camera must be connected in PTP mode. This bench only reads C1-C7 and reports total time plus read failures.",
+                text = "Camera must be connected in PTP mode. This bench only reads the camera's own slots and reports total time plus read failures.",
                 fontFamily = SansFamily,
                 fontSize = 11.sp,
                 color = TextDim,
@@ -224,7 +227,7 @@ fun ReadSlotsBenchScreen(
                 is ReadSlotsBenchViewModel.State.Done -> {
                     Spacer(Modifier.height(16.dp))
                     Text(
-                        text = "7 slots  ·  ${if (s.failed == 0) "CLEAN" else "${s.failed} FAILED"}  ·  %.2fs".format(s.durationMs / 1000.0),
+                        text = "${s.slotCount} slots  ·  ${if (s.failed == 0) "CLEAN" else "${s.failed} FAILED"}  ·  %.2fs".format(s.durationMs / 1000.0),
                         fontFamily = MonoFamily,
                         fontSize = 12.sp,
                         color = if (s.failed == 0) Gold else TextMuted,

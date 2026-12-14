@@ -80,7 +80,7 @@ private fun WelcomeCard() {
             modifier = Modifier.align(Alignment.BottomEnd).offset(x = 60.dp, y = 10.dp),
         )
         WelcomeTitle(
-            body = "Your camera's C1 to C7 recipes, on your phone. Swipe for how to connect.",
+            body = "Your camera's custom slot recipes, on your phone. Swipe for how to connect.",
             modifier = Modifier.padding(20.dp),
         )
     }

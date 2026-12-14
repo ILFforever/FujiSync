@@ -1,5 +1,6 @@
 package com.ilfforever.fujisync.ui
 
+import com.ilfforever.fujisync.domain.model.customSlotCount
 import com.ilfforever.fujisync.ui.model.AppSettings
 import com.ilfforever.fujisync.ui.model.DuplicateDialogState
 import com.ilfforever.fujisync.ui.model.LibraryGroupStyle
@@ -50,6 +51,8 @@ data class CameraUiState(
     val slotBackupSets: List<SlotBackupSet> = emptyList(),
     val restoringSlots: Boolean = false,
     val restoringSlotIndex: Int = -1,
+    /** How many slots the running restore writes; can be fewer than the camera has. */
+    val restoringSlotTotal: Int = 0,
     val rearrangingSlots: Boolean = false,
     val rearrangingSlotIndex: Int = -1,
     val rearrangingWriteIndex: Int = -1,
@@ -61,7 +64,16 @@ data class CameraUiState(
     val cameraFirmwares: Map<String, String> = emptyMap(),
     val showImageTuner: Boolean = false,
     val writeDelayMs: Long = 0L,
-)
+) {
+    /** Custom slots on the connected body (C1 to C4 on an X-M5, C1 to C7 where unknown). */
+    val slotCount: Int get() = customSlotCount(cameraModel)
+
+    /**
+     * Slots a new set is built for: the connected body, else the last body that was connected,
+     * else seven. Sets are usually composed away from the camera, so the last body is the best guess.
+     */
+    val setSlotCount: Int get() = customSlotCount(cameraModel.ifBlank { cameraModels.values.lastOrNull().orEmpty() })
+}
 
 data class LibraryUiState(
     val recipes: List<LibraryRecipeUiModel> = emptyList(),

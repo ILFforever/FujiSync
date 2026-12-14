@@ -39,7 +39,7 @@ private val BarShape = RoundedCornerShape(16.dp)
 
 /**
  * Actions for picked recipes, shown only after a long press. Compose a set leads,
- * since arranging picks into C1 to C7 is the reason most people select at all.
+ * since arranging picks into the camera slots is the reason most people select at all.
  */
 @Composable
 internal fun LibrarySelectionBar(
