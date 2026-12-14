@@ -21,7 +21,6 @@ import com.ilfforever.fujisync.ui.camera.CameraCardUiModel
 import com.ilfforever.fujisync.ui.camera.CameraConnected
 import com.ilfforever.fujisync.ui.camera.ConnectGuide
 import com.ilfforever.fujisync.ui.components.AppHeader
-import com.ilfforever.fujisync.ui.discover.DiscoverScreen
 import com.ilfforever.fujisync.ui.haptics.FujiHaptics
 import com.ilfforever.fujisync.ui.model.LibraryRecipeSource
 import com.ilfforever.fujisync.ui.model.LibraryRecipeUiModel
@@ -127,7 +126,6 @@ fun FujiSyncApp(
     onCreditNoticeSeen: () -> Unit = {},
 ) {
     var showExifBench by remember { mutableStateOf(false) }
-    var showFxwSearchBench by remember { mutableStateOf(false) }
     var showUsbReadWriteBench by remember { mutableStateOf(false) }
     var showWriteDelayBench by remember { mutableStateOf(false) }
     var showNameBench by remember { mutableStateOf(false) }
@@ -236,7 +234,6 @@ fun FujiSyncApp(
         OverlayLayer(state.camera.restoringSlots) { },  // blocks back while writing the set to camera
         OverlayLayer(state.camera.rearrangingSlots) { }, // blocks back while rearranging camera slots
         OverlayLayer(showExifBench) { showExifBench = false },
-        OverlayLayer(showFxwSearchBench) { showFxwSearchBench = false },
         OverlayLayer(showUsbReadWriteBench) { showUsbReadWriteBench = false },
         OverlayLayer(showWriteDelayBench) { showWriteDelayBench = false },
         OverlayLayer(showNameBench) { showNameBench = false },
@@ -405,7 +402,6 @@ fun FujiSyncApp(
                         onScanTileGuide = { showScanTileGuide = true },
                         onComposeSet = { picks -> composeSetPicks = picks },
                     )
-                    AppTab.Discover -> if (BuildConfig.DISCOVER_ENABLED) DiscoverScreen()
                     AppTab.Transfer -> TransferScreen(
                         recipes = state.library.recipes,
                         creditNoticeSeen = state.settings.creditNoticeSeen,
@@ -440,7 +436,6 @@ fun FujiSyncApp(
                         onLoadSampleLibrary = onLoadSampleLibrary,
                         onExploreDemo = onExploreDemo,
                         onOpenExifBench = { showExifBench = true },
-                        onOpenFxwSearchBench = if (BuildConfig.DISCOVER_ENABLED) {{ showFxwSearchBench = true }} else {{}},
                         onOpenUsbReadWriteBench = { showUsbReadWriteBench = true },
                         onOpenWriteDelayBench = { showWriteDelayBench = true },
                         onOpenNameBench = { showNameBench = true },
@@ -477,7 +472,6 @@ fun FujiSyncApp(
                     cameraLabel = cameraLabel,
                     cameraDetail = cameraDetail,
                     showExifBench = showExifBench,
-                    showFxwSearchBench = showFxwSearchBench,
                     showUsbReadWriteBench = showUsbReadWriteBench,
                     showWriteDelayBench = showWriteDelayBench,
                     showNameBench = showNameBench,
@@ -518,7 +512,6 @@ fun FujiSyncApp(
                     onDuplicateUpdateExisting = onDuplicateUpdateExisting,
                     onDuplicateDismiss = onDuplicateDismiss,
                     onExifBenchClose = { showExifBench = false },
-                    onFxwSearchBenchClose = { showFxwSearchBench = false },
                     onUsbReadWriteBenchClose = { showUsbReadWriteBench = false },
                     onWriteDelayBenchClose = { showWriteDelayBench = false },
                     onNameBenchClose = { showNameBench = false },

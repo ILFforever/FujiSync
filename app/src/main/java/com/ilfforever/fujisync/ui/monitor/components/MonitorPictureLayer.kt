@@ -64,8 +64,8 @@ internal fun TetherPictureLayer(
 @Composable
 internal fun UvcPictureLayer(
     tools: MonitorTools,
-    picture: @Composable () -> Unit,
     modifier: Modifier = Modifier,
+    picture: @Composable () -> Unit,
 ) {
     Box(modifier = modifier.fillMaxSize()) {
         picture()

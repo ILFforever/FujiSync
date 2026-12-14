@@ -4,7 +4,6 @@ import android.content.Context
 import android.net.Uri
 import com.ilfforever.fujisync.data.local.LocalStore
 import com.ilfforever.fujisync.data.ptp.CameraPresetName
-import com.ilfforever.fujisync.data.remote.FxwRecipe
 import com.ilfforever.fujisync.domain.model.canonicalFilmSimLabel
 import com.ilfforever.fujisync.di.ApplicationScope
 import com.ilfforever.fujisync.ui.LibraryUiState
@@ -23,9 +22,6 @@ import com.ilfforever.fujisync.ui.model.SampleData
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -34,8 +30,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
-import java.net.HttpURLConnection
-import java.net.URL
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -45,9 +39,6 @@ import javax.inject.Singleton
 
 private const val DEFAULT_LIBRARY_GROUP_ID = "group-library"
 private const val MAX_REFERENCE_IMAGES = 20
-private const val DISCOVER_IMAGE_CONNECT_TIMEOUT_MS = 10_000
-private const val DISCOVER_IMAGE_READ_TIMEOUT_MS = 15_000
-private const val MAX_DISCOVER_IMAGE_BYTES = 8L * 1024L * 1024L
 
 
 object LibraryRecipeName {
@@ -497,74 +488,6 @@ class LibraryStateHolder @Inject constructor(
         return report
     }
 
-    suspend fun saveFromDiscover(recipe: FxwRecipe, name: String, includePhotos: Boolean = true) {
-        val referenceUris = if (includePhotos) downloadDiscoverImages(recipe) else emptyList()
-        val saved = recipe.toLibraryRecipeUiModel(name, referenceUris)
-        _state.update { it.copy(recipes = listOf(saved) + it.recipes) }
-        persist()
-        confirmSave()
-    }
-
-    private suspend fun downloadDiscoverImages(recipe: FxwRecipe): List<String> =
-        withContext(Dispatchers.IO) {
-            val recipeDir = File(appContext.filesDir, "references/${recipe.slug}")
-                .also { if (!it.exists()) it.mkdirs() }
-            coroutineScope {
-                recipe.imageUrls
-                    .take(maxReferenceImages)
-                    .mapIndexed { idx, url ->
-                        async {
-                            downloadDiscoverImage(url, File(recipeDir, "image_$idx.jpg"))
-                        }
-                    }
-                    .awaitAll()
-                    .filterNotNull()
-            }
-        }
-
-    private fun downloadDiscoverImage(url: String, file: File): String? =
-        runCatching {
-            val parsed = URL(url)
-            if (parsed.protocol != "https") return@runCatching null
-
-            val connection = parsed.openConnection() as HttpURLConnection
-            connection.connectTimeout = DISCOVER_IMAGE_CONNECT_TIMEOUT_MS
-            connection.readTimeout = DISCOVER_IMAGE_READ_TIMEOUT_MS
-            connection.instanceFollowRedirects = false
-            connection.setRequestProperty("User-Agent", "FujiRecipes/1.0 Android")
-
-            try {
-                if (connection.responseCode !in 200..299) return@runCatching null
-                val contentLength = connection.contentLengthLong
-                if (contentLength > MAX_DISCOVER_IMAGE_BYTES) return@runCatching null
-
-                val tmp = File(file.parentFile, "${file.name}.tmp")
-                var total = 0L
-                connection.inputStream.use { input ->
-                    tmp.outputStream().use { output ->
-                        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
-                        while (true) {
-                            val read = input.read(buffer)
-                            if (read < 0) break
-                            total += read
-                            if (total > MAX_DISCOVER_IMAGE_BYTES) {
-                                tmp.delete()
-                                return@runCatching null
-                            }
-                            output.write(buffer, 0, read)
-                        }
-                    }
-                }
-                if (!tmp.renameTo(file)) {
-                    tmp.copyTo(file, overwrite = true)
-                    tmp.delete()
-                }
-                Uri.fromFile(file).toString()
-            } finally {
-                connection.disconnect()
-            }
-        }.getOrNull()
-
     // ── Persistence ───────────────────────────────────────────────────
 
     private fun persist() {
@@ -691,32 +614,6 @@ class LibraryStateHolder @Inject constructor(
             sensorGens = sensorGens,
         )
 
-    private fun FxwRecipe.toLibraryRecipeUiModel(name: String, referenceUris: List<String> = emptyList()): LibraryRecipeUiModel {
-        val normalized = params.normalizedFxwParams()
-        val effectKeys = setOf("Dynamic Range", "D Range Priority", "Grain Effect", "Color Chrome", "Color Chrome FX Blue", "Smooth Skin")
-        val toneKeys = setOf("Highlight Tone", "Shadow Tone", "Color", "Sharpness", "High ISO NR", "Clarity")
-        val wbKeys = setOf("White Balance", "WB Shift R", "WB Shift B")
-        val (isoMin, isoMax) = parseIsoRange(params["ISO"] ?: "")
-        val (ecMin, ecMax) = parseExposureCompRange(params["Exposure Compensation"] ?: "")
-        return LibraryRecipeUiModel(
-            id = "lib-${UUID.randomUUID()}",
-            name = LibraryRecipeName.sanitize(name),
-            sim = filmSim.canonicalFilmSimLabel(),
-            pills = pillLabels(),
-            saved = LocalDate.now().format(DateTimeFormatter.ofPattern("MMM dd", Locale.US)),
-            effects = normalized.filterKeys { it in effectKeys },
-            tone = normalized.filterKeys { it in toneKeys },
-            wb = normalized.filterKeys { it in wbKeys },
-            referenceImageUris = referenceUris,
-            sourceUrl = postUrl,
-            sourceLabel = "Fuji X Weekly",
-            isoMin = isoMin,
-            isoMax = isoMax,
-            exposureCompMin = ecMin,
-            exposureCompMax = ecMax,
-        )
-    }
-
     fun LibraryRecipeUiModel.normalizedLibraryRecipe(): LibraryRecipeUiModel =
         copy(
             name = LibraryRecipeName.sanitize(name),
@@ -747,35 +644,6 @@ data class BackupMergeReport(
 )
 
 // ── WB normalization (shared utility) ────────────────────────────────
-
-internal fun Map<String, String>.normalizedFxwParams(): Map<String, String> {
-    val normalized = linkedMapOf<String, String>()
-    fun putClean(key: String, value: String) {
-        val cleanValue = value.trim()
-        if (cleanValue.isNotBlank()) normalized[key] = cleanValue
-    }
-    forEach { (rawKey, rawValue) ->
-        val key = rawKey.trim()
-        val value = rawValue.trim()
-        when (key) {
-            "Color Chrome Effect" -> putClean("Color Chrome", value)
-            "Dynamic Range" -> putClean("Dynamic Range", value.normalizedDynamicRangeLabel())
-            "Highlight" -> putClean("Highlight Tone", value)
-            "Shadow" -> putClean("Shadow Tone", value)
-            "Noise Reduction" -> putClean("High ISO NR", value)
-            "Dynamic Range Priority", "DR Priority", "DRP" -> putClean("D Range Priority", value.normalizedDRangePriorityLabel())
-            "D Range Priority" -> putClean("D Range Priority", value.normalizedDRangePriorityLabel())
-            "White Balance" -> {
-                val parsed = parseWhiteBalanceValue(value)
-                putClean("White Balance", parsed.balance.normalizedWhiteBalanceLabel())
-                parsed.shiftR?.let { putClean("WB Shift R", it) }
-                parsed.shiftB?.let { putClean("WB Shift B", it) }
-            }
-            else -> putClean(key, value)
-        }
-    }
-    return normalized
-}
 
 internal fun Map<String, String>.normalizedWhiteBalanceSection(): Map<String, String> {
     val whiteBalance = this["White Balance"] ?: return this

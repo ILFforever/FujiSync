@@ -21,17 +21,8 @@ android {
         buildConfigField("String", "GITHUB_REPO", "\"ILFforever/FujiSync\"")
     }
 
-    flavorDimensions += listOf("discover", "store")
+    flavorDimensions += listOf("store")
     productFlavors {
-        create("full") {
-            dimension = "discover"
-            buildConfigField("Boolean", "DISCOVER_ENABLED", "true")
-        }
-        create("lean") {
-            dimension = "discover"
-            buildConfigField("Boolean", "DISCOVER_ENABLED", "false")
-        }
-
         // Sideloaded from GitHub Releases: self-updates and exposes developer tooling.
         create("github") {
             dimension = "store"
@@ -119,7 +110,6 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
     implementation("androidx.lifecycle:lifecycle-process:2.8.7")
     implementation("io.coil-kt:coil-compose:2.7.0")
-    implementation("androidx.browser:browser:1.8.0")
 
     debugImplementation("androidx.compose.ui:ui-tooling")
 

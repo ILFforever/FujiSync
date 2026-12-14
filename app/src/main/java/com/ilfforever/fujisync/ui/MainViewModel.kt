@@ -10,7 +10,6 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import com.ilfforever.fujisync.BuildConfig
 import com.ilfforever.fujisync.data.local.LocalStore
-import com.ilfforever.fujisync.data.remote.FxwRecipe
 import com.ilfforever.fujisync.data.update.AppUpdateRelease
 import com.ilfforever.fujisync.data.update.GitHubReleaseUpdater
 import com.ilfforever.fujisync.data.update.isRemoteVersionNewer
@@ -862,12 +861,6 @@ class MainViewModel @Inject constructor(
     fun handleLoadSampleLibrary() = libraryHolder.loadSampleLibrary()
 
     // ── Profile/Camera actions (delegated to CameraViewModel) ──────
-
-    // ── Discover → Library ────────────────────────────────────────────
-
-    suspend fun handleSaveFromDiscover(recipe: FxwRecipe, name: String, includePhotos: Boolean = true) {
-        libraryHolder.saveFromDiscover(recipe, name, includePhotos)
-    }
 
     // ── Persistence ───────────────────────────────────────────────────
 

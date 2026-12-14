@@ -49,8 +49,7 @@ import com.ilfforever.fujisync.ui.transfer.components.TransferSharePicker
 
 /**
  * Recipe movement hub — every way a recipe gets into the library, and every way one leaves.
- * Replaces the Discover tab in lean builds; the Library "add" drawer still offers the same
- * import actions for people who start from the library.
+ * The Library "add" drawer also offers the same import actions for people who start from the library.
  */
 @Composable
 fun TransferScreen(

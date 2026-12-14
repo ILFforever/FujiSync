@@ -48,7 +48,6 @@ internal fun BoxScope.AppOverlays(
     cameraLabel: String,
     cameraDetail: Pair<Int, CameraCardUiModel>?,
     showExifBench: Boolean,
-    showFxwSearchBench: Boolean,
     showUsbReadWriteBench: Boolean,
     showWriteDelayBench: Boolean,
     showNameBench: Boolean,
@@ -90,7 +89,6 @@ internal fun BoxScope.AppOverlays(
     onDuplicateUpdateExisting: (String) -> Unit,
     onDuplicateDismiss: () -> Unit,
     onExifBenchClose: () -> Unit,
-    onFxwSearchBenchClose: () -> Unit,
     onUsbReadWriteBenchClose: () -> Unit,
     onWriteDelayBenchClose: () -> Unit,
     onNameBenchClose: () -> Unit,
@@ -203,7 +201,6 @@ internal fun BoxScope.AppOverlays(
 
     AppDevBenchOverlays(
         showExifBench = showExifBench,
-        showFxwSearchBench = showFxwSearchBench,
         showUsbReadWriteBench = showUsbReadWriteBench,
         showWriteDelayBench = showWriteDelayBench,
         showNameBench = showNameBench,
@@ -216,7 +213,6 @@ internal fun BoxScope.AppOverlays(
         showLiveSettingsBench = showLiveSettingsBench,
         showImageTransferProbe = showImageTransferProbe,
         onExifBenchClose = onExifBenchClose,
-        onFxwSearchBenchClose = onFxwSearchBenchClose,
         onUsbReadWriteBenchClose = onUsbReadWriteBenchClose,
         onWriteDelayBenchClose = onWriteDelayBenchClose,
         onNameBenchClose = onNameBenchClose,

@@ -64,7 +64,6 @@ fun DevToolsScreen(
     onLoadSampleLibrary: () -> Unit,
     onExploreDemo: () -> Unit,
     onOpenExifBench: () -> Unit,
-    onOpenFxwSearchBench: () -> Unit,
     onOpenWriteDelayBench: () -> Unit,
     onOpenNameBench: () -> Unit,
     onOpenReadSlotsBench: () -> Unit,
@@ -183,10 +182,6 @@ fun DevToolsScreen(
                 ProfileNavRow(label = "Haptic bench", onClick = onOpenHapticBench, inCard = true)
                 ProfileDivider()
                 ProfileNavRow(label = "EXIF bench", onClick = onOpenExifBench, inCard = true)
-                if (BuildConfig.DISCOVER_ENABLED) {
-                    ProfileDivider()
-                    ProfileNavRow(label = "FXW search bench", onClick = onOpenFxwSearchBench, inCard = true)
-                }
                 ProfileDivider()
                 ProfileNavRow(label = "PTP log", onClick = onOpenPtpLog, inCard = true)
             }

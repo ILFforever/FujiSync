@@ -4,7 +4,6 @@ import android.content.Context
 import app.cash.turbine.test
 import com.ilfforever.fujisync.data.local.LocalStore
 import com.ilfforever.fujisync.data.ptp.CameraPresetName
-import com.ilfforever.fujisync.data.remote.FxwRecipe
 import com.ilfforever.fujisync.ui.model.DuplicateMatchKind
 import com.ilfforever.fujisync.ui.model.LibraryRecipeSource
 import com.ilfforever.fujisync.ui.model.LibraryRecipeUiModel
@@ -369,45 +368,6 @@ class LibraryStateHolderTest {
         }
     }
 
-    // ── Discover import ───────────────────────────────────────────────
-
-    @Test
-    fun `saveFromDiscover sets sourceUrl and sourceLabel on saved recipe`() = runTest {
-        val fxwRecipe = FxwRecipe(
-            id = 1,
-            slug = "test-recipe",
-            title = "Test Recipe",
-            postUrl = "https://fujixweekly.com/test-recipe",
-            date = "Jun 15, 2026",
-            params = mapOf("Film Simulation" to "Classic Chrome"),
-        )
-
-        holder.saveFromDiscover(fxwRecipe, "Test Recipe", includePhotos = false)
-
-        val saved = holder.state.value.recipes.first()
-        assertEquals("https://fujixweekly.com/test-recipe", saved.sourceUrl)
-        assertEquals("Fuji X Weekly", saved.sourceLabel)
-    }
-
-    @Test
-    fun `saveFromDiscover prepends recipe to library`() = runTest {
-        seed(recipe(id = "existing"))
-
-        val fxwRecipe = FxwRecipe(
-            id = 2,
-            slug = "new-recipe",
-            title = "New Recipe",
-            postUrl = "https://fujixweekly.com/new-recipe",
-            date = "Jun 15, 2026",
-            params = mapOf("Film Simulation" to "Velvia"),
-        )
-
-        holder.saveFromDiscover(fxwRecipe, "New Recipe", includePhotos = false)
-
-        assertEquals(2, holder.state.value.recipes.size)
-        assertEquals("New Recipe", holder.state.value.recipes.first().name)
-    }
-
     // ── WB normalization utilities ────────────────────────────────────
 
     @Test
@@ -445,43 +405,6 @@ class LibraryStateHolderTest {
     fun `normalizedWhiteBalanceLabel passes through unknown labels unchanged`() {
         assertEquals("Daylight", "Daylight".normalizedWhiteBalanceLabel())
         assertEquals("Kelvin", "Kelvin".normalizedWhiteBalanceLabel())
-    }
-
-    @Test
-    fun `normalizedFxwParams renames all known keys`() {
-        val params = mapOf(
-            "Color Chrome Effect" to "Weak",
-            "Highlight" to "+1",
-            "Shadow" to "-1",
-            "Noise Reduction" to "Normal",
-            "Grain Effect" to "Strong Small",
-            "Dynamic Range" to "DR400",
-            "Dynamic Range Priority" to "weak",
-        )
-        val result = params.normalizedFxwParams()
-
-        assertEquals("Weak", result["Color Chrome"])
-        assertEquals("+1", result["Highlight Tone"])
-        assertEquals("-1", result["Shadow Tone"])
-        assertEquals("Normal", result["High ISO NR"])
-        assertEquals("Strong Small", result["Grain Effect"])
-        assertEquals("DR400%", result["Dynamic Range"])
-        assertEquals("Weak", result["D Range Priority"])
-        assertFalse("Color Chrome Effect" in result)
-        assertFalse("Highlight" in result)
-        assertFalse("Shadow" in result)
-        assertFalse("Noise Reduction" in result)
-        assertFalse("Dynamic Range Priority" in result)
-    }
-
-    @Test
-    fun `normalizedFxwParams splits White Balance with shifts into separate WB keys`() {
-        val params = mapOf("White Balance" to "Auto, +3 Red +1 Blue")
-        val result = params.normalizedFxwParams()
-
-        assertEquals("Auto", result["White Balance"])
-        assertEquals("+3", result["WB Shift R"])
-        assertEquals("+1", result["WB Shift B"])
     }
 
     @Test

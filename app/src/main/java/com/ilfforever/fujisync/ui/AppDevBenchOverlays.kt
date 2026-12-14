@@ -6,11 +6,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
-import com.ilfforever.fujisync.BuildConfig
 import com.ilfforever.fujisync.ui.dev.DrPriorityBenchScreen
 import com.ilfforever.fujisync.ui.dev.DrPriorityBenchViewModel
 import com.ilfforever.fujisync.ui.dev.ExifBenchScreen
-import com.ilfforever.fujisync.ui.dev.FxwSearchBenchScreen
 import com.ilfforever.fujisync.ui.dev.HapticBenchScreen
 import com.ilfforever.fujisync.ui.dev.ImageTransferProbeScreen
 import com.ilfforever.fujisync.ui.dev.ImageTransferProbeViewModel
@@ -37,7 +35,6 @@ import com.ilfforever.fujisync.ui.theme.Bg
 @Composable
 internal fun AppDevBenchOverlays(
     showExifBench: Boolean,
-    showFxwSearchBench: Boolean,
     showUsbReadWriteBench: Boolean,
     showWriteDelayBench: Boolean,
     showNameBench: Boolean,
@@ -50,7 +47,6 @@ internal fun AppDevBenchOverlays(
     showLiveSettingsBench: Boolean,
     showImageTransferProbe: Boolean,
     onExifBenchClose: () -> Unit,
-    onFxwSearchBenchClose: () -> Unit,
     onUsbReadWriteBenchClose: () -> Unit,
     onWriteDelayBenchClose: () -> Unit,
     onNameBenchClose: () -> Unit,
@@ -74,12 +70,6 @@ internal fun AppDevBenchOverlays(
     if (showExifBench) {
         Box(modifier = Modifier.fillMaxSize().background(Bg)) {
             ExifBenchScreen(onClose = onExifBenchClose)
-        }
-    }
-
-    if (BuildConfig.DISCOVER_ENABLED && showFxwSearchBench) {
-        Box(modifier = Modifier.fillMaxSize().background(Bg)) {
-            FxwSearchBenchScreen(onClose = onFxwSearchBenchClose)
         }
     }
 
