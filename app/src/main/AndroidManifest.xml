@@ -11,7 +11,9 @@
 
     <!-- The UVC library (Monitor page) declares these for its recording features, which
          FujiSync does not use. Strip them so the app asks for nothing new. -->
-    <uses-permission android:name="android.permission.RECORD_AUDIO" tools:node="remove" />
+    <!-- RECORD_AUDIO stays: a body in webcam mode has a microphone, and Android will not let an app
+         open a USB device with audio capture unless the app holds it. Nothing is ever recorded.
+         Play builds drop it again in src/play. -->
     <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" tools:node="remove" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" tools:node="remove" />
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" tools:node="remove" />
@@ -53,6 +55,13 @@
             android:name=".ui.monitor.MonitorActivity"
             android:exported="false"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
+            android:launchMode="singleTop" />
+
+        <!-- Tether shots: each shot taken on a body in USB tether mode is copied to the phone
+             while this page is open. -->
+        <activity
+            android:name=".ui.shots.ShotsActivity"
+            android:exported="false"
             android:launchMode="singleTop" />
 
         <!-- Transparent activity that requests MediaProjection permission from the user -->

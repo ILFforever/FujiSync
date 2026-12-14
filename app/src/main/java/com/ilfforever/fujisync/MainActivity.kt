@@ -39,6 +39,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
 import com.ilfforever.fujisync.capture.OcrCaptureService
 import com.ilfforever.fujisync.data.usb.isFujiWebcam
+import com.ilfforever.fujisync.data.uvc.WebcamLog
 import com.ilfforever.fujisync.ui.DisclaimerScreen
 import com.ilfforever.fujisync.ui.adaptive.LocalWindowWidthClass
 import com.ilfforever.fujisync.ui.adaptive.currentWindowWidthClass
@@ -446,9 +447,14 @@ class MainActivity : ComponentActivity() {
         // A body in USB webcam mode has no PTP side to read; the only thing to do with it
         // is show its picture, so open the Monitor instead of a recipe scan that would fail.
         if (device?.isFujiWebcam() == true) {
+            WebcamLog.init(this)
+            WebcamLog.i("USB attach: Fuji webcam-mode device, developer tools on: ${viewModel.uiState.value.settings.developerToolsEnabled}")
             cameraVm.refreshDevices()
-            MonitorActivity.start(this)
-            return true
+            // Fuji webcam is a developer feature for now; otherwise the camera page explains the mode.
+            if (BuildConfig.DEV_TOOLS_ENABLED && viewModel.uiState.value.settings.developerToolsEnabled) {
+                MonitorActivity.start(this)
+                return true
+            }
         }
         cameraVm.onReconnect()
         return true

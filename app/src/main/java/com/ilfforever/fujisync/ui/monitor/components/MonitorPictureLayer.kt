@@ -24,13 +24,14 @@ import kotlinx.coroutines.flow.StateFlow
 /**
  * The tether picture with the Monitor tools on it: the processed frame when a pixel tool is
  * on (the plain frame until the first one is ready), then the frame guide, then the scope in
- * the top right corner.
+ * the top right corner. With [onTapToFocus], a tap on the picture moves the camera's focus point.
  */
 @Composable
 internal fun TetherPictureLayer(
     frames: StateFlow<Bitmap?>,
     processed: StateFlow<ProcessedFrame?>,
     tools: MonitorTools,
+    onTapToFocus: ((Float, Float) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val frame by frames.collectAsState()
@@ -52,6 +53,10 @@ internal fun TetherPictureLayer(
             width = (maxWidth * 0.34f).coerceIn(112.dp, 220.dp),
             modifier = Modifier.align(Alignment.TopEnd).padding(8.dp),
         )
+        val size = frame
+        if (onTapToFocus != null && size != null) {
+            TapToFocusLayer(frameWidth = size.width, frameHeight = size.height, onTapToFocus = onTapToFocus)
+        }
     }
 }
 

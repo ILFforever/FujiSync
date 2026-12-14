@@ -44,10 +44,23 @@ internal object ReadoutFormat {
         return "f/$text"
     }
 
-    /** ISO as a signed 32-bit value. The low 24 bits carry the number. */
+    /**
+     * ISO as a signed 32-bit value. High bits carry Auto-ISO / extended-ISO flags:
+     * - 0xFFFFFFFF / 0xFFFFFFFE / 0xFFFFFFFD or 0x80000001..0x80000003: Auto 1 / 2 / 3
+     * - 0x80000000 | value: Auto ISO (with current or ceiling value)
+     * - Low 24 bits: standard or extended ISO number
+     */
     fun iso(raw: Int): String? {
+        when (raw) {
+            ISO_AUTO_1_NEG, ISO_AUTO_1_BIT -> return "Auto 1"
+            ISO_AUTO_2_NEG, ISO_AUTO_2_BIT -> return "Auto 2"
+            ISO_AUTO_3_NEG, ISO_AUTO_3_BIT -> return "Auto 3"
+            ISO_AUTO_BIT -> return "Auto"
+        }
         val value = raw and 0x00FFFFFF
-        return if (value in 50..1_000_000) "ISO $value" else null
+        if (value !in 50..1_000_000) return null
+        val auto = (raw and ISO_AUTO_BIT) != 0
+        return if (auto) "Auto ($value)" else "ISO $value"
     }
 
     /**
@@ -92,6 +105,13 @@ internal object ReadoutFormat {
     private const val FORM_ENUM = 2
     private const val SIXTY_SECONDS = 64_000_000L
     private const val SHUTTER_ERROR = 0xFFFFL
+    private const val ISO_AUTO_BIT = 0x80000000.toInt()
+    private const val ISO_AUTO_1_BIT = 0x80000001.toInt()
+    private const val ISO_AUTO_2_BIT = 0x80000002.toInt()
+    private const val ISO_AUTO_3_BIT = 0x80000003.toInt()
+    private const val ISO_AUTO_1_NEG = 0xFFFFFFFF.toInt()
+    private const val ISO_AUTO_2_NEG = 0xFFFFFFFE.toInt()
+    private const val ISO_AUTO_3_NEG = 0xFFFFFFFD.toInt()
 
     private val LONG_EXPOSURES = mapOf(
         64_000_030L to "2m",

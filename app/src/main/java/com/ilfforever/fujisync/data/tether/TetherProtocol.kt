@@ -12,13 +12,14 @@ package com.ilfforever.fujisync.data.tether
  */
 object TetherProtocol {
     const val DELETE_OBJECT = 0x100B
+    const val INITIATE_CAPTURE = 0x100E
     const val TERMINATE_OPEN_CAPTURE = 0x1018
     const val INITIATE_OPEN_CAPTURE = 0x101C
 
     /** The object the camera keeps the current live view frame in. */
     const val LIVE_VIEW_HANDLE: Int = 0x80000001.toInt()
 
-    // Readouts. All read only here. The X-H2 answers the still codes only in stills mode and the
+    // Readouts & exposure properties. The X-H2 answers the still codes only in stills mode and the
     // movie codes only in movie mode, and turns the other set down with access denied.
     const val F_NUMBER = 0x5007
     const val EXPOSURE_TIME = 0x500D
@@ -32,6 +33,41 @@ object TetherProtocol {
     const val BATTERY_LEVELS = 0xD36B
     /** Standard UINT8 battery level, for bodies that list it. */
     const val BATTERY_LEVEL = 0x5001
+
+    /** Movie recording elapsed time ("HH:MM:SS", movie mode only, RO). */
+    const val MOVIE_REC_ELAPSED = 0xD284
+
+    // Live view image size & quality (UINT16, RW, both still and movie).
+    const val LIVE_VIEW_QUALITY = 0xD173
+    const val LIVE_VIEW_SIZE = 0xD174
+
+    // Focus point selection. Still mode uses PTP string "X,Y,Size"; movie mode uses INT16 X & Y.
+    const val STILL_AF_POINT_ACTIVE = 0xD395
+    const val STILL_AF_POINT_LANDSCAPE = 0xD347
+    const val FOCUS_POINT_COUNT = 0xD025
+    const val MOVIE_AF_X = 0xD22A
+    const val MOVIE_AF_Y = 0xD22B
+
+    // Release / capture control (set property, then call INITIATE_CAPTURE with [0, 0]).
+    // 0xD039 (UINT32) is preferred because its movie rec codes press the dedicated Rec button.
+    const val RELEASE_CONTROL_EXT = 0xD039
+    const val EXT_S1_ON = 0x00010000
+    const val EXT_S1_OFF = 0x00000001
+    const val EXT_SHUTTER_FULL = 0x00020003
+    const val EXT_AF_ON_PRESS = 0x04000000
+    const val EXT_AF_ON_RELEASE = 0x00000400
+    const val EXT_MOVIE_REC_START = 0x00040000
+    const val EXT_MOVIE_REC_STOP = 0x00000004
+
+    // Legacy UINT16 fallback if a body does not list 0xD039.
+    const val RELEASE_CONTROL = 0xD208
+    const val LEG_S1_ON = 0x0200
+    const val LEG_S1_OFF = 0x0004
+    const val LEG_SHUTTER_FULL = 0x0304
+    const val LEG_AF_ON_PRESS = 0x9100
+    const val LEG_AF_ON_RELEASE = 0x0001
+    const val LEG_MOVIE_REC_START = 0x0804
+    const val LEG_MOVIE_REC_STOP = 0x0080
 
     const val RESPONSE_INVALID_OBJECT_HANDLE = 0x2009
     const val RESPONSE_ACCESS_DENIED = 0x200F

@@ -21,6 +21,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.lifecycleScope
 import com.ilfforever.fujisync.data.local.LocalStore
+import com.ilfforever.fujisync.data.uvc.WebcamLog
 import com.ilfforever.fujisync.ui.model.ThemeMode
 import com.ilfforever.fujisync.ui.theme.ApplySystemBars
 import com.ilfforever.fujisync.ui.theme.FujiRecipesTheme
@@ -50,8 +51,9 @@ class MonitorActivity : ComponentActivity() {
         uri?.let(viewModel.tools::importLut)
     }
 
-    private val cameraPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        viewModel.onCameraPermissionResult(granted)
+    private val monitorPermissions = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
+        WebcamLog.i("permission results: $result")
+        viewModel.onCameraPermissionResult(result.values.all { it })
     }
 
     // Its own action, so MainActivity's receiver does not also act on this answer.
@@ -64,6 +66,8 @@ class MonitorActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        WebcamLog.init(this)
+        WebcamLog.i("MonitorActivity created (restored=${savedInstanceState != null}, camera permission: ${viewModel.hasCameraPermission()})")
         enableEdgeToEdge()
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         registerUsbPermissionReceiver()
@@ -83,7 +87,7 @@ class MonitorActivity : ComponentActivity() {
                 MonitorScreen(
                     viewModel = viewModel,
                     onClose = ::finish,
-                    onRequestCameraPermission = { cameraPermission.launch(Manifest.permission.CAMERA) },
+                    onRequestCameraPermission = { monitorPermissions.launch(MONITOR_PERMISSIONS) },
                     onImportLut = { lutPicker.launch(arrayOf("*/*")) },
                 )
             }
@@ -92,10 +96,12 @@ class MonitorActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        WebcamLog.d("MonitorActivity onStart")
         viewModel.onForeground()
     }
 
     override fun onStop() {
+        WebcamLog.d("MonitorActivity onStop (finishing=$isFinishing)")
         viewModel.onBackground()
         super.onStop()
     }
@@ -125,9 +131,13 @@ class MonitorActivity : ComponentActivity() {
     }
 
     companion object {
+        // The microphone is only the key Android wants before it opens a USB camera that has one.
+        private val MONITOR_PERMISSIONS = arrayOf(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO)
         private const val ACTION_MONITOR_USB_PERMISSION = "com.ilfforever.fujisync.MONITOR_USB_PERMISSION"
 
         fun start(context: Context) {
+            WebcamLog.init(context)
+            WebcamLog.i("MonitorActivity.start requested")
             context.startActivity(Intent(context, MonitorActivity::class.java))
         }
     }

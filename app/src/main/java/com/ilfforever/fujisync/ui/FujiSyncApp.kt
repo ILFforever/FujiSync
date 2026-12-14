@@ -385,6 +385,8 @@ fun FujiSyncApp(
                             onScanErrorFaded = onScanErrorFaded,
                             howToConnectOpen = howToConnectOpen,
                             onHowToConnectOpenChange = { howToConnectOpen = it },
+                            // Fuji webcam is a developer feature for now.
+                            showWebcam = BuildConfig.DEV_TOOLS_ENABLED && state.settings.developerToolsEnabled,
                         )
                         }
                     }

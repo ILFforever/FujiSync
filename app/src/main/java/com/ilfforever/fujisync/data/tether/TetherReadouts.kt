@@ -13,7 +13,12 @@ data class TetherReadouts(
     val aperture: String? = null,
     val iso: String? = null,
     val battery: String? = null,
-)
+    val movieMode: Boolean = false,
+    val recordingElapsed: String? = null,
+) {
+    val isRecording: Boolean
+        get() = !recordingElapsed.isNullOrBlank() && recordingElapsed != "00:00:00"
+}
 
 /**
  * Reads the exposure readouts. Only GetDevicePropValue and GetDevicePropDesc: nothing here
@@ -53,10 +58,16 @@ class TetherReadoutReader(
         val iso = value(TetherProtocol.MOVIE_ISO)
         if (shutter == null && aperture == null && iso == null) return null
         movieMode = true
+        val elapsed = value(TetherProtocol.MOVIE_REC_ELAPSED)
+            ?.let(::decodePtpString)
+            ?.trim()
+            ?.takeIf { it.isNotEmpty() && it != "00:00:00" }
         return TetherReadouts(
             shutter = shutter?.let(::decodePtpString)?.let(ReadoutFormat::movieShutter),
             aperture = aperture?.let { ReadoutFormat.aperture(it.u16()) },
             iso = iso?.let { ReadoutFormat.iso(it.i32()) },
+            movieMode = true,
+            recordingElapsed = elapsed,
         )
     }
 

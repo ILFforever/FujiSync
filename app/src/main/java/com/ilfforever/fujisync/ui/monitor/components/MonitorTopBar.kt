@@ -71,7 +71,7 @@ internal fun MonitorTopBar(
 @Composable
 internal fun MonitorTitle(modifier: Modifier = Modifier) {
     Text(
-        text = "Monitor",
+        text = "Fuji webcam",
         fontFamily = SansFamily,
         fontSize = 30.sp,
         lineHeight = 36.sp,

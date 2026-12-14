@@ -8,13 +8,15 @@ import java.util.Locale
 object CaptureDiag {
     private const val PREFS = "capture_diag"
     private const val KEY = "log"
+    private const val MAX_LINES = 400
     private val fmt = SimpleDateFormat("HH:mm:ss.SSS", Locale.US)
 
     fun log(context: Context, msg: String) {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val existing = prefs.getString(KEY, "") ?: ""
         val line = "[${fmt.format(Date())}] $msg"
-        prefs.edit().putString(KEY, if (existing.isBlank()) line else "$existing\n$line").apply()
+        val lines = (if (existing.isBlank()) line else "$existing\n$line").lines()
+        prefs.edit().putString(KEY, lines.takeLast(MAX_LINES).joinToString("\n")).apply()
     }
 
     fun read(context: Context): String =

@@ -6,7 +6,7 @@
     <string name="error_camera_not_found">Camera not found. Reconnect the USB cable.</string>
     <string name="error_card_reader_mode">Camera is connected in card reader mode. Set USB mode to USB RAW CONV. / Backup Restore, then reconnect.</string>
     <string name="error_no_ptp_interface">Fujifilm camera found, but it is not exposing a PTP recipe interface. Set USB mode to USB RAW CONV. / Backup Restore.</string>
-    <string name="error_webcam_mode">Camera is in webcam mode, so its recipes can\'t be read. Open Monitor to see its picture, or set USB mode to USB RAW CONV. / Backup Restore.</string>
+    <string name="error_webcam_mode">Camera is in webcam mode, so its recipes can\'t be read. Set its USB mode to USB RAW CONV./BACKUP RESTORE.</string>
     <string name="error_no_camera_found">No camera found. Make sure USB mode is set to USB RAW CONV.</string>
     <string name="error_usb_permission_denied">USB permission denied.</string>
     <string name="error_probe_failed">Probe failed.</string>
