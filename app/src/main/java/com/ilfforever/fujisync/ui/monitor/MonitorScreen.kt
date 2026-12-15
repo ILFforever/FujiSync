@@ -63,6 +63,7 @@ fun MonitorScreen(
     onClose: () -> Unit,
     onRequestCameraPermission: () -> Unit,
     onImportLut: () -> Unit,
+    onRotate: () -> Unit,
 ) {
     val state by viewModel.state.collectAsState()
     val tools by viewModel.tools.tools.collectAsState()
@@ -148,6 +149,7 @@ fun MonitorScreen(
                     onClose = onClose,
                     modifier = Modifier.align(Alignment.TopStart).statusBarsPadding(),
                     onSettings = { settingsOpen = MonitorSettingsGroup.Tools },
+                    onRotate = onRotate,
                 )
                 if (tether && readouts.isRecording && readouts.recordingElapsed != null) {
                     RecordingBadge(
@@ -189,7 +191,7 @@ fun MonitorScreen(
             // Upright reads like a viewfinder: the picture holds the middle, shutter/AF, readouts
             // and rows sit at the bottom and the rows open the settings over the picture.
             Column(modifier = Modifier.fillMaxSize().background(Bg).statusBarsPadding()) {
-                MonitorTopBar(status = status, statusColor = statusColor, onClose = onClose)
+                MonitorTopBar(status = status, statusColor = statusColor, onClose = onClose, onRotate = onRotate)
                 Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         viewport(Modifier.fillMaxWidth())

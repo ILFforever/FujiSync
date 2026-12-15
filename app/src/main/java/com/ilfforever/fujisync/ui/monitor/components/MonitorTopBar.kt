@@ -32,6 +32,7 @@ internal fun MonitorTopBar(
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
     onSettings: (() -> Unit)? = null,
+    onRotate: (() -> Unit)? = null,
 ) {
     Row(
         modifier = modifier.fillMaxWidth().height(52.dp).padding(horizontal = 16.dp),
@@ -39,21 +40,17 @@ internal fun MonitorTopBar(
     ) {
         BackChevron(onClick = onClose, modifier = Modifier.clip(RoundedCornerShape(8.dp)))
         Spacer(Modifier.weight(1f))
+        if (onRotate != null) {
+            // Turns the page the other way up, for phones with auto-rotate off.
+            BarButton(text = "ROTATE", clickLabel = "Turn the screen", onClick = onRotate)
+            Spacer(Modifier.width(4.dp))
+        }
         if (onSettings != null) {
             // Sideways there are no rows under the picture, so the settings open from the bar.
-            Text(
-                text = "SETTINGS",
-                fontFamily = SansFamily,
-                fontWeight = FontWeight.Medium,
-                fontSize = 11.sp,
-                letterSpacing = 2.4.sp,
-                color = TextPrimary,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .clickable(onClickLabel = "Open Monitor settings", onClick = onSettings)
-                    .padding(horizontal = 10.dp, vertical = 10.dp),
-            )
+            BarButton(text = "SETTINGS", clickLabel = "Open Monitor settings", onClick = onSettings)
             Spacer(Modifier.width(12.dp))
+        } else if (onRotate != null) {
+            Spacer(Modifier.width(8.dp))
         }
         Text(
             text = status.uppercase(),
@@ -65,6 +62,22 @@ internal fun MonitorTopBar(
             modifier = Modifier.padding(end = 4.dp),
         )
     }
+}
+
+@Composable
+private fun BarButton(text: String, clickLabel: String, onClick: () -> Unit) {
+    Text(
+        text = text,
+        fontFamily = SansFamily,
+        fontWeight = FontWeight.Medium,
+        fontSize = 11.sp,
+        letterSpacing = 2.4.sp,
+        color = TextPrimary,
+        modifier = Modifier
+            .clip(RoundedCornerShape(8.dp))
+            .clickable(onClickLabel = clickLabel, onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 10.dp),
+    )
 }
 
 /** The page title, set like the Profile sub-page titles. */
