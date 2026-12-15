@@ -1,7 +1,6 @@
 package com.ilfforever.fujisync.data.update
 
 import android.content.Context
-import android.net.Uri
 import androidx.core.content.FileProvider
 import org.json.JSONObject
 import java.io.File
@@ -9,20 +8,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.util.Locale
 
-data class AppUpdateRelease(
-    val versionName: String,
-    val tagName: String,
-    val releaseName: String,
-    val body: String,
-    val assetName: String,
-    val downloadUrl: String,
-)
-
-data class DownloadedUpdate(
-    val release: AppUpdateRelease,
-    val uri: Uri,
-)
-
+/** Checks GitHub Releases for a newer APK and downloads it. Sideload (github flavor) only. */
 class GitHubReleaseUpdater(
     private val context: Context,
     private val repo: String,
@@ -110,26 +96,6 @@ class GitHubReleaseUpdater(
         }
     }
 }
-
-fun isRemoteVersionNewer(current: String, remote: String): Boolean {
-    val currentParts = current.versionParts()
-    val remoteParts = remote.versionParts()
-    val max = maxOf(currentParts.size, remoteParts.size)
-    for (i in 0 until max) {
-        val c = currentParts.getOrElse(i) { 0 }
-        val r = remoteParts.getOrElse(i) { 0 }
-        if (r != c) return r > c
-    }
-    return false
-}
-
-private fun String.versionParts(): List<Int> =
-    trim()
-        .substringBefore('-')
-        .removePrefix("v")
-        .removePrefix("V")
-        .split('.')
-        .map { part -> part.takeWhile { it.isDigit() }.toIntOrNull() ?: 0 }
 
 private fun safeFileName(name: String): String =
     name.replace(Regex("[^A-Za-z0-9._-]"), "_").ifBlank { "fujisync-update.apk" }

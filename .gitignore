@@ -55,3 +55,7 @@ PROTOCOL.md
 # ---------- Claude / Codex working files ----------
 .claude/settings.local.json
 .claude/.cache/
+
+# ---------- Stray build output and caches ----------
+app/release/
+__pycache__/

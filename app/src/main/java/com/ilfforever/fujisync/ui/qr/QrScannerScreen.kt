@@ -151,12 +151,16 @@ private fun QrScannerCameraScreen(
                     }
 
                 provider.unbindAll()
-                provider.bindToLifecycle(
-                    lifecycleOwner,
-                    CameraSelector.DEFAULT_BACK_CAMERA,
-                    preview,
-                    analysis,
-                )
+                // A device with no rear camera throws here; leave the preview empty instead of
+                // crashing (the manifest marks the camera as optional for Play).
+                runCatching {
+                    provider.bindToLifecycle(
+                        lifecycleOwner,
+                        CameraSelector.DEFAULT_BACK_CAMERA,
+                        preview,
+                        analysis,
+                    )
+                }
             },
             ContextCompat.getMainExecutor(context),
         )
