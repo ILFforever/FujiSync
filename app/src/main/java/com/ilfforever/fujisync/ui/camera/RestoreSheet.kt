@@ -168,7 +168,9 @@ fun RestoreSheet(
 
     if (confirmingDelete && meta != null) {
         DeleteConfirmDialog(
+            eyebrow = "Delete set",
             title = meta.label,
+            confirmLabel = "Delete set",
             body = "This set comes off this phone. The slots on the camera stay as they are.",
             onConfirm = {
                 FujiHaptics.perform(context, view, FujiHapticEffect.Confirm)

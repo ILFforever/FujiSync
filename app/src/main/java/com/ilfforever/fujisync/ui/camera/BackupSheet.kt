@@ -19,7 +19,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ilfforever.fujisync.domain.model.slotRangeLabel
 import com.ilfforever.fujisync.ui.camera.components.BackupReadTiles
-import com.ilfforever.fujisync.ui.camera.components.SetNameField
+import com.ilfforever.fujisync.ui.components.NameField
 import com.ilfforever.fujisync.ui.components.PopupSheet
 import com.ilfforever.fujisync.ui.components.PrimaryCTA
 import com.ilfforever.fujisync.ui.haptics.FujiHapticEffect
@@ -72,7 +72,7 @@ fun BackupSheet(
         }
 
         AnimatedVisibility(visible = !saving) {
-            SetNameField(
+            NameField(
                 caption = "Name this set",
                 value = label,
                 onValueChange = { label = it },

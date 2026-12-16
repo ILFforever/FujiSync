@@ -135,10 +135,10 @@ internal fun MyCamerasScreen(
         deletingSerial?.let { serial ->
             val name = cameraLabels[serial] ?: return@let
             DeleteConfirmDialog(
-                title = "Remove “$name”?",
-                body = "This removes the camera from your saved cameras. Library recipes and slot backups stay as they are.",
+                title = name,
+                body = "It comes off your saved cameras. Library recipes and slot backups stay as they are.",
                 confirmLabel = "Remove camera",
-                eyebrow = "REMOVE",
+                eyebrow = "Remove camera",
                 onConfirm = { onDeleteCamera(serial) },
                 onDismiss = { deletingSerial = null },
             )

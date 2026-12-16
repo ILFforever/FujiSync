@@ -15,18 +15,19 @@ import androidx.compose.ui.platform.LocalView
 import com.ilfforever.fujisync.ui.components.DeleteConfirmDialog
 import com.ilfforever.fujisync.ui.haptics.FujiHapticEffect
 import com.ilfforever.fujisync.ui.haptics.FujiHaptics
-import com.ilfforever.fujisync.ui.library.components.BulkGroupDialog
-import com.ilfforever.fujisync.ui.library.components.CreateLibraryGroupDialog
+import com.ilfforever.fujisync.ui.library.components.NewFolderSheet
+import com.ilfforever.fujisync.ui.library.components.RecipeFoldersSheet
 import com.ilfforever.fujisync.ui.library.components.LibraryFilterSheet
 import com.ilfforever.fujisync.ui.library.components.LibraryGroupEditorSheet
 import com.ilfforever.fujisync.ui.library.components.LibrarySelectionBar
+import com.ilfforever.fujisync.ui.library.components.MoveToFolderSheet
 import com.ilfforever.fujisync.ui.model.LibraryGroupStyle
 import com.ilfforever.fujisync.ui.model.LibraryGroupUiModel
 import com.ilfforever.fujisync.ui.model.LibraryRecipeUiModel
 
 /**
  * Everything the library draws over its list: the folder settings sheet, the new folder
- * and add-to-folder dialogs, the selection bar, the filter sheet and the delete check.
+ * and folder popups, the selection bar, the filter sheet and the delete check.
  */
 @Composable
 internal fun BoxScope.LibraryOverlays(
@@ -65,7 +66,7 @@ internal fun BoxScope.LibraryOverlays(
     }
 
     if (state.createGroupOpen) {
-        CreateLibraryGroupDialog(
+        NewFolderSheet(
             onDismiss = { vm.setCreateGroupOpen(false) },
             onCreate = { name ->
                 vm.createGroup(name)
@@ -99,9 +100,10 @@ internal fun BoxScope.LibraryOverlays(
     }
 
     if (state.bulkGroupOpen) {
-        BulkGroupDialog(
+        MoveToFolderSheet(
             selectedCount = state.selectedRecipeIds.size,
             groups = state.visibleGroups,
+            groupCounts = groupCounts,
             onDismiss = { vm.setBulkGroupOpen(false) },
             onSelectGroup = { groupId ->
                 haptic(FujiHapticEffect.Confirm)
@@ -114,6 +116,24 @@ internal fun BoxScope.LibraryOverlays(
                 vm.setBulkGroupOpen(false)
             },
         )
+    }
+
+    state.customGroupRecipeId?.let { recipeId ->
+        state.data.recipes.firstOrNull { it.id == recipeId }?.let { recipe ->
+            RecipeFoldersSheet(
+                recipe = recipe,
+                groups = state.visibleGroups,
+                groupCounts = groupCounts,
+                newFolderName = state.customGroupDraft,
+                onNewFolderNameChange = vm::setCustomGroupDraft,
+                onToggleFolder = { vm.changeRecipeGroup(recipe.id, it) },
+                onCreateFolder = {
+                    vm.createGroupForRecipe(recipe.id, state.customGroupDraft)
+                    vm.setCustomGroupRecipeId(null)
+                },
+                onClose = { vm.setCustomGroupRecipeId(null) },
+            )
+        }
     }
 
     if (state.filterOpen) {
@@ -147,9 +167,14 @@ internal fun BoxScope.LibraryOverlays(
     if (state.pendingBatchDelete) {
         val count = state.selectedRecipeIds.size
         DeleteConfirmDialog(
-            title = if (count == 1) "1 Recipe" else "$count Recipes",
-            body = "These recipes will be permanently removed from your library.",
-            confirmLabel = "Delete",
+            eyebrow = if (count == 1) "Delete recipe" else "Delete recipes",
+            title = if (count == 1) "1 recipe" else "$count recipes",
+            body = if (count == 1) {
+                "It comes off this phone for good. Any camera slot it was written to keeps it."
+            } else {
+                "They come off this phone for good. Any camera slot they were written to keeps them."
+            },
+            confirmLabel = if (count == 1) "Delete recipe" else "Delete recipes",
             onConfirm = {
                 vm.deleteRecipes(state.selectedRecipeIds)
                 vm.setPendingBatchDelete(false)

@@ -24,7 +24,6 @@ internal fun LibraryRecipeEntry(
     recipe: LibraryRecipeUiModel,
     state: LibraryScreenState,
     vm: LibraryViewModel,
-    groupCounts: Map<String, Int>,
     cards: LibraryCardOptions,
     onOpenItem: (LibraryRecipeUiModel) -> Unit,
 ) {
@@ -35,21 +34,11 @@ internal fun LibraryRecipeEntry(
     LibraryRecipeRow(
         recipe = recipe,
         groups = state.visibleGroups,
-        groupCounts = groupCounts,
         organizing = state.organizing,
         showImages = cards.showImages,
         showCardImageCount = cards.showCardImageCount,
         compactCards = cards.compactCards,
-        customGroupRecipeId = state.customGroupRecipeId,
-        customGroupDraft = state.customGroupDraft,
-        onCustomGroupDraftChange = vm::setCustomGroupDraft,
-        onStartCustomGroup = { vm.setCustomGroupRecipeId(recipe.id) },
-        onCloseGroupPicker = { vm.setCustomGroupRecipeId(null) },
-        onSaveCustomGroup = {
-            vm.createGroupForRecipe(recipe.id, state.customGroupDraft)
-            vm.setCustomGroupRecipeId(null)
-        },
-        onChangeGroup = { vm.changeRecipeGroup(recipe.id, it) },
+        onOpenFolders = { vm.setCustomGroupRecipeId(recipe.id) },
         selected = recipe.id in state.selectedRecipeIds,
         selectionMode = state.selectedRecipeIds.isNotEmpty(),
         onToggleSelection = { vm.toggleSelection(recipe.id) },

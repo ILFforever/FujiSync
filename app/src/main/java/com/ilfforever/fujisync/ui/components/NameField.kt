@@ -1,4 +1,4 @@
-package com.ilfforever.fujisync.ui.camera.components
+package com.ilfforever.fujisync.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -19,16 +19,19 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.ilfforever.fujisync.ui.components.IconClose
 import com.ilfforever.fujisync.ui.theme.Gold
 import com.ilfforever.fujisync.ui.theme.PanelLow
 import com.ilfforever.fujisync.ui.theme.SansFamily
@@ -37,11 +40,11 @@ import com.ilfforever.fujisync.ui.theme.TextMuted
 import com.ilfforever.fujisync.ui.theme.TextPrimary
 
 /**
- * The name box used by the back up and rename popups: a plain caption, a lifted field
+ * The name box used by the back up, rename and folder popups: a plain caption, a lifted field
  * with a gold edge and a clear button, and an optional muted hint under it.
  */
 @Composable
-internal fun SetNameField(
+internal fun NameField(
     caption: String,
     value: String,
     onValueChange: (String) -> Unit,
@@ -49,7 +52,13 @@ internal fun SetNameField(
     modifier: Modifier = Modifier,
     hint: String? = null,
     enabled: Boolean = true,
+    /** Opens the keyboard on this field when it first shows. */
+    autoFocus: Boolean = false,
 ) {
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) {
+        if (autoFocus) runCatching { focus.requestFocus() }
+    }
     Column(modifier = modifier.fillMaxWidth()) {
         Text(
             text = caption,
@@ -81,7 +90,7 @@ internal fun SetNameField(
                     imeAction = ImeAction.Done,
                 ),
                 keyboardActions = KeyboardActions(onDone = { onDone() }),
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).focusRequester(focus),
             )
             if (enabled && value.isNotEmpty()) {
                 Box(

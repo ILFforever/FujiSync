@@ -50,8 +50,8 @@ import com.ilfforever.fujisync.ui.model.RecipeUiModel
 import com.ilfforever.fujisync.ui.detail.components.RecipeDetailHeader
 import com.ilfforever.fujisync.ui.detail.components.RecipeDetailHero
 import com.ilfforever.fujisync.ui.detail.components.RecipeDetailSections
+import com.ilfforever.fujisync.ui.detail.components.WriteConfirmSheet
 import com.ilfforever.fujisync.ui.theme.Bg
-import com.ilfforever.fujisync.ui.theme.Gold
 import com.ilfforever.fujisync.ui.theme.SansFamily
 import com.ilfforever.fujisync.ui.theme.TextDim
 
@@ -263,12 +263,11 @@ fun RecipeDetailScreen(
             }
 
             if (pendingConfirmWrite) {
-                DeleteConfirmDialog(
-                    eyebrow = "WRITE TO CAMERA",
-                    title = visibleRecipe.slot,
-                    body = "\"${visibleRecipe.name}\" will overwrite the current recipe in ${visibleRecipe.slot}.",
-                    confirmLabel = "Write to ${visibleRecipe.slot}",
-                    confirmColor = Gold,
+                WriteConfirmSheet(
+                    incoming = visibleRecipe,
+                    slot = visibleRecipe.slot,
+                    current = cameraSlots.firstOrNull { it.slot == visibleRecipe.slot },
+                    cameraModel = cameraModel,
                     onConfirm = onWrite,
                     onDismiss = { pendingConfirmWrite = false },
                 )
@@ -293,9 +292,10 @@ fun RecipeDetailScreen(
 
             if (pendingDelete) {
                 DeleteConfirmDialog(
+                    eyebrow = "Delete recipe",
                     title = visibleRecipe.name,
-                    body = "This recipe will be permanently removed from your library.",
-                    confirmLabel = "Delete",
+                    body = "It comes off this phone for good. Any camera slot it was written to keeps it.",
+                    confirmLabel = "Delete recipe",
                     onConfirm = { onDelete(visibleRecipe) },
                     onDismiss = { pendingDelete = false },
                 )

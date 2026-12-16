@@ -34,6 +34,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -91,11 +92,13 @@ internal fun PopupSheet(
     var visible by remember { mutableStateOf(!motionEnabled) }
     val context = LocalContext.current
     val view = LocalView.current
+    // The close below is remembered once, so read the newest onDismiss when it runs.
+    val latestOnDismiss by rememberUpdatedState(onDismiss)
 
     fun close(playHaptic: Boolean) {
         if (playHaptic) FujiHaptics.perform(context, view, FujiHapticEffect.SheetDismiss)
-        if (!motionEnabled) { onDismiss(); return }
-        scope.launch { visible = false; delay(180); onDismiss() }
+        if (!motionEnabled) { latestOnDismiss(); return }
+        scope.launch { visible = false; delay(180); latestOnDismiss() }
     }
     val sheetScope = remember { PopupSheetScope { close(it) } }
     fun tryDismiss() { if (dismissible) close(true) }

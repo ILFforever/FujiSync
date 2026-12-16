@@ -453,9 +453,9 @@ internal fun BoxScope.AppOverlays(
     if (showDiscardEditorDialog) {
         DeleteConfirmDialog(
             title = "Discard changes?",
-            body = "This recipe draft has unsaved changes. You can keep editing or discard the draft.",
-            confirmLabel = "Discard",
-            eyebrow = "DISCARD",
+            body = "This draft has changes that aren't saved. Close this to keep editing.",
+            confirmLabel = "Discard changes",
+            eyebrow = "Unsaved changes",
             onConfirm = onDiscardConfirm,
             onDismiss = onDiscardDismiss,
         )

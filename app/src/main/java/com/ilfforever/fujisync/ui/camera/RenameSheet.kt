@@ -12,7 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
-import com.ilfforever.fujisync.ui.camera.components.SetNameField
+import com.ilfforever.fujisync.ui.components.NameField
 import com.ilfforever.fujisync.ui.components.PopupSheet
 import com.ilfforever.fujisync.ui.components.PrimaryCTA
 import com.ilfforever.fujisync.ui.haptics.FujiHapticEffect
@@ -39,7 +39,7 @@ internal fun RenameSheet(
             onConfirm(label.trim())
             sheet.dismiss(playHaptic = false)
         }
-        SetNameField(
+        NameField(
             caption = "Set name",
             value = label,
             onValueChange = { label = it },

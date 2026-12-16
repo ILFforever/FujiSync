@@ -33,13 +33,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.ilfforever.fujisync.ui.components.DeleteConfirmDialog
 import com.ilfforever.fujisync.ui.components.PrimaryCTA
 import com.ilfforever.fujisync.ui.components.SectionLabel
 import com.ilfforever.fujisync.ui.detail.components.SyncSlotRow
+import com.ilfforever.fujisync.ui.detail.components.WriteConfirmSheet
 import com.ilfforever.fujisync.ui.model.RecipeUiModel
 import com.ilfforever.fujisync.ui.theme.Border
-import com.ilfforever.fujisync.ui.theme.Gold
 import com.ilfforever.fujisync.ui.theme.PanelLow
 import com.ilfforever.fujisync.ui.theme.SansFamily
 import com.ilfforever.fujisync.ui.theme.TextMuted
@@ -172,12 +171,11 @@ internal fun SyncToCameraSheet(
     }
 
     if (confirmingWrite) {
-        DeleteConfirmDialog(
-            eyebrow = "WRITE TO CAMERA",
-            title = selectedSlot,
-            body = slotReplacement(selectedSlot, recipe, slotMap[selectedSlot]).text(),
-            confirmLabel = "Write to $selectedSlot",
-            confirmColor = Gold,
+        WriteConfirmSheet(
+            incoming = recipe,
+            slot = selectedSlot,
+            current = slotMap[selectedSlot],
+            cameraModel = cameraModel,
             onConfirm = { onWriteToSlot(selectedSlot) },
             onDismiss = { confirmingWrite = false },
         )

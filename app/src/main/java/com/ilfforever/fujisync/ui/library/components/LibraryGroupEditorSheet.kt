@@ -291,8 +291,9 @@ internal fun LibraryGroupEditorSheet(
     if (pendingDeleteGroup) {
         DeleteConfirmDialog(
             title = group,
-            body = "This folder will be deleted. The recipes inside stay in your library.",
-            confirmLabel = "Delete Folder",
+            eyebrow = "Delete folder",
+            body = "The folder goes. The recipes in it stay in your library.",
+            confirmLabel = "Delete folder",
             onConfirm = onDelete,
             onDismiss = { pendingDeleteGroup = false },
         )
