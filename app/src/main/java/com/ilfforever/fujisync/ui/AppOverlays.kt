@@ -356,7 +356,7 @@ internal fun BoxScope.AppOverlays(
     }
 
     state.shutterCount?.let { count ->
-        ShutterCheckResultDialog(count = count, onDismiss = onShutterCheckDismiss)
+        ShutterCountSheet(count = count, onReadAnother = onShutterCheckRetry, onDismiss = onShutterCheckDismiss)
     }
 
     AnimatedVisibility(
@@ -473,7 +473,7 @@ internal fun BoxScope.AppOverlays(
     }
 
     cameraDetail?.let { (_, cam) ->
-        CameraDetailModal(
+        CameraDetailSheet(
             camera = cam,
             name = cameraLabel,
             onRename = onCameraRename,

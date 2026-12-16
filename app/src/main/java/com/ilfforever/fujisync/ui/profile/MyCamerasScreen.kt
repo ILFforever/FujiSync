@@ -1,6 +1,5 @@
 package com.ilfforever.fujisync.ui.profile
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,7 +22,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ilfforever.fujisync.ui.components.DeleteConfirmDialog
 import com.ilfforever.fujisync.ui.profile.components.CameraActionSheet
-import com.ilfforever.fujisync.ui.profile.components.CameraRenameDialog
+import com.ilfforever.fujisync.ui.profile.components.CameraRenameSheet
 import com.ilfforever.fujisync.ui.profile.components.LastCameraHero
 import com.ilfforever.fujisync.ui.profile.components.ProfileGroupLabel
 import com.ilfforever.fujisync.ui.profile.components.ProfileInsetDivider
@@ -56,8 +55,6 @@ internal fun MyCamerasScreen(
     var menuSerial by remember { mutableStateOf<String?>(null) }
     var renamingSerial by remember { mutableStateOf<String?>(null) }
     var deletingSerial by remember { mutableStateOf<String?>(null) }
-
-    BackHandler(enabled = menuSerial != null) { menuSerial = null }
 
     val hero = pickProfileCamera(
         labels = cameraLabels,
@@ -104,6 +101,7 @@ internal fun MyCamerasScreen(
             val name = cameraLabels[serial] ?: return@let
             CameraActionSheet(
                 name = name,
+                model = cameraModels[serial] ?: activeCameraModel.takeIf { serial == activeCameraSerial },
                 onRename = {
                     renamingSerial = serial
                     menuSerial = null
@@ -122,7 +120,7 @@ internal fun MyCamerasScreen(
 
         renamingSerial?.let { serial ->
             val currentName = cameraLabels[serial] ?: return@let
-            CameraRenameDialog(
+            CameraRenameSheet(
                 currentName = currentName,
                 onSave = { newName ->
                     onRenameCameraLabel(serial, newName)
