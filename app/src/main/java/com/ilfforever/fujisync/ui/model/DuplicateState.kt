@@ -18,6 +18,8 @@ data class SmartRefResult(
     val matchKind: DuplicateMatchKind,
     val localImageUri: String,
     val isAlreadyRef: Boolean = false,
+    /** The settings read from the photo, compared with [matchedRecipe] on the result sheet. */
+    val photoRecipe: RecipeUiModel? = null,
 )
 
 

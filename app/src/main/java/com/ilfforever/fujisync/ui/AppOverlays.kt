@@ -32,7 +32,7 @@ import com.ilfforever.fujisync.BuildConfig
 import com.ilfforever.fujisync.ui.camera.CameraCardUiModel
 import com.ilfforever.fujisync.ui.camera.CameraImageTunerScreen
 import com.ilfforever.fujisync.ui.components.DeleteConfirmDialog
-import com.ilfforever.fujisync.ui.components.DuplicateDialog
+import com.ilfforever.fujisync.ui.components.DuplicateSheet
 import com.ilfforever.fujisync.ui.detail.RecipeDetailScreen
 import com.ilfforever.fujisync.ui.editor.RecipeEditorScreen
 import com.ilfforever.fujisync.ui.model.RecipeUiModel
@@ -482,7 +482,7 @@ internal fun BoxScope.AppOverlays(
     }
 
     state.library.duplicateDialog?.let { dialog ->
-        DuplicateDialog(
+        DuplicateSheet(
             dialog = dialog,
             onSaveAsNew = onDuplicateSaveAsNew,
             onUpdateExisting = { onDuplicateUpdateExisting(dialog.topMatch.libraryRecipe.id) },
@@ -491,7 +491,7 @@ internal fun BoxScope.AppOverlays(
     }
 
     if (BuildConfig.UPDATER_ENABLED && state.update.showUpdateDialog) {
-        com.ilfforever.fujisync.ui.components.UpdateAvailableDialog(
+        com.ilfforever.fujisync.ui.components.UpdateSheet(
             update = state.update,
             onUpdate = onInstallUpdate,
             onDismiss = onDismissUpdateDialog,

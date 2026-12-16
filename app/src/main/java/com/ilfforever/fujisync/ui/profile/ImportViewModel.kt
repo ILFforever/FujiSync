@@ -194,6 +194,7 @@ class ImportViewModel @Inject constructor(
                                 matchKind = match.kind,
                                 localImageUri = localImageUri,
                                 isAlreadyRef = isAlreadyRef,
+                                photoRecipe = uiModel,
                             ),
                         )
                     }
