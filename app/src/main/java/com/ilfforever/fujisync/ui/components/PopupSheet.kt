@@ -9,25 +9,17 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -36,15 +28,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.ilfforever.fujisync.ui.adaptive.SheetPlacement
 import com.ilfforever.fujisync.ui.adaptive.alignment
 import com.ilfforever.fujisync.ui.adaptive.enter
@@ -55,10 +44,7 @@ import com.ilfforever.fujisync.ui.adaptive.sheetPlacement
 import com.ilfforever.fujisync.ui.haptics.FujiHapticEffect
 import com.ilfforever.fujisync.ui.haptics.FujiHaptics
 import com.ilfforever.fujisync.ui.theme.Border
-import com.ilfforever.fujisync.ui.theme.SansFamily
 import com.ilfforever.fujisync.ui.theme.SheetBg
-import com.ilfforever.fujisync.ui.theme.TextMuted
-import com.ilfforever.fujisync.ui.theme.TextPrimary
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -151,61 +137,6 @@ internal fun PopupSheet(
                     content(sheetScope)
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun PopupSheetHeader(
-    label: String,
-    title: String?,
-    line: String?,
-    onClose: () -> Unit,
-    closeEnabled: Boolean,
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.Top,
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            SectionLabel(text = label)
-            if (title != null) {
-                Text(
-                    text = title,
-                    fontFamily = SansFamily,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 24.sp,
-                    lineHeight = 30.sp,
-                    color = TextPrimary,
-                    modifier = Modifier.padding(top = 6.dp),
-                )
-            }
-            if (line != null) {
-                Text(
-                    text = line,
-                    fontFamily = SansFamily,
-                    fontSize = 13.sp,
-                    lineHeight = 19.sp,
-                    color = TextMuted,
-                    modifier = Modifier.padding(top = 2.dp),
-                )
-            }
-        }
-        Box(
-            modifier = Modifier
-                .offset(x = 8.dp, y = (-6).dp)
-                .size(40.dp)
-                .clip(CircleShape)
-                .clickable(enabled = closeEnabled, onClick = onClose),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                IconClose,
-                contentDescription = "Close",
-                tint = if (closeEnabled) TextMuted else TextMuted.copy(alpha = 0.35f),
-                modifier = Modifier.size(18.dp),
-            )
         }
     }
 }

@@ -30,7 +30,7 @@ import androidx.compose.ui.unit.sp
 import com.ilfforever.fujisync.ui.monitor.components.ActionStatusNote
 import com.ilfforever.fujisync.ui.monitor.components.LastShotButton
 import com.ilfforever.fujisync.ui.monitor.components.MonitorControls
-import com.ilfforever.fujisync.ui.monitor.components.MonitorExposureSheet
+import com.ilfforever.fujisync.ui.monitor.components.MonitorExposureScale
 import com.ilfforever.fujisync.ui.monitor.components.MonitorReadouts
 import com.ilfforever.fujisync.ui.monitor.components.MonitorSettingsGroup
 import com.ilfforever.fujisync.ui.monitor.components.MonitorSetupGuide
@@ -245,14 +245,13 @@ fun MonitorScreen(
         if (shotsOpen) {
             MonitorShotsOverlay(viewModel = viewModel, sideways = sideways, onDismiss = { shotsOpen = false })
         }
-    }
-
-    state.exposurePicker?.let { picker ->
-        MonitorExposureSheet(
-            picker = picker,
-            onSelect = viewModel::selectExposureOption,
-            onDismiss = viewModel::dismissExposurePicker,
-        )
+        state.exposurePicker?.let { picker ->
+            MonitorExposureScale(
+                picker = picker,
+                onSelect = viewModel::selectExposureOption,
+                onDismiss = viewModel::dismissExposurePicker,
+            )
+        }
     }
 }
 
