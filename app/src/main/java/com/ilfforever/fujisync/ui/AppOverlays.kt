@@ -33,6 +33,7 @@ import com.ilfforever.fujisync.ui.camera.CameraCardUiModel
 import com.ilfforever.fujisync.ui.camera.CameraImageTunerScreen
 import com.ilfforever.fujisync.ui.components.DeleteConfirmDialog
 import com.ilfforever.fujisync.ui.components.DuplicateSheet
+import com.ilfforever.fujisync.ui.components.ReadingScreen
 import com.ilfforever.fujisync.ui.detail.RecipeDetailScreen
 import com.ilfforever.fujisync.ui.editor.RecipeEditorScreen
 import com.ilfforever.fujisync.ui.model.RecipeUiModel
@@ -280,7 +281,7 @@ internal fun BoxScope.AppOverlays(
     }
 
     if (state.exifImportLoading) {
-        ExifImportLoadingScreen()
+        ReadingScreen("Import photo", "Reading the photo", "Looking for its recipe settings.")
     }
 
     if (state.camera.restoringSlots) {
@@ -308,7 +309,7 @@ internal fun BoxScope.AppOverlays(
     }
 
     if (state.ocrImportLoading) {
-        ExifImportLoadingScreen(eyebrow = "READING IMAGE", subtitle = "Scanning for recipe settings")
+        ReadingScreen("Scan screenshot", "Reading the screenshot", "Looking for recipe settings.")
     }
 
     state.ocrImportError?.let { error ->
@@ -331,7 +332,7 @@ internal fun BoxScope.AppOverlays(
     }
 
     if (state.qrImportLoading) {
-        ExifImportLoadingScreen(eyebrow = "READING QR", subtitle = "Importing shared recipe")
+        ReadingScreen("Shared recipe", "Reading the QR code", "Bringing in the shared recipe.")
     }
 
     state.qrImportError?.let { error ->
@@ -343,7 +344,7 @@ internal fun BoxScope.AppOverlays(
     }
 
     if (state.shutterCheckLoading) {
-        ExifImportLoadingScreen(eyebrow = "READING IMAGE", subtitle = "Checking shutter count")
+        ReadingScreen("Shutter count", "Reading the photo", "Checking the shutter count.")
     }
 
     state.shutterCheckError?.let { error ->
@@ -375,7 +376,7 @@ internal fun BoxScope.AppOverlays(
     }
 
     if (state.smartRefLoading) {
-        ExifImportLoadingScreen(eyebrow = "READING PHOTO", subtitle = "Matching to your library")
+        ReadingScreen("Smart reference", "Reading the photo", "Matching it to your library.")
     }
 
     state.smartRefError?.let { error ->
