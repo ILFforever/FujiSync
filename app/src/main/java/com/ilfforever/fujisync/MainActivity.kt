@@ -272,14 +272,19 @@ class MainActivity : ComponentActivity() {
                     onSmartRefCreateNew = importVm::handleSmartRefCreateNew,
                     )
 
-                    AnimatedVisibility(
-                        visible = !combinedState.settings.disclaimerAccepted,
-                        enter = fadeIn(tween(220, easing = FastOutSlowInEasing)) +
-                                slideInVertically(tween(360, easing = FastOutSlowInEasing)) { it },
-                        exit = fadeOut(tween(220, easing = FastOutSlowInEasing)) +
-                               slideOutVertically(tween(300, easing = FastOutSlowInEasing)) { it },
-                    ) {
-                        DisclaimerScreen(onAccept = viewModel::handleDisclaimerAccepted)
+                    // Only once settings are read: before that disclaimerAccepted is the default
+                    // false, which would put the terms page up on every launch. Entering with
+                    // visible already true shows it in place, so the splash lands on a still title.
+                    if (combinedState.settingsLoaded) {
+                        AnimatedVisibility(
+                            visible = !combinedState.settings.disclaimerAccepted,
+                            enter = fadeIn(tween(220, easing = FastOutSlowInEasing)) +
+                                    slideInVertically(tween(360, easing = FastOutSlowInEasing)) { it },
+                            exit = fadeOut(tween(220, easing = FastOutSlowInEasing)) +
+                                   slideOutVertically(tween(300, easing = FastOutSlowInEasing)) { it },
+                        ) {
+                            DisclaimerScreen(onAccept = viewModel::handleDisclaimerAccepted)
+                        }
                     }
 
                     // Drawn over the app, which is already laid out, so it can hand the mark
@@ -287,6 +292,7 @@ class MainActivity : ComponentActivity() {
                     if (showSplash) {
                         SplashScreen(
                             handoff = splashHandoff,
+                            ready = combinedState.settingsLoaded,
                             onComplete = {
                                 splashHandoff.revealed = true
                                 showSplash = false

@@ -20,6 +20,7 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -185,7 +186,8 @@ class TetherMonitorSession(
         val readouts = TetherReadoutReader(connection, info)
         val controls = TetherControls(connection, info)
         val runner = TetherCommandRunner(controls, live, _state, ::fail)
-        val watcher = ShotWatcher(connection, store, shots)
+        val streamContext = coroutineContext
+        val watcher = ShotWatcher(connection, store, shots, stillRunning = { streamContext.isActive })
         runCatching { controls.readLiveViewSettings() }.getOrNull()?.let { lv ->
             _state.update { it.copy(liveViewSettings = lv) }
         }
