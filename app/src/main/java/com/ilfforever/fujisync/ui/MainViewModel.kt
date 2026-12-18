@@ -867,9 +867,10 @@ class MainViewModel @Inject constructor(
     private fun loadPersistedState() {
         libraryHolder.load()
         viewModelScope.launch {
+            // loadSettings falls back to defaults on a missing or unreadable file.
             val settings = withContext(Dispatchers.IO) { localStore.loadSettings() }
             libraryHolder.maxReferenceImages = settings.maxReferenceImages
-            _uiState.update { it.copy(settings = settings) }
+            _uiState.update { it.copy(settings = settings, settingsLoaded = true) }
         }
     }
 

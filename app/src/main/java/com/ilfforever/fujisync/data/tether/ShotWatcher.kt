@@ -7,6 +7,7 @@ import com.ilfforever.fujisync.data.usb.OpenPtpConnection
 import com.ilfforever.fujisync.data.usb.PtpEventCodes
 import com.ilfforever.fujisync.data.usb.pollEvent
 import com.ilfforever.fujisync.data.uvc.WebcamLog
+import kotlinx.coroutines.CancellationException
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
@@ -26,9 +27,11 @@ internal class ShotWatcher(
     private val connection: OpenPtpConnection,
     store: TetherShotStore,
     private val feed: ShotFeed,
+    /** False once the Monitor page has closed, so a long copy stops instead of holding USB. */
+    stillRunning: () -> Boolean,
 ) {
     private val tracker = NewShotTracker()
-    private val receiver = ShotReceiver(connection, store, tracker, feed.sink)
+    private val receiver = ShotReceiver(connection, store, tracker, feed.sink, stillRunning)
     private var needsBaseline = true
     private var lastPoll = 0L
     private var failures = 0
@@ -77,6 +80,8 @@ internal class ShotWatcher(
                 }
             }
             failures = 0
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             WebcamLog.w("monitor shots: USB error while looking for new files: ${e.message}")
             backOff(now)
