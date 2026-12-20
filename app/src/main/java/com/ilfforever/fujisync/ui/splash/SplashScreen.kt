@@ -14,7 +14,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -31,6 +34,7 @@ import com.ilfforever.fujisync.ui.components.BrandTitle
 import com.ilfforever.fujisync.ui.theme.Bg
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -55,7 +59,13 @@ private val NameGap = 22.dp
  * real mark and name have taken over.
  */
 @Composable
-fun SplashScreen(handoff: SplashHandoff, onComplete: () -> Unit) {
+fun SplashScreen(
+    handoff: SplashHandoff,
+    onComplete: () -> Unit,
+    /** False until the page under the splash knows whether it is the terms page or the app. */
+    ready: Boolean = true,
+) {
+    val latestReady by rememberUpdatedState(ready)
     val intro = remember { Animatable(0f) }
     val travel = remember { Animatable(0f) }
     val veil = remember { Animatable(1f) }
@@ -69,6 +79,12 @@ fun SplashScreen(handoff: SplashHandoff, onComplete: () -> Unit) {
         delay(DOT_AT_MS - INTRO_MS)
         dot.animateTo(1f, tween(DOT_MS, easing = ArriveEasing))
         delay(HOLD_AFTER_DOT_MS)
+        // On a slow start, wait for settings so the name lands on the page that stays, then give
+        // that page one frame to lay out and report where its title is.
+        if (!latestReady) {
+            snapshotFlow { latestReady }.first { it }
+            withFrameNanos { }
+        }
         markTarget = handoff.target(SplashSlot.Mark)
         titleTarget = handoff.target(SplashSlot.Title)
         coroutineScope {

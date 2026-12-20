@@ -12,7 +12,6 @@ import android.hardware.usb.UsbDevice
 import android.hardware.usb.UsbManager
 import android.os.Build
 import android.os.Bundle
-import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -71,7 +70,6 @@ class MonitorActivity : ComponentActivity() {
         WebcamLog.init(this)
         WebcamLog.i("MonitorActivity created (restored=${savedInstanceState != null}, camera permission: ${viewModel.hasCameraPermission()})")
         enableEdgeToEdge()
-        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         registerUsbPermissionReceiver()
 
         // Same theme as the rest of the app, read before the first frame is drawn.
