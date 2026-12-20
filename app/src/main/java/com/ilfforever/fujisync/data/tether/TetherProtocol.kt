@@ -29,6 +29,13 @@ object TetherProtocol {
     const val MOVIE_SHUTTER = 0xD241
     const val MOVIE_ISO = 0xD242
 
+    // Look of the picture. Standard PTP codes for exposure compensation (INT16, thousandths of a
+    // stop) and white balance (UINT16, Fujifilm's mode values), and Fujifilm's film simulation
+    // (UINT16, 1 Provia to 20 Reala Ace). From libgphoto2's Fujifilm list; not yet tried on the X-H2.
+    const val EXPOSURE_BIAS = 0x5010
+    const val WHITE_BALANCE = 0x5005
+    const val FILM_SIMULATION = 0xD001
+
     /** PTP string "<body%>,<grip1%>,<grip2%>", in both modes. The X-H2 does not list 0x5001. */
     const val BATTERY_LEVELS = 0xD36B
     /** Standard UINT8 battery level, for bodies that list it. */

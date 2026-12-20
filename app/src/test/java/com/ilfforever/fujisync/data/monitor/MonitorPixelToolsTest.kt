@@ -45,6 +45,24 @@ class MonitorPixelToolsTest {
     }
 
     @Test
+    fun peakingIgnoresASingleNoisyPixelAtMediumSensitivity() {
+        val w = 5
+        val h = 5
+        val luma = IntArray(w * h) { 100 }
+        luma[2 * w + 2] = 140 // one pixel 40 levels brighter, like sensor noise
+        val pixels = IntArray(w * h)
+        FocusPeaking.apply(pixels, luma, w, h, threshold = PeakingLevel.Medium.threshold, color = 7)
+        assertEquals(0, pixels.count { it == 7 })
+    }
+
+    @Test
+    fun peakingMonochromeTurnsThePictureGray() {
+        val pixels = intArrayOf(0xFFFF0000.toInt())
+        FocusPeaking.monochrome(pixels, intArrayOf(54))
+        assertEquals(gray(54), pixels[0])
+    }
+
+    @Test
     fun histogramCountsEverySecondPixel() {
         val bins = Scopes.histogram(intArrayOf(0, 0, 255, 255))
         assertEquals(1, bins[0])
@@ -72,5 +90,16 @@ class MonitorPixelToolsTest {
         val r = guideRect(300f, 200f, 2.39f)
         assertEquals(300f, r.width, 0.01f)
         assertEquals(125.52f, r.height, 0.01f)
+    }
+
+    @Test
+    fun vectorscopePutsGreyInTheMiddleAndRedUpLeft() {
+        val half = 64f
+        val radius = 63f
+        assertEquals(64 to 64, Scopes.vectorPoint(0xFF808080.toInt(), half, radius))
+        val (rx, ry) = Scopes.vectorPoint(0xFFFF0000.toInt(), half, radius)
+        assert(rx < 64 && ry < 64) { "red at $rx,$ry" }
+        val (bx, _) = Scopes.vectorPoint(0xFF0000FF.toInt(), half, radius)
+        assert(bx > 64) { "blue at $bx" }
     }
 }

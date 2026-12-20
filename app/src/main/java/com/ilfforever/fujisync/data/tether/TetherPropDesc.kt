@@ -6,11 +6,14 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.math.roundToInt
 
-/** Exposure controls the user can tap to adjust on the Monitor page. */
+/** Camera settings the user can tap to adjust on the Monitor page, each picked on the sliding scale. */
 enum class TetherExposureControl(val title: String) {
     Shutter("Shutter speed"),
     Aperture("Aperture"),
     Iso("ISO"),
+    ExposureComp("Exposure compensation"),
+    WhiteBalance("White balance"),
+    FilmSimulation("Film simulation"),
 }
 
 /** One legal value returned by the camera's GetDevicePropDesc, ready to display and write back. */
@@ -149,6 +152,9 @@ internal object TetherWire {
         }
         TetherExposureControl.Aperture -> payload.u16()?.let(ReadoutFormat::aperture)
         TetherExposureControl.Iso -> payload.i32()?.let(ReadoutFormat::iso)
+        TetherExposureControl.ExposureComp -> payload.i16()?.let(CameraLookFormat::exposureComp)
+        TetherExposureControl.WhiteBalance -> payload.u16()?.let { CameraLookFormat.whiteBalance(it) ?: "Mode %04X".format(it) }
+        TetherExposureControl.FilmSimulation -> payload.u16()?.let { CameraLookFormat.filmSimulation(it) ?: "Film $it" }
     }
 
     /**
@@ -198,6 +204,9 @@ internal object TetherWire {
         TYPE_INT32, TYPE_UINT32 -> raw.i32()
         else -> null
     }
+
+    private fun ByteArray.i16(): Int? =
+        if (size >= 2) ByteBuffer.wrap(this).order(ByteOrder.LITTLE_ENDIAN).short.toInt() else null
 
     private fun ByteArray.u16(): Int? =
         if (size >= 2) ByteBuffer.wrap(this).order(ByteOrder.LITTLE_ENDIAN).short.toInt() and 0xFFFF else null

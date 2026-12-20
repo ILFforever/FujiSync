@@ -33,6 +33,8 @@ internal fun MonitorTopBar(
     modifier: Modifier = Modifier,
     onSettings: (() -> Unit)? = null,
     onRotate: (() -> Unit)? = null,
+    onZoom: (() -> Unit)? = null,
+    zoomLabel: String? = null,
 ) {
     Row(
         modifier = modifier.fillMaxWidth().height(52.dp).padding(horizontal = 16.dp),
@@ -40,6 +42,11 @@ internal fun MonitorTopBar(
     ) {
         BackChevron(onClick = onClose, modifier = Modifier.clip(RoundedCornerShape(8.dp)))
         Spacer(Modifier.weight(1f))
+        if (onZoom != null) {
+            // Punch-in to check focus: each tap steps whole frame, 2x, 4x.
+            BarButton(text = zoomLabel?.let { "ZOOM $it" } ?: "ZOOM", clickLabel = "Change the zoom", onClick = onZoom)
+            Spacer(Modifier.width(4.dp))
+        }
         if (onRotate != null) {
             // Turns the page the other way up, for phones with auto-rotate off.
             BarButton(text = "ROTATE", clickLabel = "Turn the screen", onClick = onRotate)

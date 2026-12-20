@@ -1,6 +1,6 @@
 package com.ilfforever.fujisync.data.monitor
 
-/** Brightness histogram and waveform from a frame's luma. Pure, so it is unit tested. */
+/** Brightness histogram, waveform and vectorscope from a frame. Pure, so it is unit tested. */
 internal object Scopes {
 
     /** Count of pixels at each brightness, 0 to 255. Every [step]th pixel is enough to judge exposure. */
@@ -39,5 +39,48 @@ internal object Scopes {
                 (alpha shl 24) or 0x00FFFFFF
             }
         }
+    }
+
+    /**
+     * A vectorscope as [size] by [size] ARGB pixels: each pixel's colour plotted by its blue and
+     * red difference (Rec. 709), so hue is the angle and saturation the distance from the middle.
+     * Red sits up and to the left, blue to the right, as on a broadcast scope. Every [step]th
+     * pixel is enough for a picture of where the colours are.
+     */
+    fun vectorscope(pixels: IntArray, size: Int, step: Int = 3): IntArray {
+        val counts = IntArray(size * size)
+        val half = size / 2f
+        val radius = half - 1f
+        var plotted = 0
+        var i = 0
+        while (i < pixels.size) {
+            val (x, y) = vectorPoint(pixels[i], half, radius)
+            counts[y * size + x]++
+            plotted++
+            i += step
+        }
+        // A spot lit by this share of the plotted pixels shows at full strength.
+        val full = (plotted / (size * 2f)).coerceAtLeast(1f)
+        return IntArray(counts.size) { k ->
+            val c = counts[k]
+            if (c == 0) 0 else {
+                val alpha = (70 + 185 * (c / full).coerceAtMost(1f)).toInt()
+                (alpha shl 24) or 0x00FFFFFF
+            }
+        }
+    }
+
+    /** Where one ARGB pixel lands on a vectorscope with its middle at [half] and edge at [radius]. */
+    fun vectorPoint(argb: Int, half: Float, radius: Float): Pair<Int, Int> {
+        val r = (argb shr 16) and 0xFF
+        val g = (argb shr 8) and 0xFF
+        val b = argb and 0xFF
+        val y = 0.2126f * r + 0.7152f * g + 0.0722f * b
+        val cb = (b - y) / 1.8556f
+        val cr = (r - y) / 1.5748f
+        val max = (2 * half - 1).toInt()
+        val x = (half + cb / 127.5f * radius).toInt().coerceIn(0, max)
+        val row = (half - cr / 127.5f * radius).toInt().coerceIn(0, max)
+        return x to row
     }
 }

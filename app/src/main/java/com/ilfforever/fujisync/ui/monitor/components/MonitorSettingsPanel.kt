@@ -1,5 +1,6 @@
 package com.ilfforever.fujisync.ui.monitor.components
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -42,7 +43,13 @@ internal fun ColumnScope.MonitorSettingsPanel(
         onClose = onDone,
         modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 18.dp),
     )
-    Row(modifier = Modifier.fillMaxWidth().padding(start = 10.dp, end = 10.dp, top = 4.dp)) {
+    // Five groups can be wider than a phone held upright, so the names scroll sideways.
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .padding(start = 10.dp, end = 10.dp, top = 4.dp),
+    ) {
         groups.forEach { group ->
             val on = group == open
             Text(

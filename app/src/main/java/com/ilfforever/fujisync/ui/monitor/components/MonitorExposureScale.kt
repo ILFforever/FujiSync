@@ -35,6 +35,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -50,10 +51,13 @@ import com.ilfforever.fujisync.ui.theme.SansFamily
 import com.ilfforever.fujisync.ui.theme.TextMuted
 
 private val StopWidth = 76.dp
+/** White balance and film simulation names are words, not numbers, so their stops are wider. */
+private val WideStopWidth = 120.dp
 private val PanelMaxWidth = 560.dp
 
 /**
- * Shutter speed, aperture or ISO as a sliding scale along the bottom, so the live picture stays
+ * A camera setting (shutter speed, aperture, ISO, exposure compensation, white balance or film
+ * simulation) as a sliding scale along the bottom, so the live picture stays
  * in view while it changes. The camera's value sits in the middle in gold; a tap on another stop
  * sets it. When the camera's dial or an auto mode is in charge, the value shows with a short note.
  */
@@ -103,6 +107,7 @@ internal fun MonitorExposureScale(
                 else -> {
                     ExposureStops(
                         options = scaleOrder(picker.control, picker.options),
+                        stopWidth = if (picker.control.isNamed) WideStopWidth else StopWidth,
                         onPick = { onSelect(picker.control, it.payload) },
                     )
                     ScaleNote("Slide the scale, then tap a value to set it on the camera.", center = true)
@@ -113,19 +118,19 @@ internal fun MonitorExposureScale(
 }
 
 @Composable
-private fun ExposureStops(options: List<TetherPropOption>, onPick: (TetherPropOption) -> Unit) {
+private fun ExposureStops(options: List<TetherPropOption>, stopWidth: Dp, onPick: (TetherPropOption) -> Unit) {
     val start = options.indexOfFirst { it.selected }.coerceAtLeast(0)
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = start)
     BoxWithConstraints(modifier = Modifier.fillMaxWidth().padding(top = 18.dp).height(64.dp)) {
         // Side padding lets the first and last stops reach the middle, where the current one sits.
-        val side = ((maxWidth - StopWidth) / 2).coerceAtLeast(0.dp)
+        val side = ((maxWidth - stopWidth) / 2).coerceAtLeast(0.dp)
         LazyRow(
             state = listState,
             contentPadding = PaddingValues(horizontal = side),
             modifier = Modifier.fillMaxSize(),
         ) {
             itemsIndexed(options, key = { index, option -> "$index:${option.label}" }) { _, option ->
-                ScaleStop(option, onClick = { onPick(option) })
+                ScaleStop(option, width = stopWidth, onClick = { onPick(option) })
             }
         }
         Box(
@@ -142,11 +147,11 @@ private fun ExposureStops(options: List<TetherPropOption>, onPick: (TetherPropOp
 }
 
 @Composable
-private fun ScaleStop(option: TetherPropOption, onClick: () -> Unit) {
+private fun ScaleStop(option: TetherPropOption, width: Dp, onClick: () -> Unit) {
     val on = option.selected
     Column(
         modifier = Modifier
-            .width(StopWidth)
+            .width(width)
             .height(64.dp)
             .semantics { selected = on }
             .clickable(role = Role.Button, onClickLabel = "Set ${option.label}", onClick = onClick)
@@ -173,14 +178,19 @@ private fun ScaleStop(option: TetherPropOption, onClick: () -> Unit) {
 
 @Composable
 private fun LockedNote(control: TetherExposureControl) {
-    val what = when (control) {
-        TetherExposureControl.Shutter -> "shutter speed"
-        TetherExposureControl.Aperture -> "aperture"
-        TetherExposureControl.Iso -> "ISO"
+    val text = when (control) {
+        TetherExposureControl.Shutter -> lockedByDial("shutter speed")
+        TetherExposureControl.Aperture -> lockedByDial("aperture")
+        TetherExposureControl.Iso -> lockedByDial("ISO")
+        TetherExposureControl.ExposureComp ->
+            "The camera isn't taking exposure compensation from here right now. " +
+                "In manual exposure with a fixed ISO there is nothing for it to change."
+        TetherExposureControl.WhiteBalance, TetherExposureControl.FilmSimulation ->
+            "The camera isn't taking the ${control.title.lowercase()} from here right now. " +
+                "A custom setting or a mode on the camera may be holding it."
     }
     Text(
-        text = "A dial or an auto mode on the camera is in charge of the $what. " +
-            "Change it there, and the new value shows here.",
+        text = text,
         fontFamily = SansFamily,
         fontSize = 14.sp,
         lineHeight = 20.sp,
@@ -206,6 +216,13 @@ private fun ScaleNote(text: String, center: Boolean = false) {
         modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 14.dp),
     )
 }
+
+private fun lockedByDial(what: String) =
+    "A dial or an auto mode on the camera is in charge of the $what. Change it there, and the new value shows here."
+
+/** True for settings picked by name rather than by number. */
+private val TetherExposureControl.isNamed: Boolean
+    get() = this == TetherExposureControl.WhiteBalance || this == TetherExposureControl.FilmSimulation
 
 /** Low to high from left to right. ISO comes from the camera high first, with Auto last. */
 private fun scaleOrder(control: TetherExposureControl, options: List<TetherPropOption>): List<TetherPropOption> {

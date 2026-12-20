@@ -8,6 +8,7 @@ import com.ilfforever.fujisync.data.monitor.LutLibrary
 import com.ilfforever.fujisync.data.monitor.MonitorTools
 import com.ilfforever.fujisync.data.monitor.MonitorToolsStore
 import com.ilfforever.fujisync.data.monitor.ProcessedFrame
+import com.ilfforever.fujisync.data.monitor.PunchIn
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -48,6 +49,10 @@ class MonitorToolsHolder(
     /** The newest frame with the pixel tools applied, or null when no pixel tool is on. */
     val processed: StateFlow<ProcessedFrame?> = _processed.asStateFlow()
 
+    private val _punchIn = MutableStateFlow(PunchIn())
+    /** Punch-in on the tether picture. Not kept between visits: the page opens on the whole frame. */
+    val punchIn: StateFlow<PunchIn> = _punchIn.asStateFlow()
+
     @Volatile
     private var lutTable: IntArray? = null
 
@@ -67,6 +72,16 @@ class MonitorToolsHolder(
                     }
                 }
         }
+    }
+
+    /** Steps the zoom button: whole frame, 2x, 4x, then back. */
+    fun cyclePunchIn() = _punchIn.update { it.next() }
+
+    /** Moves the punched-in view by a share of the picture area. */
+    fun panPunchIn(dx: Float, dy: Float) = _punchIn.update { it.pan(dx, dy) }
+
+    fun resetPunchIn() {
+        _punchIn.value = PunchIn()
     }
 
     fun update(change: (MonitorTools) -> MonitorTools) {

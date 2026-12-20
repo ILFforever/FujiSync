@@ -17,32 +17,50 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.ilfforever.fujisync.data.monitor.ProcessedFrame
+import com.ilfforever.fujisync.ui.theme.Gold
+import kotlin.math.cos
+import kotlin.math.sin
 
 private val PanelScrim = Color.Black.copy(alpha = 0.6f)
 private val ScopeFill = Color.White.copy(alpha = 0.7f)
 private val ScopeGuide = Color.White.copy(alpha = 0.18f)
 
 /**
- * The histogram or waveform for the frame on screen, in a small dark panel over a corner of
- * the picture. Draws nothing when neither scope is on.
+ * The histogram, waveform or vectorscope for the frame on screen, in a small dark panel over a
+ * corner of the picture. The vectorscope gets a square panel. Draws nothing when no scope is on.
  */
 @Composable
 internal fun MonitorScopePanel(frame: ProcessedFrame?, width: Dp, modifier: Modifier = Modifier) {
     val histogram = frame?.histogram
     val waveform = frame?.waveform
-    if (histogram == null && waveform == null) return
+    val vectorscope = frame?.vectorscope
+    if (histogram == null && waveform == null && vectorscope == null) return
+    // The vectorscope is round, so it gets a square the height of the other scopes' panel, a bit larger.
+    val panelHeight = if (vectorscope != null) width * 0.62f else width / 2
+    val panelWidth = if (vectorscope != null) panelHeight else width
     Box(
         modifier = modifier
-            .size(width, width / 2)
+            .size(panelWidth, panelHeight)
             .clip(RoundedCornerShape(6.dp))
             .background(PanelScrim)
             .padding(4.dp),
     ) {
-        if (waveform != null) {
+        if (vectorscope != null) {
+            val image = remember(vectorscope) { vectorscope.asImageBitmap() }
+            VectorscopeGraticule()
+            Image(
+                bitmap = image,
+                contentDescription = "Vectorscope",
+                contentScale = ContentScale.FillBounds,
+                filterQuality = FilterQuality.Low,
+                modifier = Modifier.fillMaxSize(),
+            )
+        } else if (waveform != null) {
             val image = remember(waveform) { waveform.asImageBitmap() }
             Image(
                 bitmap = image,
@@ -91,3 +109,24 @@ private fun ScopeGrid() {
         }
     }
 }
+
+/**
+ * Rings at 75 and 100 percent saturation, a cross through the middle, and the skin tone line,
+ * which most faces fall along whatever their tone (123 degrees, up and to the left).
+ */
+@Composable
+private fun VectorscopeGraticule() {
+    Canvas(modifier = Modifier.fillMaxSize()) {
+        val c = Offset(size.width / 2f, size.height / 2f)
+        val r = size.minDimension / 2f
+        drawCircle(ScopeGuide, radius = r, center = c, style = Stroke(1f))
+        drawCircle(ScopeGuide, radius = r * 0.75f, center = c, style = Stroke(1f))
+        drawLine(ScopeGuide, Offset(c.x - r, c.y), Offset(c.x + r, c.y), 1f)
+        drawLine(ScopeGuide, Offset(c.x, c.y - r), Offset(c.x, c.y + r), 1f)
+        val angle = Math.toRadians(SKIN_TONE_DEGREES).toFloat()
+        val end = Offset(c.x + r * cos(angle), c.y - r * sin(angle))
+        drawLine(Gold.copy(alpha = 0.7f), c, end, 1.5f)
+    }
+}
+
+private const val SKIN_TONE_DEGREES = 123.0

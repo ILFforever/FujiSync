@@ -129,6 +129,11 @@ class TetherMonitorSession(
         commands.trySend(TetherCommand.SetLiveViewQuality(quality))
     }
 
+    /** Shoots an exposure bracket of [frames] shots [stepThirds] thirds of a stop apart. Stills only. */
+    fun bracket(frames: Int, stepThirds: Int) {
+        commands.trySend(TetherCommand.Bracket(frames, stepThirds))
+    }
+
     fun clearActionStatus() {
         _state.update { it.copy(actionStatus = null) }
     }
@@ -184,7 +189,7 @@ class TetherMonitorSession(
 
         val readouts = TetherReadoutReader(connection, info)
         val controls = TetherControls(connection, info)
-        val runner = TetherCommandRunner(controls, live, _state, ::fail)
+        val runner = TetherCommandRunner(controls, TetherExposureSettings(connection, info), live, _state, ::fail)
         val watcher = ShotWatcher(connection, store, shots)
         runCatching { controls.readLiveViewSettings() }.getOrNull()?.let { lv ->
             _state.update { it.copy(liveViewSettings = lv) }

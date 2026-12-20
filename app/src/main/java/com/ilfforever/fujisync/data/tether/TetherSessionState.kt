@@ -23,4 +23,5 @@ internal sealed interface TetherCommand {
     data class SelectExposureOption(val control: TetherExposureControl, val payload: ByteArray) : TetherCommand
     data class SetLiveViewSize(val size: LiveViewSize) : TetherCommand
     data class SetLiveViewQuality(val quality: LiveViewQuality) : TetherCommand
+    data class Bracket(val frames: Int, val stepThirds: Int) : TetherCommand
 }

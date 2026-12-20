@@ -2,13 +2,16 @@ package com.ilfforever.fujisync.ui.monitor.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Icon
@@ -34,7 +37,7 @@ private val RowHeight = 48.dp
 
 /**
  * A label on the left and a few short choices on the right as plain words. The one in use is
- * gold; tapping another picks it.
+ * gold; tapping another picks it. When the choices are wider than the row, they scroll sideways.
  */
 @Composable
 internal fun <T> ToolChoiceRow(label: String, options: List<T>, selected: T, name: (T) -> String, onSelect: (T) -> Unit) {
@@ -42,24 +45,32 @@ internal fun <T> ToolChoiceRow(label: String, options: List<T>, selected: T, nam
         modifier = Modifier.fillMaxWidth().height(RowHeight).padding(start = 16.dp, end = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(label, fontFamily = SansFamily, fontSize = 15.sp, color = TextPrimary, modifier = Modifier.weight(1f))
-        options.forEach { option ->
-            val on = option == selected
-            Box(
-                modifier = Modifier
-                    .fillMaxHeight()
-                    .selectable(selected = on, role = Role.RadioButton, onClick = { onSelect(option) })
-                    .padding(horizontal = 9.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = name(option),
-                    fontFamily = SansFamily,
-                    fontWeight = if (on) FontWeight.Medium else FontWeight.Normal,
-                    fontSize = 14.sp,
-                    color = if (on) Gold else TextMuted,
-                )
-            }
+        Text(label, fontFamily = SansFamily, fontSize = 15.sp, color = TextPrimary, maxLines = 1, modifier = Modifier.padding(end = 12.dp))
+        Spacer(Modifier.weight(1f))
+        Row(modifier = Modifier.fillMaxHeight().horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
+            ChoiceWords(options, selected, name, onSelect)
+        }
+    }
+}
+
+@Composable
+private fun <T> ChoiceWords(options: List<T>, selected: T, name: (T) -> String, onSelect: (T) -> Unit) {
+    options.forEach { option ->
+        val on = option == selected
+        Box(
+            modifier = Modifier
+                .fillMaxHeight()
+                .selectable(selected = on, role = Role.RadioButton, onClick = { onSelect(option) })
+                .padding(horizontal = 9.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = name(option),
+                fontFamily = SansFamily,
+                fontWeight = if (on) FontWeight.Medium else FontWeight.Normal,
+                fontSize = 14.sp,
+                color = if (on) Gold else TextMuted,
+            )
         }
     }
 }

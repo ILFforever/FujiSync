@@ -8,14 +8,18 @@ class ProcessedFrame(
     val histogram: IntArray?,
     /** [WAVEFORM_COLUMNS] by [WAVEFORM_ROWS] pixels, or null when the waveform is off. */
     val waveform: Bitmap?,
+    /** [VECTORSCOPE_SIZE] pixels square, or null when the vectorscope is off. */
+    val vectorscope: Bitmap? = null,
 )
 
 const val WAVEFORM_COLUMNS = 192
 const val WAVEFORM_ROWS = 96
+const val VECTORSCOPE_SIZE = 128
 
 /**
  * Runs the pixel tools on a frame: the LUT first, so the aids and scopes measure the picture
- * as it is shown, then zebra or false color, then focus peaking on top. Not thread safe; one
+ * as it is shown, then the black and white peaking background, then zebra or false color,
+ * then focus peaking on top. Not thread safe; one
  * caller feeds it frames in turn. Reuses its buffers between frames of the same size.
  */
 class FrameProcessor {
@@ -44,6 +48,15 @@ class FrameProcessor {
         } else {
             null
         }
+        val vectorscope = if (tools.scope == Scope.Vectorscope) {
+            val dots = Scopes.vectorscope(pixels, VECTORSCOPE_SIZE)
+            Bitmap.createBitmap(dots, VECTORSCOPE_SIZE, VECTORSCOPE_SIZE, Bitmap.Config.ARGB_8888)
+        } else {
+            null
+        }
+
+        // Black and white under the peaking marks; any exposure aid still draws over it.
+        if (tools.peaking && tools.peakingMono) FocusPeaking.monochrome(pixels, luma)
 
         when (tools.exposure) {
             ExposureAid.Zebra -> ExposureAids.zebra(pixels, luma, w, tools.zebraLevel)
@@ -56,7 +69,7 @@ class FrameProcessor {
 
         val out = target(w, h)
         out.setPixels(pixels, 0, w, 0, 0, w, h)
-        return ProcessedFrame(out, histogram, waveform)
+        return ProcessedFrame(out, histogram, waveform, vectorscope)
     }
 
     /**

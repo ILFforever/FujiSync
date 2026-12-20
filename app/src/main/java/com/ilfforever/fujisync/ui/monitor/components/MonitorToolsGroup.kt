@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.ilfforever.fujisync.data.monitor.Desqueeze
 import com.ilfforever.fujisync.data.monitor.ExposureAid
 import com.ilfforever.fujisync.data.monitor.FrameGuide
 import com.ilfforever.fujisync.data.monitor.MonitorTools
@@ -22,8 +23,9 @@ internal class MonitorToolsActions(
 )
 
 /**
- * The Tools group of the Monitor settings. Frame guides work on either picture. The rest read
- * the picture's pixels, so they need tether live view; in webcam mode the group says so instead.
+ * The Tools group of the Monitor settings. Frame guides, safe areas and desqueeze work on either
+ * picture. The rest read the picture's pixels, so they need tether live view; in webcam mode the
+ * group says so instead.
  */
 @Composable
 internal fun MonitorToolsGroup(
@@ -36,11 +38,21 @@ internal fun MonitorToolsGroup(
     val change = actions.onChange
     SettingsNote("Drawn on the phone over the picture. Nothing is sent to the camera.")
 
-    SettingsSection("Framing") {
-        ToolChoiceRow("Guide", FrameGuide.entries, tools.guide, { it.label }) { g -> change { it.copy(guide = g) } }
-        ToolDivider()
-        ToolSwitchRow("Thirds grid", tools.thirds) { change { it.copy(thirds = !it.thirds) } }
+    SettingsSection("Frame guide") {
+        FrameGuide.entries.forEachIndexed { i, g ->
+            if (i > 0) ToolDivider()
+            ToolPickRow(label = g.label, checked = tools.guide == g, onClick = { change { it.copy(guide = g) } })
+        }
     }
+
+    SettingsSection("Framing") {
+        ToolSwitchRow("Thirds grid", tools.thirds) { change { it.copy(thirds = !it.thirds) } }
+        ToolDivider()
+        ToolSwitchRow("Safe area", tools.safeArea) { change { it.copy(safeArea = !it.safeArea) } }
+        ToolDivider()
+        ToolChoiceRow("Desqueeze", Desqueeze.entries, tools.desqueeze, { it.label }) { d -> change { it.copy(desqueeze = d) } }
+    }
+    SettingsNote("Safe area marks 90 and 80 percent of the frame. Desqueeze stretches the picture back out for an anamorphic lens.")
 
     if (!pixelToolsAvailable) {
         SettingsNote("Exposure aids, scopes, focus peaking and LUTs need the camera in USB tether mode.")
@@ -63,7 +75,12 @@ internal fun MonitorToolsGroup(
                 ToolChoiceRow("Color", PeakingColor.entries, tools.peakingColor, { it.label }) { c -> change { it.copy(peakingColor = c) } }
                 ToolDivider()
                 ToolChoiceRow("Sensitivity", PeakingLevel.entries, tools.peakingLevel, { it.label }) { l -> change { it.copy(peakingLevel = l) } }
+                ToolDivider()
+                ToolSwitchRow("Black and white picture", tools.peakingMono) { change { it.copy(peakingMono = !it.peakingMono) } }
             }
+        }
+        if (tools.peaking) {
+            SettingsNote("Pick a colour the scene doesn't have. Black and white makes the marks easier to see in a busy, colourful scene.")
         }
 
         SettingsSection("LUT preview") {

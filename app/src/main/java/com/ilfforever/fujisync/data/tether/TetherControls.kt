@@ -9,15 +9,6 @@ import com.ilfforever.fujisync.data.usb.OpenPtpConnection
 import com.ilfforever.fujisync.data.uvc.WebcamLog
 import kotlinx.coroutines.delay
 
-/** Result of reading a tappable exposure control's supported options from the camera. */
-data class TetherExposurePickerState(
-    val control: TetherExposureControl,
-    val options: List<TetherPropOption> = emptyList(),
-    val writable: Boolean = true,
-    val loading: Boolean = false,
-    val error: String? = null,
-)
-
 /** Current live view size & quality settings read from the camera. */
 data class TetherLiveViewSettings(
     val size: LiveViewSize? = null,
@@ -84,72 +75,6 @@ internal class TetherControls(
         val moveResult = if (movieMode) moveMovieAfPoint(nx, ny) else moveStillAfPoint(nx, ny)
         if (moveResult.isFailure) return moveResult
         return triggerAf()
-    }
-
-    /** Reads legal options for shutter, aperture, or ISO via GetDevicePropDesc. */
-    fun readExposureOptions(control: TetherExposureControl, movieMode: Boolean): TetherExposurePickerState {
-        val prop = exposurePropCode(control, movieMode)
-        if (prop !in info.supportedDeviceProperties) {
-            return TetherExposurePickerState(control = control, writable = false, error = "Not supported by this camera.")
-        }
-        val tx = connection.executeCommand(PtpConstants.GET_DEVICE_PROP_DESC, listOf(prop))
-        if (!tx.isOk || tx.data == null) {
-            WebcamLog.w("tether: GetDevicePropDesc(0x%04X) failed: %s".format(prop, ptpResponseName(tx.response.code)))
-            return TetherExposurePickerState(
-                control = control,
-                writable = false,
-                error = "Camera did not list options (${ptpResponseName(tx.response.code)}).",
-            )
-        }
-        val desc = TetherWire.parsePropDesc(tx.data.payload)
-            ?: return TetherExposurePickerState(control = control, writable = false, error = "Could not read options from camera.")
-
-        val rawOptions = desc.enumPayloads.mapNotNull { raw ->
-            val label = TetherWire.formatOptionLabel(control, movieMode, raw) ?: return@mapNotNull null
-            TetherPropOption(
-                label = label,
-                payload = raw,
-                selected = raw.contentEquals(desc.currentPayload),
-            )
-        }
-        // For ISO, put highest sensitivity at the top, lowest below, and Auto 1/2/3 at the bottom.
-        val options = if (control == TetherExposureControl.Iso) {
-            val (autos, numbers) = rawOptions.partition { it.label.startsWith("Auto") }
-            numbers.reversed() + autos
-        } else {
-            rawOptions
-        }
-        if (control == TetherExposureControl.Iso) {
-            val rawHex = desc.enumPayloads.joinToString(",") { p ->
-                if (p.size >= 4) "0x%08X".format(java.nio.ByteBuffer.wrap(p).order(java.nio.ByteOrder.LITTLE_ENDIAN).int)
-                else "?"
-            }
-            WebcamLog.i("tether: ISO raw enum(0x%04X): %s".format(prop, rawHex))
-        }
-        WebcamLog.i("tether: %s desc(0x%04X) writable=%s options=%d".format(control, prop, desc.writable, options.size))
-        return TetherExposurePickerState(
-            control = control,
-            options = options,
-            writable = desc.writable && options.isNotEmpty(),
-            error = when {
-                !desc.writable -> "Locked by camera dial or auto mode."
-                options.isEmpty() -> "No adjustable steps reported."
-                else -> null
-            },
-        )
-    }
-
-    /** Writes a chosen option payload back to the camera's active exposure property. */
-    fun setExposureOption(control: TetherExposureControl, movieMode: Boolean, payload: ByteArray): Result<Unit> {
-        val prop = exposurePropCode(control, movieMode)
-        val tx = connection.executeCommandWithData(
-            code = PtpConstants.SET_DEVICE_PROP_VALUE,
-            params = listOf(prop),
-            payload = payload,
-        )
-        WebcamLog.i("tether: set %s(0x%04X) -> %s".format(control, prop, ptpResponseName(tx.response.code)))
-        return if (tx.isOk) Result.success(Unit)
-        else Result.failure(IllegalStateException("Camera refused (${ptpResponseName(tx.response.code)})."))
     }
 
     /** Reads current live view size (0xD174) and quality (0xD173), plus the enum values the body accepts. */
@@ -295,12 +220,6 @@ internal class TetherControls(
         WebcamLog.i("tether: $name -> ${ptpResponseName(capTx.response.code)}")
         return if (capTx.isOk) Result.success(Unit)
         else Result.failure(IllegalStateException("Camera refused (${ptpResponseName(capTx.response.code)})."))
-    }
-
-    private fun exposurePropCode(control: TetherExposureControl, movieMode: Boolean): Int = when (control) {
-        TetherExposureControl.Shutter -> if (movieMode) TetherProtocol.MOVIE_SHUTTER else TetherProtocol.EXPOSURE_TIME
-        TetherExposureControl.Aperture -> if (movieMode) TetherProtocol.MOVIE_F_NUMBER else TetherProtocol.F_NUMBER
-        TetherExposureControl.Iso -> if (movieMode) TetherProtocol.MOVIE_ISO else TetherProtocol.EXPOSURE_INDEX
     }
 
     private companion object {
