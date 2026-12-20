@@ -464,7 +464,7 @@ internal fun BoxScope.AppOverlays(
 
     if (showReadingOverlay) {
         Box(modifier = Modifier.fillMaxSize()) {
-            com.ilfforever.fujisync.ui.profile.SlotReadingAnimationMockup(
+            com.ilfforever.fujisync.ui.camera.components.SlotReadingOverlay(
                 currentSlotIndex = state.camera.readingSlotIndex,
                 loadedSlots = state.camera.slots,
                 isDone = !state.camera.readingSlots,
