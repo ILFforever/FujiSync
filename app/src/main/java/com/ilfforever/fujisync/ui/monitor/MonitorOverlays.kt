@@ -38,6 +38,7 @@ internal fun MonitorSettingsOverlay(
     val tools by holder.tools.collectAsState()
     val luts by holder.luts.collectAsState()
     val lutMessage by holder.lutMessage.collectAsState()
+    val reference by holder.reference.collectAsState()
     val prefs by viewModel.prefs.collectAsState()
     val copied by viewModel.shots.collectAsState()
     val interval by viewModel.shooting.intervalState.collectAsState()
@@ -59,12 +60,15 @@ internal fun MonitorSettingsOverlay(
                     luts = luts,
                     lutMessage = lutMessage,
                     pixelToolsAvailable = tether,
+                    hasReference = reference != null,
                     actions = remember(holder, onImportLut) {
                         MonitorToolsActions(
                             onChange = holder::update,
                             onPickLut = holder::chooseLut,
                             onImportLut = onImportLut,
                             onRemoveLut = holder::removeLut,
+                            onGrabReference = holder::grabReference,
+                            onClearReference = holder::clearReference,
                         )
                     },
                 )

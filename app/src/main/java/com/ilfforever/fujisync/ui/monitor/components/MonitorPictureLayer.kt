@@ -2,6 +2,7 @@ package com.ilfforever.fujisync.ui.monitor.components
 
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -36,7 +37,8 @@ import kotlinx.coroutines.flow.StateFlow
  * with any desqueeze, so a desqueeze stretches it sideways. With [punchIn] on, the picture is
  * zoomed and a drag moves it; the guides step aside, since they describe the whole frame. With
  * [onTapToFocus], a tap on the picture moves the camera's focus point (given as 0 to 1 of the
- * picture area; the caller maps it through the punch-in).
+ * picture area; the caller maps it through the punch-in). A saved [reference] frame shows over
+ * the picture for shot matching, and a red border shows while the camera is [recording].
  */
 @Composable
 internal fun TetherPictureLayer(
@@ -46,6 +48,8 @@ internal fun TetherPictureLayer(
     punchIn: PunchIn,
     onPan: (Float, Float) -> Unit,
     onTapToFocus: ((Float, Float) -> Unit)? = null,
+    reference: Bitmap? = null,
+    recording: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val frame by frames.collectAsState()
@@ -64,18 +68,30 @@ internal fun TetherPictureLayer(
                 }
             },
     ) {
+        val zoomed = Modifier.fillMaxSize().graphicsLayer {
+            scaleX = punchIn.level
+            scaleY = punchIn.level
+            translationX = (0.5f - punchIn.centerX) * size.width * punchIn.level
+            translationY = (0.5f - punchIn.centerY) * size.height * punchIn.level
+        }
         if (shown != null) {
             val image = remember(shown) { shown.asImageBitmap() }
             Image(
                 bitmap = image,
                 contentDescription = "Live view from the camera",
                 contentScale = ContentScale.FillBounds,
-                modifier = Modifier.fillMaxSize().graphicsLayer {
-                    scaleX = punchIn.level
-                    scaleY = punchIn.level
-                    translationX = (0.5f - punchIn.centerX) * size.width * punchIn.level
-                    translationY = (0.5f - punchIn.centerY) * size.height * punchIn.level
-                },
+                modifier = zoomed,
+            )
+        }
+        // The saved frame, laid over the live one at the chosen strength, zoomed with it.
+        if (reference != null && tools.referenceOpacity > 0) {
+            val image = remember(reference) { reference.asImageBitmap() }
+            Image(
+                bitmap = image,
+                contentDescription = "Saved reference frame",
+                contentScale = ContentScale.FillBounds,
+                alpha = tools.referenceOpacity / 100f,
+                modifier = zoomed,
             )
         }
         if (!punchIn.on) FrameGuideOverlay(guide = tools.guide, thirds = tools.thirds, safeArea = tools.safeArea)
@@ -92,6 +108,10 @@ internal fun TetherPictureLayer(
                 frameHeight = size.height,
                 onTapToFocus = onTapToFocus,
             )
+        }
+        // A tally: red round the picture while the camera records, to see from across the room.
+        if (recording && tools.recordBorder) {
+            Box(modifier = Modifier.fillMaxSize().border(4.dp, RecordRed))
         }
     }
 }
@@ -115,6 +135,7 @@ internal fun toolsSummary(tools: MonitorTools, pixelToolsAvailable: Boolean): St
         tools.guide.aspect?.let { add(tools.guide.label) }
         if (tools.thirds) add("Grid")
         if (tools.safeArea) add("Safe area")
+        if (pixelToolsAvailable && tools.referenceOpacity > 0) add("Reference")
         if (tools.desqueeze != Desqueeze.Off) add("Desqueeze")
         if (pixelToolsAvailable) {
             if (tools.exposure != ExposureAid.Off) add(tools.exposure.label)

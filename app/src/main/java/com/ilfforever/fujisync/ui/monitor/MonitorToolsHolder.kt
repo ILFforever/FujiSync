@@ -9,6 +9,7 @@ import com.ilfforever.fujisync.data.monitor.MonitorTools
 import com.ilfforever.fujisync.data.monitor.MonitorToolsStore
 import com.ilfforever.fujisync.data.monitor.ProcessedFrame
 import com.ilfforever.fujisync.data.monitor.PunchIn
+import com.ilfforever.fujisync.data.monitor.ReferenceFrameStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -29,7 +30,7 @@ import kotlinx.coroutines.launch
 class MonitorToolsHolder(
     context: Context,
     private val scope: CoroutineScope,
-    frames: StateFlow<Bitmap?>,
+    private val frames: StateFlow<Bitmap?>,
 ) {
     private val store = MonitorToolsStore(context)
     private val library = LutLibrary(context)
@@ -53,6 +54,11 @@ class MonitorToolsHolder(
     /** Punch-in on the tether picture. Not kept between visits: the page opens on the whole frame. */
     val punchIn: StateFlow<PunchIn> = _punchIn.asStateFlow()
 
+    private val referenceStore = ReferenceFrameStore(context)
+    private val _reference = MutableStateFlow<Bitmap?>(null)
+    /** The saved frame laid over the picture for shot matching, or null when none is saved. */
+    val reference: StateFlow<Bitmap?> = _reference.asStateFlow()
+
     @Volatile
     private var lutTable: IntArray? = null
 
@@ -60,6 +66,7 @@ class MonitorToolsHolder(
         scope.launch(Dispatchers.IO) {
             _luts.value = library.names()
             _tools.value.lut?.let(::loadLut)
+            _reference.value = referenceStore.load()
         }
         scope.launch(Dispatchers.Default) {
             combine(frames, _tools) { frame, tools -> frame to tools }
@@ -82,6 +89,24 @@ class MonitorToolsHolder(
 
     fun resetPunchIn() {
         _punchIn.value = PunchIn()
+    }
+
+    /**
+     * Saves the frame on screen, as the camera sent it (no LUT or aids), as the reference, and
+     * shows it at half strength if it was hidden.
+     */
+    fun grabReference() {
+        val frame = frames.value ?: return
+        val copy = frame.copy(Bitmap.Config.ARGB_8888, false) ?: return
+        _reference.value = copy
+        if (_tools.value.referenceOpacity == 0) commit(_tools.value.copy(referenceOpacity = 50))
+        scope.launch(Dispatchers.IO) { referenceStore.save(copy) }
+    }
+
+    fun clearReference() {
+        _reference.value = null
+        commit(_tools.value.copy(referenceOpacity = 0))
+        scope.launch(Dispatchers.IO) { referenceStore.clear() }
     }
 
     fun update(change: (MonitorTools) -> MonitorTools) {

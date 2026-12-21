@@ -12,6 +12,8 @@ data class MonitorTools(
     /** Stretches the picture sideways for footage shot through an anamorphic lens. */
     val desqueeze: Desqueeze = Desqueeze.Off,
     val exposure: ExposureAid = ExposureAid.Off,
+    /** The log curve the camera records in, for false color by stops. */
+    val logCurve: LogCurve = LogCurve.FLog2,
     /** Zebra stripes start at this share of full brightness, in percent. */
     val zebraLevel: Int = 95,
     val scope: Scope = Scope.Off,
@@ -22,6 +24,10 @@ data class MonitorTools(
     val peakingMono: Boolean = false,
     /** File name of the .cube LUT previewed over the picture, or null for none. */
     val lut: String? = null,
+    /** How strongly the saved reference frame shows over the picture, in percent; 0 hides it. */
+    val referenceOpacity: Int = 0,
+    /** Draws a red border round the picture while the camera records video. */
+    val recordBorder: Boolean = true,
 ) {
     /** True when a tool needs the picture's pixels, so frames have to be processed. */
     val touchesPixels: Boolean
@@ -33,6 +39,7 @@ data class MonitorTools(
 
     companion object {
         val ZEBRA_LEVELS = listOf(75, 85, 90, 95, 100)
+        val REFERENCE_OPACITIES = listOf(0, 25, 50, 75)
     }
 }
 
@@ -61,8 +68,14 @@ enum class Desqueeze(val label: String, val factor: Float) {
     X2("2×", 2f),
 }
 
-/** Exposure aids. Zebra and false color both recolour the picture, so only one runs at a time. */
-enum class ExposureAid(val label: String) { Off("Off"), Zebra("Zebra"), FalseColor("False color") }
+/** Exposure aids. Each recolours the picture, so only one runs at a time. */
+enum class ExposureAid(val label: String) {
+    Off("Off"),
+    Zebra("Zebra"),
+    FalseColor("False color"),
+    /** False color by stops from middle gray, read back through the F-Log or F-Log2 curve. */
+    LogStops("Log stops"),
+}
 
 enum class Scope(val label: String) {
     Off("Off"),
@@ -70,6 +83,8 @@ enum class Scope(val label: String) {
     Waveform("Waveform"),
     /** Where the picture's colours sit by hue and strength, with the skin tone line. */
     Vectorscope("Vectorscope"),
+    /** Red, green and blue waveforms side by side, for balancing colour across the frame. */
+    Parade("RGB parade"),
 }
 
 /** Peaking colours, as monitors offer them: pick the one that differs most from the scene. */

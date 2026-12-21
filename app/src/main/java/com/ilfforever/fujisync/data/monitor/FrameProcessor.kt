@@ -10,6 +10,8 @@ class ProcessedFrame(
     val waveform: Bitmap?,
     /** [VECTORSCOPE_SIZE] pixels square, or null when the vectorscope is off. */
     val vectorscope: Bitmap? = null,
+    /** [WAVEFORM_COLUMNS] by [WAVEFORM_ROWS] pixels, or null when the RGB parade is off. */
+    val parade: Bitmap? = null,
 )
 
 const val WAVEFORM_COLUMNS = 192
@@ -27,6 +29,8 @@ class FrameProcessor {
     private var luma = IntArray(0)
     private val ring = arrayOfNulls<Bitmap>(RING)
     private var next = 0
+    private var logTable: IntArray? = null
+    private var logTableCurve: LogCurve? = null
 
     fun process(frame: Bitmap, tools: MonitorTools, lutTable: IntArray?): ProcessedFrame {
         val w = frame.width
@@ -54,6 +58,12 @@ class FrameProcessor {
         } else {
             null
         }
+        val parade = if (tools.scope == Scope.Parade) {
+            val dots = Scopes.parade(pixels, w, h, WAVEFORM_COLUMNS, WAVEFORM_ROWS)
+            Bitmap.createBitmap(dots, WAVEFORM_COLUMNS, WAVEFORM_ROWS, Bitmap.Config.ARGB_8888)
+        } else {
+            null
+        }
 
         // Black and white under the peaking marks; any exposure aid still draws over it.
         if (tools.peaking && tools.peakingMono) FocusPeaking.monochrome(pixels, luma)
@@ -61,6 +71,7 @@ class FrameProcessor {
         when (tools.exposure) {
             ExposureAid.Zebra -> ExposureAids.zebra(pixels, luma, w, tools.zebraLevel)
             ExposureAid.FalseColor -> ExposureAids.falseColor(pixels, luma)
+            ExposureAid.LogStops -> LogFalseColor.apply(pixels, luma, logTableFor(tools.logCurve))
             ExposureAid.Off -> Unit
         }
         if (tools.peaking) {
@@ -69,7 +80,17 @@ class FrameProcessor {
 
         val out = target(w, h)
         out.setPixels(pixels, 0, w, 0, 0, w, h)
-        return ProcessedFrame(out, histogram, waveform, vectorscope)
+        return ProcessedFrame(out, histogram, waveform, vectorscope, parade)
+    }
+
+    /** The stop colours for [curve], built once and kept until the curve changes. */
+    private fun logTableFor(curve: LogCurve): IntArray {
+        val cached = logTable
+        if (cached != null && logTableCurve == curve) return cached
+        return LogFalseColor.table(curve).also {
+            logTable = it
+            logTableCurve = curve
+        }
     }
 
     /**

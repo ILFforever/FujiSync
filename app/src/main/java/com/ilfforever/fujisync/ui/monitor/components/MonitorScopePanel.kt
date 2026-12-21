@@ -31,15 +31,19 @@ private val ScopeFill = Color.White.copy(alpha = 0.7f)
 private val ScopeGuide = Color.White.copy(alpha = 0.18f)
 
 /**
- * The histogram, waveform or vectorscope for the frame on screen, in a small dark panel over a
- * corner of the picture. The vectorscope gets a square panel. Draws nothing when no scope is on.
+ * The histogram, waveform, RGB parade or vectorscope for the frame on screen, in a small dark
+ * panel over a corner of the picture. The vectorscope gets a square panel. Draws nothing when no
+ * scope is on.
  */
 @Composable
 internal fun MonitorScopePanel(frame: ProcessedFrame?, width: Dp, modifier: Modifier = Modifier) {
     val histogram = frame?.histogram
     val waveform = frame?.waveform
     val vectorscope = frame?.vectorscope
-    if (histogram == null && waveform == null && vectorscope == null) return
+    val parade = frame?.parade
+    // The waveform and the RGB parade draw the same way: a picture of dots over 25 percent lines.
+    val trace = waveform ?: parade
+    if (histogram == null && trace == null && vectorscope == null) return
     // The vectorscope is round, so it gets a square the height of the other scopes' panel, a bit larger.
     val panelHeight = if (vectorscope != null) width * 0.62f else width / 2
     val panelWidth = if (vectorscope != null) panelHeight else width
@@ -60,11 +64,11 @@ internal fun MonitorScopePanel(frame: ProcessedFrame?, width: Dp, modifier: Modi
                 filterQuality = FilterQuality.Low,
                 modifier = Modifier.fillMaxSize(),
             )
-        } else if (waveform != null) {
-            val image = remember(waveform) { waveform.asImageBitmap() }
+        } else if (trace != null) {
+            val image = remember(trace) { trace.asImageBitmap() }
             Image(
                 bitmap = image,
-                contentDescription = "Waveform",
+                contentDescription = if (waveform != null) "Waveform" else "RGB parade",
                 contentScale = ContentScale.FillBounds,
                 filterQuality = FilterQuality.Low,
                 modifier = Modifier.fillMaxSize(),

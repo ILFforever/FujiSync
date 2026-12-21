@@ -7,6 +7,7 @@ import androidx.compose.ui.unit.dp
 import com.ilfforever.fujisync.data.monitor.Desqueeze
 import com.ilfforever.fujisync.data.monitor.ExposureAid
 import com.ilfforever.fujisync.data.monitor.FrameGuide
+import com.ilfforever.fujisync.data.monitor.LogCurve
 import com.ilfforever.fujisync.data.monitor.MonitorTools
 import com.ilfforever.fujisync.data.monitor.PeakingColor
 import com.ilfforever.fujisync.data.monitor.PeakingLevel
@@ -20,6 +21,8 @@ internal class MonitorToolsActions(
     val onPickLut: (String?) -> Unit,
     val onImportLut: () -> Unit,
     val onRemoveLut: (String) -> Unit,
+    val onGrabReference: () -> Unit,
+    val onClearReference: () -> Unit,
 )
 
 /**
@@ -33,6 +36,7 @@ internal fun MonitorToolsGroup(
     luts: List<String>,
     lutMessage: String?,
     pixelToolsAvailable: Boolean,
+    hasReference: Boolean,
     actions: MonitorToolsActions,
 ) {
     val change = actions.onChange
@@ -49,6 +53,11 @@ internal fun MonitorToolsGroup(
         ToolSwitchRow("Thirds grid", tools.thirds) { change { it.copy(thirds = !it.thirds) } }
         ToolDivider()
         ToolSwitchRow("Safe area", tools.safeArea) { change { it.copy(safeArea = !it.safeArea) } }
+        if (pixelToolsAvailable) {
+            // Only tether mode knows when the camera is recording.
+            ToolDivider()
+            ToolSwitchRow("Red border when recording", tools.recordBorder) { change { it.copy(recordBorder = !it.recordBorder) } }
+        }
         ToolDivider()
         ToolChoiceRow("Desqueeze", Desqueeze.entries, tools.desqueeze, { it.label }) { d -> change { it.copy(desqueeze = d) } }
     }
@@ -63,10 +72,21 @@ internal fun MonitorToolsGroup(
                 ToolDivider()
                 ToolChoiceRow("Zebra from", MonitorTools.ZEBRA_LEVELS, tools.zebraLevel, { "$it%" }) { l -> change { it.copy(zebraLevel = l) } }
             }
+            if (tools.exposure == ExposureAid.LogStops) {
+                ToolDivider()
+                ToolChoiceRow("Curve", LogCurve.entries, tools.logCurve, { it.label }) { c -> change { it.copy(logCurve = c) } }
+            }
             ToolDivider()
             ToolChoiceRow("Scope", Scope.entries, tools.scope, { it.label }) { s -> change { it.copy(scope = s) } }
         }
         if (tools.exposure == ExposureAid.FalseColor) FalseColorKey(modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 8.dp))
+        if (tools.exposure == ExposureAid.LogStops) {
+            FalseColorKey(log = true, modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 8.dp))
+            SettingsNote(
+                "For when the camera records in ${tools.logCurve.label} and the picture here is flat. " +
+                    "With F-Log View Assist on, use plain false color instead.",
+            )
+        }
 
         SettingsSection("Focus") {
             ToolSwitchRow("Focus peaking", tools.peaking) { change { it.copy(peaking = !it.peaking) } }
@@ -82,6 +102,19 @@ internal fun MonitorToolsGroup(
         if (tools.peaking) {
             SettingsNote("Pick a colour the scene doesn't have. Black and white makes the marks easier to see in a busy, colourful scene.")
         }
+
+        SettingsSection("Reference frame") {
+            SettingsInfoRow(label = if (hasReference) "Save a new reference" else "Save this frame", value = null, action = "Save", onAction = actions.onGrabReference)
+            if (hasReference) {
+                ToolDivider()
+                ToolChoiceRow("Show", MonitorTools.REFERENCE_OPACITIES, tools.referenceOpacity, { if (it == 0) "Off" else "$it%" }) { o ->
+                    change { it.copy(referenceOpacity = o) }
+                }
+                ToolDivider()
+                SettingsInfoRow(label = "Saved reference", value = null, action = "Clear", onAction = actions.onClearReference)
+            }
+        }
+        SettingsNote("Lays a saved frame over the live picture, to line a shot up again. It stays saved until you clear it.")
 
         SettingsSection("LUT preview") {
             ToolPickRow("None", checked = tools.lut == null, onClick = { actions.onPickLut(null) })

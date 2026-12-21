@@ -83,4 +83,46 @@ internal object Scopes {
         val row = (half - cr / 127.5f * radius).toInt().coerceIn(0, max)
         return x to row
     }
+
+    /**
+     * An RGB parade as [columns] by [rows] ARGB pixels: the picture's red, green and blue each
+     * drawn as their own waveform, side by side in a third of the width and in their own colour.
+     * When the three line up on something that should be neutral, the colour is balanced there.
+     */
+    fun parade(pixels: IntArray, width: Int, height: Int, columns: Int, rows: Int): IntArray {
+        val third = columns / 3
+        val counts = Array(3) { IntArray(third * rows) }
+        val stepY = (height / 120).coerceAtLeast(1)
+        var y = 0
+        while (y < height) {
+            val row = y * width
+            for (x in 0 until width) {
+                val argb = pixels[row + x]
+                val column = x * third / width
+                for (ch in 0 until 3) {
+                    val value = (argb shr (16 - 8 * ch)) and 0xFF
+                    val level = value * (rows - 1) / 255
+                    counts[ch][(rows - 1 - level) * third + column]++
+                }
+            }
+            y += stepY
+        }
+        val full = ((height / stepY) * (width.toFloat() / third) / rows * 6).coerceAtLeast(1f)
+        val out = IntArray(columns * rows)
+        for (ch in 0 until 3) {
+            val tint = PARADE_TINTS[ch]
+            for (r in 0 until rows) {
+                for (c in 0 until third) {
+                    val n = counts[ch][r * third + c]
+                    if (n == 0) continue
+                    val alpha = (60 + 195 * (n / full).coerceAtMost(1f)).toInt()
+                    out[r * columns + ch * third + c] = (alpha shl 24) or tint
+                }
+            }
+        }
+        return out
+    }
+
+    /** Red, green and blue, lightened a little so they read on a dark panel. */
+    private val PARADE_TINTS = intArrayOf(0x00FF5A50, 0x0050E070, 0x005A8CFF)
 }

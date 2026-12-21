@@ -21,6 +21,9 @@ class MonitorToolsStore(context: Context) {
             peakingLevel = enumOr(prefs.getString(PEAKING_LEVEL, null), d.peakingLevel),
             peakingMono = prefs.getBoolean(PEAKING_MONO, d.peakingMono),
             lut = prefs.getString(LUT, null),
+            logCurve = enumOr(prefs.getString(LOG_CURVE, null), d.logCurve),
+            referenceOpacity = prefs.getInt(REFERENCE, d.referenceOpacity).takeIf { it in MonitorTools.REFERENCE_OPACITIES } ?: d.referenceOpacity,
+            recordBorder = prefs.getBoolean(RECORD_BORDER, d.recordBorder),
         )
     }
 
@@ -38,6 +41,9 @@ class MonitorToolsStore(context: Context) {
             .putString(PEAKING_LEVEL, tools.peakingLevel.name)
             .putBoolean(PEAKING_MONO, tools.peakingMono)
             .putString(LUT, tools.lut)
+            .putString(LOG_CURVE, tools.logCurve.name)
+            .putInt(REFERENCE, tools.referenceOpacity)
+            .putBoolean(RECORD_BORDER, tools.recordBorder)
             .apply()
     }
 
@@ -57,5 +63,8 @@ class MonitorToolsStore(context: Context) {
         const val PEAKING_LEVEL = "peaking_level"
         const val PEAKING_MONO = "peaking_mono"
         const val LUT = "lut"
+        const val LOG_CURVE = "log_curve"
+        const val REFERENCE = "reference_opacity"
+        const val RECORD_BORDER = "record_border"
     }
 }

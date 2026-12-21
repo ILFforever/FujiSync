@@ -72,6 +72,7 @@ fun MonitorScreen(
     val copied by viewModel.shots.collectAsState()
     val thumbnails by viewModel.shotThumbnails.collectAsState()
     val punchIn by viewModel.tools.punchIn.collectAsState()
+    val reference by viewModel.tools.reference.collectAsState()
     val interval by viewModel.shooting.intervalState.collectAsState()
     val recording by viewModel.shooting.recording.collectAsState()
     var settingsOpen by rememberSaveable { mutableStateOf<MonitorSettingsGroup?>(null) }
@@ -149,6 +150,8 @@ fun MonitorScreen(
                         punchIn = punchIn,
                         onPan = viewModel.tools::panPunchIn,
                         onTapToFocus = viewModel::tapToFocus,
+                        reference = reference,
+                        recording = readouts.isRecording,
                     )
                 } else {
                     UvcPictureLayer(tools = tools) {
