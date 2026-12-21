@@ -131,8 +131,17 @@ internal fun MonitorToolsGroup(
             }
             ToolDivider()
             ToolPickRow("Import a .cube file", checked = false, onClick = actions.onImportLut, icon = IconPlus)
+            if (tools.lut != null) {
+                ToolDivider()
+                ToolChoiceRow("Scopes read", listOf(false, true), tools.scopesBeforeLut, { if (it) "Log picture" else "LUT picture" }) { b ->
+                    change { it.copy(scopesBeforeLut = b) }
+                }
+            }
         }
         if (lutMessage != null) SettingsNote(lutMessage, color = Danger)
-        SettingsNote("Aids and scopes measure the picture as shown, with the LUT applied.")
+        SettingsNote(
+            "Zebra, false color and peaking measure the picture with the LUT. Log stops always reads the " +
+                "camera's picture from before the LUT. The scopes read whichever you pick above.",
+        )
     }
 }

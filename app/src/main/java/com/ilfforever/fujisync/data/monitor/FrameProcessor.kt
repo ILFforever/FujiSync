@@ -19,14 +19,19 @@ const val WAVEFORM_ROWS = 96
 const val VECTORSCOPE_SIZE = 128
 
 /**
- * Runs the pixel tools on a frame: the LUT first, so the aids and scopes measure the picture
- * as it is shown, then the black and white peaking background, then zebra or false color,
- * then focus peaking on top. Not thread safe; one
- * caller feeds it frames in turn. Reuses its buffers between frames of the same size.
+ * Runs the pixel tools on a frame: the LUT first, then the black and white peaking background,
+ * then zebra or false color, then focus peaking on top. Zebra, false color and peaking measure
+ * the picture as shown, with the LUT. Log stops always measures the camera's own picture from
+ * before the LUT, since it reads levels back through the log curve; the scopes measure either,
+ * as [MonitorTools.scopesBeforeLut] says. Not thread safe; one caller feeds it frames in turn.
+ * Reuses its buffers between frames of the same size.
  */
 class FrameProcessor {
     private var pixels = IntArray(0)
     private var luma = IntArray(0)
+    /** The camera's own picture and its brightness, kept from before the LUT when something reads them. */
+    private var rawPixels = IntArray(0)
+    private var rawLuma = IntArray(0)
     private val ring = arrayOfNulls<Bitmap>(RING)
     private var next = 0
     private var logTable: IntArray? = null
@@ -42,24 +47,40 @@ class FrameProcessor {
         }
         frame.getPixels(pixels, 0, w, 0, 0, w, h)
 
+        // Keep the picture from before the LUT when Log stops or the scopes read it.
+        val keepRaw = lutTable != null && (tools.exposure == ExposureAid.LogStops || tools.scopesBeforeLut)
+        if (keepRaw) {
+            if (rawPixels.size != n) {
+                rawPixels = IntArray(n)
+                rawLuma = IntArray(n)
+            }
+            pixels.copyInto(rawPixels)
+            for (i in 0 until n) rawLuma[i] = luma(rawPixels[i])
+        }
+
         if (lutTable != null) for (i in 0 until n) pixels[i] = lutTable[CubeLut.tableIndex(pixels[i])]
         for (i in 0 until n) luma[i] = luma(pixels[i])
 
-        val histogram = if (tools.scope == Scope.Histogram) Scopes.histogram(luma) else null
+        val scopeRaw = keepRaw && tools.scopesBeforeLut
+        val scopePixels = if (scopeRaw) rawPixels else pixels
+        val scopeLuma = if (scopeRaw) rawLuma else luma
+        val logLuma = if (keepRaw) rawLuma else luma
+
+        val histogram = if (tools.scope == Scope.Histogram) Scopes.histogram(scopeLuma) else null
         val waveform = if (tools.scope == Scope.Waveform) {
-            val dots = Scopes.waveform(luma, w, h, WAVEFORM_COLUMNS, WAVEFORM_ROWS)
+            val dots = Scopes.waveform(scopeLuma, w, h, WAVEFORM_COLUMNS, WAVEFORM_ROWS)
             Bitmap.createBitmap(dots, WAVEFORM_COLUMNS, WAVEFORM_ROWS, Bitmap.Config.ARGB_8888)
         } else {
             null
         }
         val vectorscope = if (tools.scope == Scope.Vectorscope) {
-            val dots = Scopes.vectorscope(pixels, VECTORSCOPE_SIZE)
+            val dots = Scopes.vectorscope(scopePixels, VECTORSCOPE_SIZE)
             Bitmap.createBitmap(dots, VECTORSCOPE_SIZE, VECTORSCOPE_SIZE, Bitmap.Config.ARGB_8888)
         } else {
             null
         }
         val parade = if (tools.scope == Scope.Parade) {
-            val dots = Scopes.parade(pixels, w, h, WAVEFORM_COLUMNS, WAVEFORM_ROWS)
+            val dots = Scopes.parade(scopePixels, w, h, WAVEFORM_COLUMNS, WAVEFORM_ROWS)
             Bitmap.createBitmap(dots, WAVEFORM_COLUMNS, WAVEFORM_ROWS, Bitmap.Config.ARGB_8888)
         } else {
             null
@@ -71,7 +92,7 @@ class FrameProcessor {
         when (tools.exposure) {
             ExposureAid.Zebra -> ExposureAids.zebra(pixels, luma, w, tools.zebraLevel)
             ExposureAid.FalseColor -> ExposureAids.falseColor(pixels, luma)
-            ExposureAid.LogStops -> LogFalseColor.apply(pixels, luma, logTableFor(tools.logCurve))
+            ExposureAid.LogStops -> LogFalseColor.apply(pixels, logLuma, logTableFor(tools.logCurve))
             ExposureAid.Off -> Unit
         }
         if (tools.peaking) {

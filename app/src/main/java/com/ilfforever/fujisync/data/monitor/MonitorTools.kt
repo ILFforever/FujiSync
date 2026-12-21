@@ -24,6 +24,8 @@ data class MonitorTools(
     val peakingMono: Boolean = false,
     /** File name of the .cube LUT previewed over the picture, or null for none. */
     val lut: String? = null,
+    /** With a LUT on, the scopes measure the camera's own picture from before it, not the LUT's. */
+    val scopesBeforeLut: Boolean = false,
     /** How strongly the saved reference frame shows over the picture, in percent; 0 hides it. */
     val referenceOpacity: Int = 0,
     /** Draws a red border round the picture while the camera records video. */
