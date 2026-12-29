@@ -30,7 +30,7 @@ import androidx.compose.ui.unit.sp
 import com.ilfforever.fujisync.ui.monitor.components.ActionStatusNote
 import com.ilfforever.fujisync.ui.monitor.components.LastShotButton
 import com.ilfforever.fujisync.ui.monitor.components.MonitorControls
-import com.ilfforever.fujisync.ui.monitor.components.MonitorExposureSheet
+import com.ilfforever.fujisync.ui.monitor.components.MonitorExposureScale
 import com.ilfforever.fujisync.ui.monitor.components.MonitorReadouts
 import com.ilfforever.fujisync.ui.monitor.components.MonitorSettingsGroup
 import com.ilfforever.fujisync.ui.monitor.components.MonitorSetupGuide
@@ -39,6 +39,7 @@ import com.ilfforever.fujisync.ui.monitor.components.MonitorTitle
 import com.ilfforever.fujisync.ui.monitor.components.MonitorTopBar
 import com.ilfforever.fujisync.ui.monitor.components.MonitorViewport
 import com.ilfforever.fujisync.ui.monitor.components.RecordingBadge
+import com.ilfforever.fujisync.ui.monitor.components.ShootingBadge
 import com.ilfforever.fujisync.ui.monitor.components.TetherPictureLayer
 import com.ilfforever.fujisync.ui.monitor.components.UvcPicture
 import com.ilfforever.fujisync.ui.monitor.components.UvcPictureLayer
@@ -63,12 +64,17 @@ fun MonitorScreen(
     onClose: () -> Unit,
     onRequestCameraPermission: () -> Unit,
     onImportLut: () -> Unit,
+    onRotate: () -> Unit,
 ) {
     val state by viewModel.state.collectAsState()
     val tools by viewModel.tools.tools.collectAsState()
     val prefs by viewModel.prefs.collectAsState()
     val copied by viewModel.shots.collectAsState()
     val thumbnails by viewModel.shotThumbnails.collectAsState()
+    val punchIn by viewModel.tools.punchIn.collectAsState()
+    val reference by viewModel.tools.reference.collectAsState()
+    val interval by viewModel.shooting.intervalState.collectAsState()
+    val recording by viewModel.shooting.recording.collectAsState()
     var settingsOpen by rememberSaveable { mutableStateOf<MonitorSettingsGroup?>(null) }
     var shotsOpen by rememberSaveable { mutableStateOf(false) }
     val stage = state.stage
@@ -111,9 +117,21 @@ fun MonitorScreen(
             return@BoxWithConstraints
         }
 
+        val zoom: (() -> Unit)? = if (tether) viewModel.tools::cyclePunchIn else null
+        val zoomLabel = punchIn.takeIf { it.on }?.label
+        val badge = @Composable { modifier: Modifier ->
+            ShootingBadge(
+                interval = interval,
+                recording = recording,
+                onStopInterval = viewModel.shooting.interval::stop,
+                onStopRecording = viewModel.shooting::stopRecording,
+                modifier = modifier,
+            )
+        }
         val viewport = @Composable { modifier: Modifier ->
             MonitorViewport(
-                aspectRatio = state.aspectRatio,
+                // A desqueeze widens the picture's shape; the picture fills it.
+                aspectRatio = state.aspectRatio * tools.desqueeze.factor,
                 health = state.stats?.health,
                 opening = stage == MonitorStage.Opening,
                 startingHint = if (tether) {
@@ -129,7 +147,11 @@ fun MonitorScreen(
                         frames = viewModel.tetherFrame,
                         processed = viewModel.tools.processed,
                         tools = tools,
+                        punchIn = punchIn,
+                        onPan = viewModel.tools::panPunchIn,
                         onTapToFocus = viewModel::tapToFocus,
+                        reference = reference,
+                        recording = readouts.isRecording,
                     )
                 } else {
                     UvcPictureLayer(tools = tools) {
@@ -148,7 +170,11 @@ fun MonitorScreen(
                     onClose = onClose,
                     modifier = Modifier.align(Alignment.TopStart).statusBarsPadding(),
                     onSettings = { settingsOpen = MonitorSettingsGroup.Tools },
+                    onRotate = onRotate,
+                    onZoom = zoom,
+                    zoomLabel = zoomLabel,
                 )
+                badge(Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 40.dp))
                 if (tether && readouts.isRecording && readouts.recordingElapsed != null) {
                     RecordingBadge(
                         elapsed = readouts.recordingElapsed,
@@ -189,13 +215,20 @@ fun MonitorScreen(
             // Upright reads like a viewfinder: the picture holds the middle, shutter/AF, readouts
             // and rows sit at the bottom and the rows open the settings over the picture.
             Column(modifier = Modifier.fillMaxSize().background(Bg).statusBarsPadding()) {
-                MonitorTopBar(status = status, statusColor = statusColor, onClose = onClose)
+                MonitorTopBar(
+                    status = status,
+                    statusColor = statusColor,
+                    onClose = onClose,
+                    onRotate = onRotate,
+                    onZoom = zoom,
+                    zoomLabel = zoomLabel,
+                )
                 Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         viewport(Modifier.fillMaxWidth())
                         Text(
                             text = if (tether) {
-                                "Tap picture to focus. Tap Shutter, Aperture, or ISO to adjust."
+                                if (punchIn.on) "Drag to move around. Tap to focus." else "Tap the picture to focus. Tap a setting to change it."
                             } else {
                                 "For framing only. The picture runs a little behind the camera."
                             },
@@ -210,11 +243,17 @@ fun MonitorScreen(
                     state.actionStatus?.let { msg ->
                         ActionStatusNote(message = msg, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp))
                     }
+                    badge(Modifier.align(Alignment.TopCenter).padding(top = 8.dp))
                 }
                 MonitorControls(
                     state = state,
                     toolsSummary = toolsSummary(tools, pixelToolsAvailable = tether),
                     copyingSummary = copyingSummary(readouts.movieMode, prefs.copyShots, prefs.copyClips),
+                    shootingSummary = when {
+                        recording.active -> "Recording to phone"
+                        interval.running -> "Interval running"
+                        else -> "Off"
+                    },
                     onOpenSettings = { settingsOpen = it },
                     onShutter = viewModel::triggerShutter,
                     onToggleRecord = viewModel::toggleMovieRecord,
@@ -243,14 +282,13 @@ fun MonitorScreen(
         if (shotsOpen) {
             MonitorShotsOverlay(viewModel = viewModel, sideways = sideways, onDismiss = { shotsOpen = false })
         }
-    }
-
-    state.exposurePicker?.let { picker ->
-        MonitorExposureSheet(
-            picker = picker,
-            onSelect = viewModel::selectExposureOption,
-            onDismiss = viewModel::dismissExposurePicker,
-        )
+        state.exposurePicker?.let { picker ->
+            MonitorExposureScale(
+                picker = picker,
+                onSelect = viewModel::selectExposureOption,
+                onDismiss = viewModel::dismissExposurePicker,
+            )
+        }
     }
 }
 

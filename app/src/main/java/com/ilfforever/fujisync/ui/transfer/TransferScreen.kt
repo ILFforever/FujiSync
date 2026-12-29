@@ -40,7 +40,7 @@ import com.ilfforever.fujisync.ui.theme.Bg
 import com.ilfforever.fujisync.ui.theme.SansFamily
 import com.ilfforever.fujisync.ui.theme.TextPrimary
 import com.ilfforever.fujisync.ui.transfer.components.TransferCreateCard
-import com.ilfforever.fujisync.ui.transfer.components.TransferCreditModal
+import com.ilfforever.fujisync.ui.transfer.components.TransferCreditSheet
 import com.ilfforever.fujisync.ui.transfer.components.TransferJpegCard
 import com.ilfforever.fujisync.ui.transfer.components.TransferListPanel
 import com.ilfforever.fujisync.ui.transfer.components.TransferListRow
@@ -158,7 +158,7 @@ fun TransferScreen(
         }
 
         if (!creditNoticeSeen) {
-            TransferCreditModal(onDismiss = onCreditNoticeSeen)
+            TransferCreditSheet(onDismiss = onCreditNoticeSeen)
         }
     }
 }

@@ -12,13 +12,15 @@ import com.ilfforever.fujisync.ui.monitor.components.MonitorPictureActions
 import com.ilfforever.fujisync.ui.monitor.components.MonitorPictureGroup
 import com.ilfforever.fujisync.ui.monitor.components.MonitorSettingsGroup
 import com.ilfforever.fujisync.ui.monitor.components.MonitorSettingsPanel
+import com.ilfforever.fujisync.ui.monitor.components.MonitorShootingActions
+import com.ilfforever.fujisync.ui.monitor.components.MonitorShootingGroup
 import com.ilfforever.fujisync.ui.monitor.components.MonitorShotsPanel
 import com.ilfforever.fujisync.ui.monitor.components.MonitorToolsActions
 import com.ilfforever.fujisync.ui.monitor.components.MonitorToolsGroup
 
 /**
  * The Monitor settings, laid over the picture and fed from the view model. Webcam mode has no
- * Copying group, since nothing comes over from the camera there.
+ * Shooting or Copying group, since the phone cannot work the camera there.
  */
 @Composable
 internal fun MonitorSettingsOverlay(
@@ -36,12 +38,17 @@ internal fun MonitorSettingsOverlay(
     val tools by holder.tools.collectAsState()
     val luts by holder.luts.collectAsState()
     val lutMessage by holder.lutMessage.collectAsState()
+    val reference by holder.reference.collectAsState()
     val prefs by viewModel.prefs.collectAsState()
     val copied by viewModel.shots.collectAsState()
-    val groups = MonitorSettingsGroup.entries.filter { tether || it != MonitorSettingsGroup.Copying }
+    val interval by viewModel.shooting.intervalState.collectAsState()
+    val recording by viewModel.shooting.recording.collectAsState()
+    val tetherOnly = setOf(MonitorSettingsGroup.Shooting, MonitorSettingsGroup.Copying)
+    val groups = MonitorSettingsGroup.entries.filter { tether || it !in tetherOnly }
     val shown = open.takeIf { it in groups } ?: MonitorSettingsGroup.Tools
     val close = {
         holder.dismissLutMessage()
+        viewModel.shooting.clearRecordingMessage()
         onDismiss()
     }
 
@@ -53,12 +60,15 @@ internal fun MonitorSettingsOverlay(
                     luts = luts,
                     lutMessage = lutMessage,
                     pixelToolsAvailable = tether,
+                    hasReference = reference != null,
                     actions = remember(holder, onImportLut) {
                         MonitorToolsActions(
                             onChange = holder::update,
                             onPickLut = holder::chooseLut,
                             onImportLut = onImportLut,
                             onRemoveLut = holder::removeLut,
+                            onGrabReference = holder::grabReference,
+                            onClearReference = holder::clearReference,
                         )
                     },
                 )
@@ -74,6 +84,22 @@ internal fun MonitorSettingsOverlay(
                             onLiveViewQuality = viewModel::setLiveViewQuality,
                             onWebcamSize = viewModel::choose,
                             onKeepScreenOn = viewModel::setKeepScreenOn,
+                        )
+                    },
+                )
+                MonitorSettingsGroup.Shooting -> MonitorShootingGroup(
+                    prefs = prefs,
+                    interval = interval,
+                    recording = recording,
+                    movieMode = state.readouts.movieMode,
+                    actions = remember(viewModel) {
+                        MonitorShootingActions(
+                            onPrefs = viewModel::updatePrefs,
+                            onStartInterval = viewModel::startInterval,
+                            onStopInterval = viewModel.shooting.interval::stop,
+                            onBracket = viewModel::shootBracket,
+                            onStartRecording = viewModel.shooting::startRecording,
+                            onStopRecording = viewModel.shooting::stopRecording,
                         )
                     },
                 )

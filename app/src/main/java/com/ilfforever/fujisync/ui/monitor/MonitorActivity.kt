@@ -6,6 +6,8 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.ActivityInfo
+import android.content.res.Configuration
 import android.hardware.usb.UsbDevice
 import android.hardware.usb.UsbManager
 import android.os.Build
@@ -89,8 +91,22 @@ class MonitorActivity : ComponentActivity() {
                     onClose = ::finish,
                     onRequestCameraPermission = { monitorPermissions.launch(MONITOR_PERMISSIONS) },
                     onImportLut = { lutPicker.launch(arrayOf("*/*")) },
+                    onRotate = ::rotateScreen,
                 )
             }
+        }
+    }
+
+    /**
+     * Turns the page the other way up and holds it there, so the button works with the phone's
+     * auto-rotate off. The activity handles orientation itself, so live view keeps running.
+     */
+    private fun rotateScreen() {
+        val sideways = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+        requestedOrientation = if (sideways) {
+            ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        } else {
+            ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
         }
     }
 

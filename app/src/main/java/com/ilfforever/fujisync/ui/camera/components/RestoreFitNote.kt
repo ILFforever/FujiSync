@@ -11,12 +11,11 @@ import com.ilfforever.fujisync.ui.camera.slotsLeftAlone
 import com.ilfforever.fujisync.ui.camera.slotsNotOn
 import com.ilfforever.fujisync.ui.model.RecipeUiModel
 import com.ilfforever.fujisync.ui.theme.SansFamily
-import com.ilfforever.fujisync.ui.theme.TextDim
+import com.ilfforever.fujisync.ui.theme.TextMuted
 
 /**
- * One line under the saved sets when the selected set and the connected body have different
- * slot counts, so the person knows before restoring which slots are skipped or left alone.
- * Shows nothing when the two match.
+ * One line above the restore button saying what the restore will change, so the person
+ * knows before restoring which slots are replaced, skipped or left alone.
  */
 @Composable
 internal fun RestoreFitNote(
@@ -32,15 +31,15 @@ internal fun RestoreFitNote(
             "This camera has ${spanOf(cameraSlots.map { it.label })}, so ${spanOf(skipped)} from this set won't be written."
         leftAlone.isNotEmpty() ->
             "This set only fills ${spanOf(setSlots.map { it.slot })}. The camera's ${spanOf(leftAlone)} stay as they are."
-        else -> return
+        else -> "This replaces ${spanOf(setSlots.map { it.slot })} on the camera."
     }
     Text(
         text = text,
         fontFamily = SansFamily,
-        fontSize = 12.sp,
-        lineHeight = 17.sp,
-        color = TextDim,
-        modifier = modifier.padding(top = 12.dp),
+        fontSize = 14.sp,
+        lineHeight = 20.sp,
+        color = TextMuted,
+        modifier = modifier.padding(horizontal = 4.dp),
     )
 }
 

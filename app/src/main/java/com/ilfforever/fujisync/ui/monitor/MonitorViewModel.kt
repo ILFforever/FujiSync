@@ -88,8 +88,11 @@ class MonitorViewModel @Inject constructor(
     /** The latest tether live view frame. Kept out of [state] so a frame does not copy the page state. */
     val tetherFrame: StateFlow<Bitmap?> = tether.frame
 
-    /** Frame guides, exposure aids, scopes, peaking and LUT previews. All drawn on the phone. */
+    /** Frame guides, exposure aids, scopes, peaking, LUT previews and punch-in. All drawn on the phone. */
     val tools = MonitorToolsHolder(appContext, viewModelScope, tether.frame)
+
+    /** The interval shooter and recording the live picture to the phone. */
+    val shooting = MonitorShootingHolder(appContext, viewModelScope, tether.frame, shoot = tether::triggerShutter)
 
     private val _usbPermissionRequests = MutableSharedFlow<UsbDevice>(extraBufferCapacity = 1)
     /** The activity asks Android for USB access to these devices (tether mode). */
@@ -130,6 +133,7 @@ class MonitorViewModel @Inject constructor(
         foreground = false
         pollJob?.cancel()
         uvc.pause()
+        shooting.stopAll()
         // Close capture so the camera is free for the next open.
         tether.stop()
         if (source == MonitorSource.Tether) source = null
@@ -160,7 +164,17 @@ class MonitorViewModel @Inject constructor(
 
     fun triggerAf() = tether.triggerAf()
 
-    fun tapToFocus(nx: Float, ny: Float) = tether.tapToFocus(nx, ny)
+    /** A tap on the picture, as 0 to 1 of the picture area, mapped through any punch-in to the frame. */
+    fun tapToFocus(nx: Float, ny: Float) {
+        val (fx, fy) = tools.punchIn.value.toFrame(nx, ny)
+        tether.tapToFocus(fx, fy)
+    }
+
+    /** Shoots an exposure bracket with the frames and step set on the Shooting settings. */
+    fun shootBracket() = tether.bracket(_prefs.value.bracketFrames, _prefs.value.bracketStepThirds)
+
+    /** Starts the interval shooter with the timing set on the Shooting settings. */
+    fun startInterval() = shooting.interval.start(_prefs.value.intervalSeconds, _prefs.value.intervalShots)
 
     fun openExposurePicker(control: TetherExposureControl) = tether.openExposurePicker(control)
 
@@ -181,7 +195,7 @@ class MonitorViewModel @Inject constructor(
 
     fun setKeepScreenOn(on: Boolean) = updatePrefs { it.copy(keepScreenOn = on) }
 
-    private fun updatePrefs(change: (MonitorPrefs) -> MonitorPrefs) {
+    fun updatePrefs(change: (MonitorPrefs) -> MonitorPrefs) {
         val next = change(_prefs.value)
         _prefs.value = next
         prefsStore.save(next)
@@ -306,6 +320,7 @@ class MonitorViewModel @Inject constructor(
             webcam != null -> startWebcam(webcam, forceStart)
             else -> {
                 // Unplugged: let a late session wind down, and start fresh next time.
+                shooting.stopAll()
                 tether.stop()
                 source = null
                 askedUsbFor = null
@@ -379,6 +394,7 @@ class MonitorViewModel @Inject constructor(
 
     override fun onCleared() {
         WebcamLog.i("MonitorViewModel cleared")
+        shooting.stopAll()
         tether.stop()
         uvc.release()
     }

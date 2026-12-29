@@ -228,7 +228,6 @@ fun LibraryScreen(
                             recipe = recipes[idx],
                             state = state,
                             vm = vm,
-                            groupCounts = groupCounts,
                             cards = cards,
                             onOpenItem = onOpenItem,
                         )

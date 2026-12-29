@@ -1,13 +1,5 @@
 package com.ilfforever.fujisync.ui
 
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -21,16 +13,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ilfforever.fujisync.ui.theme.Bg
@@ -42,154 +29,6 @@ import com.ilfforever.fujisync.ui.theme.SansFamily
 import com.ilfforever.fujisync.ui.theme.TextDim
 import com.ilfforever.fujisync.ui.theme.TextMuted
 import com.ilfforever.fujisync.ui.theme.TextPrimary
-
-// ── EXIF import loading ───────────────────────────────────────────
-
-@Composable
-internal fun ExifImportLoadingScreen(
-    eyebrow: String = "READING PHOTO",
-    subtitle: String = "Extracting recipe data",
-) {
-    val transition = rememberInfiniteTransition(label = "exif-load")
-
-    val scanProgress by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(1400, easing = LinearEasing),
-            repeatMode = RepeatMode.Reverse,
-        ),
-        label = "scan-y",
-    )
-    val borderAlpha by transition.animateFloat(
-        initialValue = 0.3f,
-        targetValue = 0.9f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(900, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse,
-        ),
-        label = "border-pulse",
-    )
-    val textAlpha by transition.animateFloat(
-        initialValue = 0.4f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(1100, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse,
-        ),
-        label = "text-pulse",
-    )
-
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Bg)
-            .pointerInput(Unit) {
-                awaitPointerEventScope {
-                    while (true) {
-                        awaitPointerEvent(PointerEventPass.Final).changes.forEach {
-                            if (!it.isConsumed) it.consume()
-                        }
-                    }
-                }
-            },
-        contentAlignment = Alignment.Center,
-    ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(26.dp),
-        ) {
-            // ── Scan frame ─────────────────────────────────────────
-            Box(
-                modifier = Modifier
-                    .size(88.dp)
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(PanelLow)
-                    .border(1.dp, Gold.copy(alpha = borderAlpha), RoundedCornerShape(18.dp)),
-            ) {
-                Canvas(modifier = Modifier.fillMaxSize()) {
-                    val gold = Gold
-                    val inset = 11.dp.toPx()
-                    val scanLineInset = inset + 8.dp.toPx()
-                    val innerTop = scanLineInset
-                    val innerBottom = size.height - scanLineInset
-                    val innerLeft = scanLineInset
-                    val innerRight = size.width - scanLineInset
-                    val y = innerTop + (innerBottom - innerTop) * scanProgress
-                    val trailH = (innerBottom - innerTop) * 0.4f
-
-                    // Glow trail above scan line, clipped to the inset scan lane.
-                    if (y > innerTop) {
-                        drawRect(
-                            brush = Brush.verticalGradient(
-                                colors = listOf(Color.Transparent, gold.copy(alpha = 0.10f)),
-                                startY = maxOf(innerTop, y - trailH),
-                                endY = y,
-                            ),
-                            topLeft = Offset(innerLeft, maxOf(innerTop, y - trailH)),
-                            size = Size(innerRight - innerLeft, minOf(trailH, y - innerTop)),
-                        )
-                    }
-
-                    // Scan line — gradient fade at edges, inset from the frame.
-                    drawLine(
-                        brush = Brush.horizontalGradient(
-                            colors = listOf(
-                                Color.Transparent,
-                                gold.copy(alpha = 0.55f),
-                                gold,
-                                gold.copy(alpha = 0.55f),
-                                Color.Transparent,
-                            ),
-                            startX = innerLeft,
-                            endX = innerRight,
-                        ),
-                        start = Offset(innerLeft, y),
-                        end = Offset(innerRight, y),
-                        strokeWidth = 1.5.dp.toPx(),
-                    )
-
-                    // Corner brackets — viewfinder aesthetic
-                    val arm = 13.dp.toPx()
-                    val pad = 11.dp.toPx()
-                    val sw = 1.5.dp.toPx()
-                    // Top-left
-                    drawLine(gold, Offset(pad, pad), Offset(pad + arm, pad), sw)
-                    drawLine(gold, Offset(pad, pad), Offset(pad, pad + arm), sw)
-                    // Top-right
-                    drawLine(gold, Offset(size.width - pad, pad), Offset(size.width - pad - arm, pad), sw)
-                    drawLine(gold, Offset(size.width - pad, pad), Offset(size.width - pad, pad + arm), sw)
-                    // Bottom-left
-                    drawLine(gold, Offset(pad, size.height - pad), Offset(pad + arm, size.height - pad), sw)
-                    drawLine(gold, Offset(pad, size.height - pad), Offset(pad, size.height - pad - arm), sw)
-                    // Bottom-right
-                    drawLine(gold, Offset(size.width - pad, size.height - pad), Offset(size.width - pad - arm, size.height - pad), sw)
-                    drawLine(gold, Offset(size.width - pad, size.height - pad), Offset(size.width - pad, size.height - pad - arm), sw)
-                }
-            }
-
-            // ── Labels ─────────────────────────────────────────────
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Text(
-                    text = eyebrow,
-                    fontFamily = MonoFamily,
-                    fontSize = 10.sp,
-                    letterSpacing = 2.4.sp,
-                    color = TextPrimary.copy(alpha = textAlpha),
-                )
-                Text(
-                    text = subtitle,
-                    fontFamily = SansFamily,
-                    fontSize = 12.sp,
-                    color = TextDim.copy(alpha = textAlpha * 0.7f),
-                )
-            }
-        }
-    }
-}
 
 // ── EXIF import error ─────────────────────────────────────────────
 

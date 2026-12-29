@@ -33,15 +33,17 @@ import com.ilfforever.fujisync.ui.theme.TextPrimary
 
 /**
  * What sits under the picture in portrait. Tether: shutter and AF bar (with the last shot beside
- * the shutter), tappable exposure readouts, then rows for the tools, live view, copying and
- * stream details. Webcam: rows for the tools, picture size and stream details. Every row opens
- * the Monitor settings at its group, over the picture, so the picture keeps the middle.
+ * the shutter), tappable camera readouts, then rows for the tools, live view, shooting,
+ * copying and stream details. Webcam: rows for the tools, picture size and stream details.
+ * Every row opens the Monitor settings at its group, over the picture, so the picture keeps
+ * the middle.
  */
 @Composable
 internal fun MonitorControls(
     state: MonitorUiState,
     toolsSummary: String,
     copyingSummary: String,
+    shootingSummary: String,
     onOpenSettings: (MonitorSettingsGroup) -> Unit,
     onShutter: () -> Unit = {},
     onToggleRecord: () -> Unit = {},
@@ -79,6 +81,8 @@ internal fun MonitorControls(
             RowDivider()
             if (tether) {
                 ControlRow(label = "Live view", value = liveViewSummary) { onOpenSettings(MonitorSettingsGroup.Picture) }
+                RowDivider()
+                ControlRow(label = "Shooting", value = shootingSummary) { onOpenSettings(MonitorSettingsGroup.Shooting) }
                 RowDivider()
                 ControlRow(label = "Copying", value = copyingSummary) { onOpenSettings(MonitorSettingsGroup.Copying) }
             } else {

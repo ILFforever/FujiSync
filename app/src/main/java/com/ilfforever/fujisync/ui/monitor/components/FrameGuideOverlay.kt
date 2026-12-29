@@ -7,6 +7,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
 import com.ilfforever.fujisync.data.monitor.FrameGuide
@@ -16,14 +17,16 @@ import com.ilfforever.fujisync.data.monitor.guideRect
 private val Mask = Color.Black.copy(alpha = 0.55f)
 private val GuideLine = Color.White.copy(alpha = 0.8f)
 private val GridLine = Color.White.copy(alpha = 0.45f)
+private val SAFE_AREAS = listOf(0.9f, 0.8f)
 
 /**
- * A crop guide and thirds grid drawn over the picture. Outside the crop is darkened; the
- * grid divides the crop when one is on, otherwise the whole picture.
+ * A crop guide, thirds grid and safe areas drawn over the picture. Outside the crop is
+ * darkened; the grid and safe areas sit inside the crop when one is on, otherwise the whole
+ * picture. Action safe is 90 percent of it and title safe 80, as on a broadcast monitor.
  */
 @Composable
-internal fun FrameGuideOverlay(guide: FrameGuide, thirds: Boolean, modifier: Modifier = Modifier) {
-    if (guide.aspect == null && !thirds) return
+internal fun FrameGuideOverlay(guide: FrameGuide, thirds: Boolean, safeArea: Boolean = false, modifier: Modifier = Modifier) {
+    if (guide.aspect == null && !thirds && !safeArea) return
     Canvas(modifier = modifier.fillMaxSize()) {
         val area = guide.aspect?.let { guideRect(size.width, size.height, it) }
             ?: GuideRect(0f, 0f, size.width, size.height)
@@ -35,6 +38,19 @@ internal fun FrameGuideOverlay(guide: FrameGuide, thirds: Boolean, modifier: Mod
             drawRect(Mask, Offset(0f, area.top), Size(area.left, area.height))
             drawRect(Mask, Offset(area.left + area.width, area.top), Size(size.width - area.left - area.width, area.height))
             drawRect(GuideLine, Offset(area.left, area.top), Size(area.width, area.height), style = Stroke(hairline))
+        }
+        if (safeArea) {
+            for (share in SAFE_AREAS) {
+                val w = area.width * share
+                val h = area.height * share
+                val dash = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx()))
+                drawRect(
+                    color = GridLine,
+                    topLeft = Offset(area.left + (area.width - w) / 2f, area.top + (area.height - h) / 2f),
+                    size = Size(w, h),
+                    style = Stroke(hairline, pathEffect = dash),
+                )
+            }
         }
         if (thirds) {
             for (i in 1..2) {

@@ -7,12 +7,18 @@ import com.ilfforever.fujisync.data.usb.OpenPtpConnection
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
-/** What the camera reports while live view runs. Null where the body does not report it. */
+/**
+ * What the camera reports while live view runs. Null where the body does not report it, or
+ * turns the property down in the mode it is in.
+ */
 data class TetherReadouts(
     val shutter: String? = null,
     val aperture: String? = null,
     val iso: String? = null,
     val battery: String? = null,
+    val exposureComp: String? = null,
+    val whiteBalance: String? = null,
+    val filmSimulation: String? = null,
     val movieMode: Boolean = false,
     val recordingElapsed: String? = null,
 ) {
@@ -36,7 +42,12 @@ class TetherReadoutReader(
 
     fun read(): TetherReadouts {
         val exposure = if (movieMode) movie() ?: still() else still() ?: movie()
-        return (exposure ?: TetherReadouts()).copy(battery = battery()?.let { "$it%" })
+        return (exposure ?: TetherReadouts()).copy(
+            battery = battery()?.let { "$it%" },
+            exposureComp = value(TetherProtocol.EXPOSURE_BIAS)?.i16()?.let(CameraLookFormat::exposureComp),
+            whiteBalance = value(TetherProtocol.WHITE_BALANCE)?.u16()?.let(CameraLookFormat::whiteBalance),
+            filmSimulation = value(TetherProtocol.FILM_SIMULATION)?.u16()?.let(CameraLookFormat::filmSimulation),
+        )
     }
 
     private fun still(): TetherReadouts? {
@@ -89,6 +100,7 @@ class TetherReadoutReader(
         return ReadoutFormat.batteryPercent(payload)
     }
 
+    private fun ByteArray.i16(): Int? = if (size >= 2) ByteBuffer.wrap(this).order(ByteOrder.LITTLE_ENDIAN).short.toInt() else null
     private fun ByteArray.u16(): Int = if (size >= 2) ByteBuffer.wrap(this).order(ByteOrder.LITTLE_ENDIAN).short.toInt() and 0xFFFF else -1
     private fun ByteArray.i32(): Int = if (size >= 4) ByteBuffer.wrap(this).order(ByteOrder.LITTLE_ENDIAN).int else -1
     private fun ByteArray.u32(): Long = i32().toLong() and 0xFFFFFFFFL

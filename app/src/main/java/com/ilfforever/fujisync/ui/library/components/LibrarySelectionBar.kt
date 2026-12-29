@@ -32,7 +32,6 @@ import com.ilfforever.fujisync.ui.theme.Gold
 import com.ilfforever.fujisync.ui.theme.PanelHigh
 import com.ilfforever.fujisync.ui.theme.PanelLow
 import com.ilfforever.fujisync.ui.theme.SansFamily
-import com.ilfforever.fujisync.ui.theme.TextMuted
 import com.ilfforever.fujisync.ui.theme.TextPrimary
 
 private val BarShape = RoundedCornerShape(16.dp)
@@ -79,7 +78,7 @@ internal fun LibrarySelectionBar(
                 color = Bg,
             )
         }
-        SelectionIconButton(icon = IconFolder, label = "Move to folder", tint = TextPrimary, onClick = onAddToGroup)
+        SelectionIconButton(icon = IconFolder, label = "Add to folder", tint = TextPrimary, onClick = onAddToGroup)
         SelectionIconButton(
             icon = IconTrash,
             label = "Delete",

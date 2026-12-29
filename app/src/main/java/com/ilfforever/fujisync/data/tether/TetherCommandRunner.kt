@@ -4,11 +4,13 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 
 /**
- * Runs the Monitor page's queued controls (shutter, record, focus, exposure, live view size and
- * quality) on the session's IO coroutine, between frames, so they never collide on USB.
+ * Runs the Monitor page's queued controls (shutter, record, focus, camera settings, brackets,
+ * live view size and quality) on the session's IO coroutine, between frames, so they never
+ * collide on USB.
  */
 internal class TetherCommandRunner(
     private val controls: TetherControls,
+    private val exposure: TetherExposureSettings,
     private val live: FujiLiveView,
     private val state: MutableStateFlow<TetherSessionState>,
     private val fail: (TetherPhase, String?) -> Unit,
@@ -34,7 +36,7 @@ internal class TetherCommandRunner(
                 false
             }
             is TetherCommand.OpenExposurePicker -> {
-                val picker = runCatching { controls.readExposureOptions(cmd.control, current.movieMode) }
+                val picker = runCatching { exposure.readOptions(cmd.control, current.movieMode) }
                     .getOrElse { TetherExposurePickerState(control = cmd.control, writable = false, error = "Could not read options.") }
                 state.update {
                     // Only publish if the user hasn't dismissed the sheet while loading.
@@ -43,7 +45,7 @@ internal class TetherCommandRunner(
                 false
             }
             is TetherCommand.SelectExposureOption -> {
-                publish(controls.setExposureOption(cmd.control, current.movieMode, cmd.payload))
+                publish(exposure.setOption(cmd.control, current.movieMode, cmd.payload))
                 true
             }
             // Close live view before changing 0xD174 or 0xD173, then reopen so the camera
@@ -55,6 +57,11 @@ internal class TetherCommandRunner(
             is TetherCommand.SetLiveViewQuality -> {
                 reopenAround("quality") { controls.setLiveViewQuality(cmd.quality) }
                 false
+            }
+            is TetherCommand.Bracket -> {
+                val line = TetherBracket(controls, exposure).shoot(cmd.frames, cmd.stepThirds, current.movieMode)
+                state.update { it.copy(actionStatus = line) }
+                true
             }
         }
     }

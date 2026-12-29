@@ -29,6 +29,7 @@ import com.ilfforever.fujisync.ui.theme.TextPrimary
 enum class MonitorSettingsGroup(val label: String) {
     Tools("Tools"),
     Picture("Picture"),
+    Shooting("Shooting"),
     Copying("Copying"),
     Details("Details"),
 }

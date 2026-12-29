@@ -67,18 +67,12 @@ import com.ilfforever.fujisync.ui.theme.TextPrimary
 internal fun LibraryRecipeRow(
     recipe: LibraryRecipeUiModel,
     groups: List<LibraryGroupUiModel>,
-    groupCounts: Map<String, Int>,
     organizing: Boolean,
     showImages: Boolean = false,
     showCardImageCount: Boolean = true,
     compactCards: Boolean = true,
-    customGroupRecipeId: String?,
-    customGroupDraft: String,
-    onCustomGroupDraftChange: (String) -> Unit,
-    onStartCustomGroup: () -> Unit,
-    onCloseGroupPicker: () -> Unit,
-    onSaveCustomGroup: () -> Unit,
-    onChangeGroup: (String) -> Unit,
+    /** Opens the folders popup for this recipe; shown while organizing. */
+    onOpenFolders: () -> Unit,
     selected: Boolean,
     selectionMode: Boolean,
     onToggleSelection: () -> Unit,
@@ -169,14 +163,7 @@ internal fun LibraryRecipeRow(
                 GroupAssignmentRow(
                     recipe = recipe,
                     groups = groups,
-                    groupCounts = groupCounts,
-                    customGroupRecipeId = customGroupRecipeId,
-                    customGroupDraft = customGroupDraft,
-                    onCustomGroupDraftChange = onCustomGroupDraftChange,
-                    onStartCustomGroup = onStartCustomGroup,
-                    onCloseGroupPicker = onCloseGroupPicker,
-                    onSaveCustomGroup = onSaveCustomGroup,
-                    onChangeGroup = onChangeGroup,
+                    onOpen = onOpenFolders,
                 )
             } else if (compactCards && cells.isNotEmpty()) {
                 LibraryRecipeSummaryLine(cells = cells, modifier = Modifier.padding(top = 8.dp, end = 8.dp))
