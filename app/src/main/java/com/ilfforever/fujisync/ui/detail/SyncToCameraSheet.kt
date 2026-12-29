@@ -33,11 +33,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.ilfforever.fujisync.data.capability.CameraCapability
+import com.ilfforever.fujisync.ui.components.CompatibilityNotice
 import com.ilfforever.fujisync.ui.components.PrimaryCTA
 import com.ilfforever.fujisync.ui.components.SectionLabel
 import com.ilfforever.fujisync.ui.detail.components.SyncSlotRow
 import com.ilfforever.fujisync.ui.detail.components.WriteConfirmSheet
+import com.ilfforever.fujisync.ui.detail.components.CameraVitals
 import com.ilfforever.fujisync.ui.model.RecipeUiModel
+import com.ilfforever.fujisync.ui.model.blockingFilmSimulation
+import com.ilfforever.fujisync.ui.model.compatibilitySummary
 import com.ilfforever.fujisync.ui.theme.Border
 import com.ilfforever.fujisync.ui.theme.PanelLow
 import com.ilfforever.fujisync.ui.theme.SansFamily
@@ -61,10 +66,23 @@ internal fun SyncToCameraSheet(
     writeBusy: Boolean,
     onDismiss: () -> Unit,
     onWriteToSlot: (String) -> Unit,
+    /** What the attached body accepts; Unknown shows no compatibility notice. */
+    capability: CameraCapability = CameraCapability.Unknown,
+    cameraFirmware: String = "",
+    cameraBattery: String = "",
 ) {
     val slotMap = cameraSlots.associateBy { it.slot }
     // Only the connected body's own slots: C1 to C4 on an X-M5, C1 to C7 where the model is unknown.
     val slotNames = remember(cameraModel) { customSlotsFor(cameraModel).map { it.label } }
+    val summary = remember(recipe, capability, cameraModel) {
+        compatibilitySummary(recipe, capability, cameraModel)
+    }
+    // The detail screen's button should stop anyone reaching this sheet with a simulation the body
+    // cannot take, so this is a second latch rather than the primary gate: if some other route ever
+    // opens the sheet, the write still cannot start.
+    val blockedSim = remember(recipe, capability) {
+        blockingFilmSimulation(recipe, capability)
+    }
     var selectedSlot by remember { mutableStateOf("C1") }
     var sheetVisible by remember { mutableStateOf(false) }
     var confirmingWrite by remember { mutableStateOf(false) }
@@ -115,6 +133,7 @@ internal fun SyncToCameraSheet(
                     color = TextMuted,
                     modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
                 )
+                if (connected) CameraVitals(firmware = cameraFirmware, battery = cameraBattery)
 
                 if (!connected) {
                     Spacer(Modifier.height(16.dp))
@@ -159,11 +178,19 @@ internal fun SyncToCameraSheet(
                         modifier = Modifier.padding(horizontal = 4.dp),
                     )
                     Spacer(Modifier.height(14.dp))
+                    if (!summary.isEmpty) {
+                        CompatibilityNotice(summary = summary)
+                        Spacer(Modifier.height(14.dp))
+                    }
                     PrimaryCTA(
-                        label = if (writeBusy) "Writing…" else "Write to $selectedSlot",
+                        label = when {
+                            writeBusy -> "Writing…"
+                            blockedSim != null -> "Film sim not supported"
+                            else -> "Write to $selectedSlot"
+                        },
                         onClick = { confirmingWrite = true },
                         busy = writeBusy,
-                        enabled = !writeBusy,
+                        enabled = !writeBusy && blockedSim == null,
                     )
                 }
             }

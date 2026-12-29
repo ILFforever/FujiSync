@@ -32,10 +32,9 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ilfforever.fujisync.domain.model.customSlotsFor
-import com.ilfforever.fujisync.data.usb.CameraHeartbeat
+import com.ilfforever.fujisync.data.usb.CameraSessionManager
 import com.ilfforever.fujisync.data.usb.CameraUsbMode
 import com.ilfforever.fujisync.data.usb.FujiRecipeCamera
-import com.ilfforever.fujisync.data.usb.UsbPtpConnection
 import com.ilfforever.fujisync.domain.repository.CameraRepository
 import com.ilfforever.fujisync.ui.theme.Bg
 import com.ilfforever.fujisync.ui.theme.Border
@@ -53,15 +52,13 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 @HiltViewModel
 class ReadSlotsBenchViewModel @Inject constructor(
     private val repository: CameraRepository,
-    private val connectionFactory: UsbPtpConnection,
-    private val heartbeat: CameraHeartbeat,
+    private val sessionManager: CameraSessionManager,
 ) : ViewModel() {
 
     sealed class State {
@@ -93,20 +90,13 @@ class ReadSlotsBenchViewModel @Inject constructor(
                 val started = System.currentTimeMillis()
                 var failed = 0
 
-                heartbeat.usbMutex.withLock {
-                    withContext(Dispatchers.IO) {
-                        val conn = connectionFactory.open(device)
-                            ?: throw IllegalStateException("Could not open camera USB interface.")
-                        conn.use {
-                            if (!conn.openSession()) throw IllegalStateException("Camera rejected OpenSession.")
-                            val cam = FujiRecipeCamera(conn)
-                            for (slot in benchSlots) {
-                                _state.value = State.Running(slot.label)
-                                runCatching { cam.readPreset(slot) }.onFailure { failed++ }
-                            }
-                        }
+                sessionManager.withRawSession(device) { conn ->
+                    val cam = FujiRecipeCamera(conn)
+                    for (slot in benchSlots) {
+                        _state.value = State.Running(slot.label)
+                        runCatching { cam.readPreset(slot) }.onFailure { failed++ }
                     }
-                }
+                }.getOrThrow()
 
                 _state.value = State.Done(System.currentTimeMillis() - started, failed, benchSlots.size)
             } catch (e: Exception) {

@@ -33,11 +33,10 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ilfforever.fujisync.domain.model.customSlotsFor
-import com.ilfforever.fujisync.data.usb.CameraHeartbeat
+import com.ilfforever.fujisync.data.usb.CameraSessionManager
 import com.ilfforever.fujisync.data.usb.CameraUsbMode
 import com.ilfforever.fujisync.data.usb.FujiRecipeCamera
 import com.ilfforever.fujisync.data.usb.NameBenchResult
-import com.ilfforever.fujisync.data.usb.UsbPtpConnection
 import com.ilfforever.fujisync.domain.repository.CameraRepository
 import com.ilfforever.fujisync.data.usb.benchPresetNames
 import com.ilfforever.fujisync.ui.theme.Bg
@@ -56,15 +55,13 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 @HiltViewModel
 class NameBenchViewModel @Inject constructor(
     private val repository: CameraRepository,
-    private val connectionFactory: UsbPtpConnection,
-    private val heartbeat: CameraHeartbeat,
+    private val sessionManager: CameraSessionManager,
 ) : ViewModel() {
 
     sealed class State {
@@ -93,18 +90,11 @@ class NameBenchViewModel @Inject constructor(
                 // Only the body's own slots (C1 to C4 on an X-M5); never touch a slot it doesn't have.
                 val benchSlots = customSlotsFor(found.productName.orEmpty())
 
-                val results = heartbeat.usbMutex.withLock {
-                    withContext(Dispatchers.IO) {
-                        val conn = connectionFactory.open(device)
-                            ?: throw IllegalStateException("Could not open camera USB interface.")
-                        conn.use {
-                            if (!conn.openSession()) throw IllegalStateException("Camera rejected OpenSession.")
-                            benchPresetNames(FujiRecipeCamera(conn), benchSlots) { phase ->
-                                _state.value = State.Running(phase)
-                            }
-                        }
+                val results = sessionManager.withRawSession(device) { conn ->
+                    benchPresetNames(FujiRecipeCamera(conn), benchSlots) { phase ->
+                        _state.value = State.Running(phase)
                     }
-                }
+                }.getOrThrow()
 
                 _state.value = State.Done(results)
             } catch (e: Exception) {

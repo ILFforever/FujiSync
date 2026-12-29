@@ -22,7 +22,7 @@ import com.ilfforever.fujisync.data.tether.ShotPicture
 import com.ilfforever.fujisync.data.tether.TetherPhase
 import com.ilfforever.fujisync.data.tether.TetherShotState
 import com.ilfforever.fujisync.data.tether.TetherShotStore
-import com.ilfforever.fujisync.data.usb.CameraHeartbeat
+import com.ilfforever.fujisync.data.usb.CameraSessionManager
 import com.ilfforever.fujisync.data.usb.CameraUsbMode
 import com.ilfforever.fujisync.data.usb.FujiUsbDevice
 import com.ilfforever.fujisync.data.usb.UsbPtpConnection
@@ -66,11 +66,11 @@ class MonitorViewModel @Inject constructor(
     private val usbManager: UsbManager,
     private val repository: CameraRepository,
     connectionFactory: UsbPtpConnection,
-    heartbeat: CameraHeartbeat,
+    sessionManager: CameraSessionManager,
 ) : ViewModel() {
 
     private val uvc: UvcMonitorSession
-    private val tether = TetherMonitorSession(usbManager, connectionFactory, heartbeat.usbMutex, TetherShotStore(appContext))
+    private val tether = TetherMonitorSession(usbManager, connectionFactory, sessionManager, TetherShotStore(appContext))
 
     private val prefsStore = MonitorPrefsStore(appContext)
     private val _prefs = MutableStateFlow(prefsStore.load())

@@ -36,11 +36,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ilfforever.fujisync.data.ptp.PtpConstants
 import com.ilfforever.fujisync.data.ptp.parseDeviceInfo
-import com.ilfforever.fujisync.data.usb.CameraHeartbeat
+import com.ilfforever.fujisync.data.usb.CameraSessionManager
 import com.ilfforever.fujisync.data.usb.CameraUsbMode
 import com.ilfforever.fujisync.data.usb.ImageObjectSummary
 import com.ilfforever.fujisync.data.usb.ImageTransferProbeResult
-import com.ilfforever.fujisync.data.usb.UsbPtpConnection
 import com.ilfforever.fujisync.data.usb.runImageTransferProbe
 import com.ilfforever.fujisync.domain.repository.CameraRepository
 import com.ilfforever.fujisync.ui.theme.Bg
@@ -58,7 +57,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
@@ -70,8 +68,7 @@ import javax.inject.Inject
 @HiltViewModel
 class ImageTransferProbeViewModel @Inject constructor(
     private val repository: CameraRepository,
-    private val connectionFactory: UsbPtpConnection,
-    private val heartbeat: CameraHeartbeat,
+    private val sessionManager: CameraSessionManager,
 ) : ViewModel() {
 
     sealed class State {
@@ -99,21 +96,14 @@ class ImageTransferProbeViewModel @Inject constructor(
 
                 _state.value = State.Running("Enumerating stored images…")
 
-                val result = heartbeat.usbMutex.withLock {
-                    withContext(Dispatchers.IO) {
-                        val conn = connectionFactory.open(found.device)
-                            ?: throw IllegalStateException("Could not open camera USB interface.")
-                        conn.use {
-                            if (!conn.openSession()) throw IllegalStateException("Camera rejected OpenSession.")
-                            val deviceInfoTx = conn.executeCommand(PtpConstants.GET_DEVICE_INFO)
-                            val supportedOps = deviceInfoTx.data?.payload
-                                ?.let { runCatching { parseDeviceInfo(it) }.getOrNull() }
-                                ?.supportedOperations
-                                ?: emptyList()
-                            runImageTransferProbe(conn, found.productName, supportedOps)
-                        }
-                    }
-                }
+                val result = sessionManager.withRawSession(found.device) { conn ->
+                    val deviceInfoTx = conn.executeCommand(PtpConstants.GET_DEVICE_INFO)
+                    val supportedOps = deviceInfoTx.data?.payload
+                        ?.let { runCatching { parseDeviceInfo(it) }.getOrNull() }
+                        ?.supportedOperations
+                        ?: emptyList()
+                    runImageTransferProbe(conn, found.productName, supportedOps)
+                }.getOrThrow()
 
                 _state.value = State.Done(result)
             } catch (e: Exception) {

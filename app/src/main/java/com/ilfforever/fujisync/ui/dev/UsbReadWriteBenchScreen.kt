@@ -34,11 +34,10 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ilfforever.fujisync.domain.model.customSlotsFor
-import com.ilfforever.fujisync.data.usb.CameraHeartbeat
+import com.ilfforever.fujisync.data.usb.CameraSessionManager
 import com.ilfforever.fujisync.data.usb.CameraUsbMode
 import com.ilfforever.fujisync.data.usb.FujiRecipeCamera
 import com.ilfforever.fujisync.data.usb.SlotRoundTripResult
-import com.ilfforever.fujisync.data.usb.UsbPtpConnection
 import com.ilfforever.fujisync.data.usb.benchRoundTripSlot
 import com.ilfforever.fujisync.domain.repository.CameraRepository
 import com.ilfforever.fujisync.ui.components.SectionLabel
@@ -58,15 +57,13 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 @HiltViewModel
 class UsbReadWriteBenchViewModel @Inject constructor(
     private val repository: CameraRepository,
-    private val connectionFactory: UsbPtpConnection,
-    private val heartbeat: CameraHeartbeat,
+    private val sessionManager: CameraSessionManager,
 ) : ViewModel() {
 
     sealed class State {
@@ -97,20 +94,13 @@ class UsbReadWriteBenchViewModel @Inject constructor(
 
                 val totalStart = System.currentTimeMillis()
 
-                val results = heartbeat.usbMutex.withLock {
-                    withContext(Dispatchers.IO) {
-                        val conn = connectionFactory.open(device)
-                            ?: throw IllegalStateException("Could not open camera USB interface.")
-                        conn.use {
-                            if (!conn.openSession()) throw IllegalStateException("Camera rejected OpenSession.")
-                            val cam = FujiRecipeCamera(conn)
-                            benchSlots.map { slot ->
-                                _state.value = State.Running("${slot.label}…")
-                                benchRoundTripSlot(conn, cam, slot)
-                            }
-                        }
+                val results = sessionManager.withRawSession(device) { conn ->
+                    val cam = FujiRecipeCamera(conn)
+                    benchSlots.map { slot ->
+                        _state.value = State.Running("${slot.label}…")
+                        benchRoundTripSlot(conn, cam, slot)
                     }
-                }
+                }.getOrThrow()
 
                 _state.value = State.Done(results, System.currentTimeMillis() - totalStart)
             } catch (e: Exception) {

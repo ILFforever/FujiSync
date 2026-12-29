@@ -2,10 +2,12 @@ package com.ilfforever.fujisync.di
 
 import android.content.Context
 import android.hardware.usb.UsbManager
+import com.ilfforever.fujisync.data.capability.XrfcCapabilityTable
 import com.ilfforever.fujisync.data.local.LocalStore
 import com.ilfforever.fujisync.BuildConfig
 import com.ilfforever.fujisync.data.update.GitHubReleaseUpdater
 import com.ilfforever.fujisync.data.usb.CameraHeartbeat
+import com.ilfforever.fujisync.data.usb.CameraSessionManager
 import com.ilfforever.fujisync.data.usb.UsbCameraRepository
 import com.ilfforever.fujisync.data.usb.UsbCameraScanner
 import com.ilfforever.fujisync.data.usb.UsbPtpConnection
@@ -42,13 +44,18 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun provideCameraHeartbeat(usbManager: UsbManager, connectionFactory: UsbPtpConnection): CameraHeartbeat =
-        CameraHeartbeat(usbManager, connectionFactory)
+    fun provideCameraHeartbeat(sessionManager: CameraSessionManager): CameraHeartbeat =
+        CameraHeartbeat(sessionManager)
 
     @Provides
     @Singleton
     fun provideLocalStore(@ApplicationContext context: Context): LocalStore =
         LocalStore(context)
+
+    @Provides
+    @Singleton
+    fun provideCapabilityTable(@ApplicationContext context: Context): XrfcCapabilityTable =
+        XrfcCapabilityTable(context)
 
     @Provides
     @Singleton

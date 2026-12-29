@@ -133,9 +133,12 @@ fun FujiSyncApp(
     var showDrPriorityBench by remember { mutableStateOf(false) }
     var showHapticBench by remember { mutableStateOf(false) }
     var showPtpLog by remember { mutableStateOf(false) }
+    var showAppLog by remember { mutableStateOf(false) }
     var showNewPathsProbe by remember { mutableStateOf(false) }
     var showLiveSettingsBench by remember { mutableStateOf(false) }
     var showImageTransferProbe by remember { mutableStateOf(false) }
+    var showCapabilityBench by remember { mutableStateOf(false) }
+    var showMonoToneBench by remember { mutableStateOf(false) }
     var showScanTileGuide by remember { mutableStateOf(false) }
     var showQrScanner by remember { mutableStateOf(false) }
     // Recipes picked in Library for Compose a set; null while the sheet is closed.
@@ -241,9 +244,12 @@ fun FujiSyncApp(
         OverlayLayer(showDrPriorityBench) { showDrPriorityBench = false },
         OverlayLayer(showHapticBench) { showHapticBench = false },
         OverlayLayer(showPtpLog) { showPtpLog = false },
+        OverlayLayer(showAppLog) { showAppLog = false },
         OverlayLayer(showNewPathsProbe) { showNewPathsProbe = false },
         OverlayLayer(showLiveSettingsBench) { showLiveSettingsBench = false },
         OverlayLayer(showImageTransferProbe) { showImageTransferProbe = false },
+        OverlayLayer(showCapabilityBench) { showCapabilityBench = false },
+        OverlayLayer(showMonoToneBench) { showMonoToneBench = false },
         OverlayLayer(showScanTileGuide) { showScanTileGuide = false },
         OverlayLayer(state.camera.showImageTuner) { onCloseCameraImageTuner() },
         OverlayLayer(showReadingOverlay) { showReadingOverlay = false },
@@ -290,7 +296,7 @@ fun FujiSyncApp(
         if (showRail) {
             AppNavRail(
                 tab = state.tab,
-                onTabChange = ::handleTabChange,
+                onTabChange = { handleTabChange(it) },
                 connected = state.camera.connected,
                 cameraModel = state.camera.cameraModel,
                 onReconnect = onReconnect,
@@ -443,9 +449,12 @@ fun FujiSyncApp(
                         onOpenDrPriorityBench = { showDrPriorityBench = true },
                         onOpenHapticBench = { showHapticBench = true },
                         onOpenPtpLog = { showPtpLog = true },
+                        onOpenAppLog = { showAppLog = true },
                         onOpenNewPathsProbe = { showNewPathsProbe = true },
                         onOpenLiveSettingsBench = { showLiveSettingsBench = true },
                         onOpenImageTransferProbe = { showImageTransferProbe = true },
+                        onOpenCapabilityBench = { showCapabilityBench = true },
+                        onOpenMonoToneBench = { showMonoToneBench = true },
                         onAddMockCamera = onAddMockCamera,
                         onShowScanLog = onLoadCaptureLog,
                         onSetPropertyWriteDelay = onSetPropertyWriteDelay,
@@ -479,9 +488,12 @@ fun FujiSyncApp(
                     showDrPriorityBench = showDrPriorityBench,
                     showHapticBench = showHapticBench,
                     showPtpLog = showPtpLog,
+                    showAppLog = showAppLog,
                     showNewPathsProbe = showNewPathsProbe,
                     showLiveSettingsBench = showLiveSettingsBench,
                     showImageTransferProbe = showImageTransferProbe,
+                    showCapabilityBench = showCapabilityBench,
+                    showMonoToneBench = showMonoToneBench,
                     showImportFromPhotoGuide = showImportFromPhotoGuide,
                     showReadingOverlay = showReadingOverlay,
                     showDiscardEditorDialog = showDiscardEditorDialog,
@@ -519,9 +531,12 @@ fun FujiSyncApp(
                     onDrPriorityBenchClose = { showDrPriorityBench = false },
                     onHapticBenchClose = { showHapticBench = false },
                     onPtpLogClose = { showPtpLog = false },
+                    onAppLogClose = { showAppLog = false },
                     onNewPathsProbeClose = { showNewPathsProbe = false },
                     onLiveSettingsBenchClose = { showLiveSettingsBench = false },
                     onImageTransferProbeClose = { showImageTransferProbe = false },
+                    onCapabilityBenchClose = { showCapabilityBench = false },
+                    onMonoToneBenchClose = { showMonoToneBench = false },
                     ptpLogText = rearrangeDebugLog,
                     onImportFromPhotoGuideClose = { showImportFromPhotoGuide = false },
                     showImportFromScreenshotGuide = showImportFromScreenshotGuide,
@@ -562,7 +577,7 @@ fun FujiSyncApp(
 
 
             if (!showRail) {
-                AppTabBar(tab = state.tab, onTabChange = ::handleTabChange)
+                AppTabBar(tab = state.tab, onTabChange = { handleTabChange(it) })
             }
         }
         }

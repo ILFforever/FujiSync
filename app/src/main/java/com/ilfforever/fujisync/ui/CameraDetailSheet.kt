@@ -22,7 +22,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.ilfforever.fujisync.data.capability.CameraCapability
 import com.ilfforever.fujisync.ui.camera.CameraCardUiModel
+import com.ilfforever.fujisync.ui.components.CameraCapabilityCard
 import com.ilfforever.fujisync.ui.components.IconBatteryCharging
 import com.ilfforever.fujisync.ui.components.IconCamera
 import com.ilfforever.fujisync.ui.components.IconEdit
@@ -35,6 +37,9 @@ import com.ilfforever.fujisync.ui.components.SheetPanel
 import com.ilfforever.fujisync.ui.components.SheetPanelDivider
 import com.ilfforever.fujisync.ui.components.SheetStatRow
 import com.ilfforever.fujisync.ui.profile.components.CameraRenameSheet
+import com.ilfforever.fujisync.ui.model.capabilityProfile
+import com.ilfforever.fujisync.ui.theme.Border
+import com.ilfforever.fujisync.ui.theme.ControlBg
 import com.ilfforever.fujisync.ui.theme.Gold
 import com.ilfforever.fujisync.ui.theme.SansFamily
 import com.ilfforever.fujisync.ui.theme.TextMuted
@@ -51,6 +56,7 @@ internal fun CameraDetailSheet(
     name: String,
     onRename: (String) -> Unit,
     onClose: () -> Unit,
+    capability: CameraCapability = CameraCapability.Unknown,
 ) {
     var renaming by remember { mutableStateOf(false) }
     var openRename by remember { mutableStateOf(false) }
@@ -87,6 +93,12 @@ internal fun CameraDetailSheet(
             SheetPanelDivider()
             SheetStatRow(label = "USB ID", value = camera.usbId.ifBlank { "—" }, icon = IconUSB, monospace = true)
         }
+        CameraCapabilityCard(
+            profile = capabilityProfile(capability),
+            modifier = Modifier.padding(top = 10.dp),
+            background = ControlBg,
+            borderColor = Border,
+        )
         Spacer(Modifier.height(12.dp))
         PanelButton(
             label = "Rename camera",

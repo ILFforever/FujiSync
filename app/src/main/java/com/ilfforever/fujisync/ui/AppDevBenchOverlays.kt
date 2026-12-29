@@ -14,10 +14,15 @@ import com.ilfforever.fujisync.ui.dev.ImageTransferProbeScreen
 import com.ilfforever.fujisync.ui.dev.ImageTransferProbeViewModel
 import com.ilfforever.fujisync.ui.dev.NameBenchScreen
 import com.ilfforever.fujisync.ui.dev.NameBenchViewModel
+import com.ilfforever.fujisync.ui.dev.CapabilityBenchScreen
+import com.ilfforever.fujisync.ui.dev.MonoToneBenchScreen
+import com.ilfforever.fujisync.ui.dev.MonoToneBenchViewModel
+import com.ilfforever.fujisync.ui.dev.CapabilityBenchViewModel
 import com.ilfforever.fujisync.ui.dev.LiveSettingsBenchScreen
 import com.ilfforever.fujisync.ui.dev.LiveSettingsBenchViewModel
 import com.ilfforever.fujisync.ui.dev.NewPathsProbeScreen
 import com.ilfforever.fujisync.ui.dev.NewPathsProbeViewModel
+import com.ilfforever.fujisync.ui.dev.AppLogScreen
 import com.ilfforever.fujisync.ui.dev.PtpLogScreen
 import com.ilfforever.fujisync.ui.dev.ReadSlotsBenchScreen
 import com.ilfforever.fujisync.ui.dev.ReadSlotsBenchViewModel
@@ -43,9 +48,12 @@ internal fun AppDevBenchOverlays(
     showHapticBench: Boolean,
     showPtpLog: Boolean,
     ptpLogText: String,
+    showAppLog: Boolean,
     showNewPathsProbe: Boolean,
     showLiveSettingsBench: Boolean,
     showImageTransferProbe: Boolean,
+    showCapabilityBench: Boolean,
+    showMonoToneBench: Boolean,
     onExifBenchClose: () -> Unit,
     onUsbReadWriteBenchClose: () -> Unit,
     onWriteDelayBenchClose: () -> Unit,
@@ -54,9 +62,12 @@ internal fun AppDevBenchOverlays(
     onDrPriorityBenchClose: () -> Unit,
     onHapticBenchClose: () -> Unit,
     onPtpLogClose: () -> Unit,
+    onAppLogClose: () -> Unit,
     onNewPathsProbeClose: () -> Unit,
     onLiveSettingsBenchClose: () -> Unit,
     onImageTransferProbeClose: () -> Unit,
+    onCapabilityBenchClose: () -> Unit,
+    onMonoToneBenchClose: () -> Unit,
 ) {
     val usbReadWriteBenchVm: UsbReadWriteBenchViewModel = hiltViewModel()
     val writeDelayBenchVm: WriteDelayBenchViewModel = hiltViewModel()
@@ -66,6 +77,8 @@ internal fun AppDevBenchOverlays(
     val newPathsProbeVm: NewPathsProbeViewModel = hiltViewModel()
     val liveSettingsVm: LiveSettingsBenchViewModel = hiltViewModel()
     val imageTransferProbeVm: ImageTransferProbeViewModel = hiltViewModel()
+    val capabilityVm: CapabilityBenchViewModel = hiltViewModel()
+    val monoToneVm: MonoToneBenchViewModel = hiltViewModel()
 
     if (showExifBench) {
         Box(modifier = Modifier.fillMaxSize().background(Bg)) {
@@ -115,6 +128,12 @@ internal fun AppDevBenchOverlays(
         }
     }
 
+    if (showAppLog) {
+        Box(modifier = Modifier.fillMaxSize().background(Bg)) {
+            AppLogScreen(onClose = onAppLogClose)
+        }
+    }
+
     if (showNewPathsProbe) {
         Box(modifier = Modifier.fillMaxSize().background(Bg)) {
             NewPathsProbeScreen(viewModel = newPathsProbeVm, onClose = onNewPathsProbeClose)
@@ -130,6 +149,18 @@ internal fun AppDevBenchOverlays(
     if (showImageTransferProbe) {
         Box(modifier = Modifier.fillMaxSize().background(Bg)) {
             ImageTransferProbeScreen(viewModel = imageTransferProbeVm, onClose = onImageTransferProbeClose)
+        }
+    }
+
+    if (showCapabilityBench) {
+        Box(modifier = Modifier.fillMaxSize().background(Bg)) {
+            CapabilityBenchScreen(viewModel = capabilityVm, onClose = onCapabilityBenchClose)
+        }
+    }
+
+    if (showMonoToneBench) {
+        Box(modifier = Modifier.fillMaxSize().background(Bg)) {
+            MonoToneBenchScreen(viewModel = monoToneVm, onClose = onMonoToneBenchClose)
         }
     }
 }

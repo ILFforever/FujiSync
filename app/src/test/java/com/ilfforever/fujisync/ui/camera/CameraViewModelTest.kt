@@ -43,6 +43,8 @@ class CameraViewModelTest {
     private val sessionManager: CameraSessionManager = mockk(relaxed = true)
     private val localStore: LocalStore = mockk(relaxed = true)
     private val heartbeat: CameraHeartbeat = mockk(relaxed = true)
+    private val capabilityTable: com.ilfforever.fujisync.data.capability.XrfcCapabilityTable =
+        mockk(relaxed = true)
     private val mockDevice: UsbDevice = mockk(relaxed = true)
 
     private lateinit var vm: CameraViewModel
@@ -57,14 +59,18 @@ class CameraViewModelTest {
         every { mockContext.getString(com.ilfforever.fujisync.R.string.error_connect_before_backup) } returns "Connect a camera before backing up slots."
         every { mockContext.getString(com.ilfforever.fujisync.R.string.error_connect_before_restore) } returns "Connect camera before restoring a set."
         every { repository.scanUsb() } returns emptyList()
-        every { heartbeat.usbMutex } returns kotlinx.coroutines.sync.Mutex()
+        every { sessionManager.usbMutex } returns kotlinx.coroutines.sync.Mutex()
         every { heartbeat.slots } returns kotlinx.coroutines.flow.MutableStateFlow(emptyList())
         every { heartbeat.alive } returns kotlinx.coroutines.flow.MutableStateFlow(false)
         coEvery { localStore.loadSlotBackupSets() } returns emptyList()
         coEvery { localStore.loadCameraLabels() } returns emptyMap()
         coEvery { localStore.loadCameraModels() } returns emptyMap()
         coEvery { localStore.loadCameraFirmwares() } returns emptyMap()
-        vm = CameraViewModel(mockContext, usbManager, repository, connectionFactory, sessionManager, localStore, heartbeat, testDispatcher)
+        coEvery { localStore.loadCameraDeviceKeys() } returns emptyMap()
+        vm = CameraViewModel(
+            mockContext, usbManager, repository, connectionFactory, sessionManager, localStore,
+            heartbeat, capabilityTable, testDispatcher,
+        )
     }
 
     @After

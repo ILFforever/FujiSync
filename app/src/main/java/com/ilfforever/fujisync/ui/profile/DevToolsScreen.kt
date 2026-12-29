@@ -71,9 +71,12 @@ fun DevToolsScreen(
     onOpenUsbReadWriteBench: () -> Unit,
     onOpenHapticBench: () -> Unit,
     onOpenPtpLog: () -> Unit,
+    onOpenAppLog: () -> Unit = {},
     onOpenNewPathsProbe: () -> Unit,
     onOpenLiveSettingsBench: () -> Unit,
     onOpenImageTransferProbe: () -> Unit,
+    onOpenCapabilityBench: () -> Unit,
+    onOpenMonoToneBench: () -> Unit,
     onAddMockCamera: () -> Unit,
     onShowScanLog: () -> Unit,
     onShowDisclaimer: () -> Unit = {},
@@ -171,6 +174,10 @@ fun DevToolsScreen(
                 ProfileDivider()
                 ProfileNavRow(label = "Live / C0 bench (P-A-S-M push)", onClick = onOpenLiveSettingsBench, inCard = true)
                 ProfileDivider()
+                ProfileNavRow(label = "Capability bench (no camera needed)", onClick = onOpenCapabilityBench, inCard = true)
+                ProfileDivider()
+                ProfileNavRow(label = "Mono tone bench (0xD193 / 0xD194)", onClick = onOpenMonoToneBench, inCard = true)
+                ProfileDivider()
                 ProfileNavRow(label = "Name bench", onClick = onOpenNameBench, inCard = true)
                 ProfileDivider()
                 ProfileNavRow(label = "Read slots bench", onClick = onOpenReadSlotsBench, inCard = true)
@@ -184,6 +191,8 @@ fun DevToolsScreen(
                 ProfileNavRow(label = "EXIF bench", onClick = onOpenExifBench, inCard = true)
                 ProfileDivider()
                 ProfileNavRow(label = "PTP log", onClick = onOpenPtpLog, inCard = true)
+                ProfileDivider()
+                ProfileNavRow(label = "Debug log (this app, no adb needed)", onClick = onOpenAppLog, inCard = true)
             }
 
             Spacer(Modifier.height(24.dp))

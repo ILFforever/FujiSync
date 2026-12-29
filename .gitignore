@@ -59,3 +59,6 @@ PROTOCOL.md
 # ---------- Stray build output and caches ----------
 app/release/
 __pycache__/
+
+# ---------- Private working notes — never published ----------
+notes/

@@ -8,6 +8,7 @@ import android.os.SystemClock
 import com.ilfforever.fujisync.data.ptp.PtpConstants
 import com.ilfforever.fujisync.data.ptp.PtpDeviceInfo
 import com.ilfforever.fujisync.data.ptp.parseDeviceInfo
+import com.ilfforever.fujisync.data.usb.CameraSessionManager
 import com.ilfforever.fujisync.data.usb.OpenPtpConnection
 import com.ilfforever.fujisync.data.usb.UsbPtpConnection
 import com.ilfforever.fujisync.data.uvc.FrameStallTracker
@@ -26,8 +27,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlin.coroutines.coroutineContext
 
 /**
@@ -41,7 +40,7 @@ import kotlin.coroutines.coroutineContext
 class TetherMonitorSession(
     private val usbManager: UsbManager,
     private val connectionFactory: UsbPtpConnection,
-    private val usbMutex: Mutex,
+    private val sessionManager: CameraSessionManager,
     private val store: TetherShotStore,
 ) {
     /** Shots and clips copied to the phone while the page is open. */
@@ -74,7 +73,7 @@ class TetherMonitorSession(
         _state.value = TetherSessionState(phase = TetherPhase.Opening, modelName = device.productName)
         job = scope.launch(Dispatchers.IO) {
             previous?.cancelAndJoin()
-            usbMutex.withLock { run(device) }
+            sessionManager.withExclusiveUsb { run(device) }
         }
     }
 
@@ -144,7 +143,7 @@ class TetherMonitorSession(
             fail(TetherPhase.Error, "USB access was not allowed.")
             return
         }
-        val connection = connectionFactory.open(device)
+        val connection = connectionFactory.open(device, tolerant = true)
         if (connection == null) {
             fail(TetherPhase.Error, "The camera's USB connection could not be opened.")
             return
