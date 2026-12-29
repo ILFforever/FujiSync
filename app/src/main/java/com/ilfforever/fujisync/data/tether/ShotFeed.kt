@@ -29,25 +29,25 @@ class ShotFeed {
     internal val sink: ShotSink = object : ShotSink {
         override fun upsert(shot: IncomingShot) {
             _state.update { state ->
-                val kept = state.shots.firstOrNull { it.handle == shot.handle }
+                val kept = state.shots.firstOrNull { it.id == shot.id }
                 val shots = if (kept == null) {
                     listOf(shot) + state.shots
                 } else {
                     val merged = shot.copy(arrivedAtMillis = kept.arrivedAtMillis)
-                    state.shots.map { if (it.handle == shot.handle) merged else it }
+                    state.shots.map { if (it.id == shot.id) merged else it }
                 }
                 state.copy(shots = shots.take(MAX_SHOTS))
             }
         }
 
-        override fun thumbnail(handle: Int, bitmap: Bitmap) {
-            val keep = _state.value.shots.map { it.handle }.toSet() + handle
-            _thumbnails.update { (it + (handle to bitmap)).filterKeys { key -> key in keep } }
+        override fun thumbnail(shotId: Int, bitmap: Bitmap) {
+            val keep = _state.value.shots.map { it.id }.toSet() + shotId
+            _thumbnails.update { (it + (shotId to bitmap)).filterKeys { key -> key in keep } }
         }
 
-        override fun latest(handle: Int, bitmap: Bitmap) {
+        override fun latest(shotId: Int, bitmap: Bitmap) {
             // Shots are received one at a time in the order they came, so the last picture is the newest.
-            _latest.value = ShotPicture(handle, bitmap)
+            _latest.value = ShotPicture(shotId, bitmap)
         }
     }
 

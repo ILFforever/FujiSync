@@ -8,19 +8,20 @@ import com.ilfforever.fujisync.data.ptp.ptpResponseName
 import com.ilfforever.fujisync.data.usb.OpenPtpConnection
 import com.ilfforever.fujisync.data.usb.downloadObject
 import com.ilfforever.fujisync.data.uvc.WebcamLog
+import java.util.concurrent.atomic.AtomicInteger
 
 /** Where [ShotReceiver] reports a shot's progress and pictures. */
 internal interface ShotSink {
     fun upsert(shot: IncomingShot)
-    fun thumbnail(handle: Int, bitmap: Bitmap)
-    fun latest(handle: Int, bitmap: Bitmap)
+    fun thumbnail(shotId: Int, bitmap: Bitmap)
+    fun latest(shotId: Int, bitmap: Bitmap)
 }
 
 /**
  * Pulls one new shot from the camera onto the phone: reads what it is, shows the camera's
- * thumbnail at once, streams the full file into [TetherShotStore], then shows a screen-sized
- * preview. Every call is a read (GetObjectInfo, GetThumb, GetObject). It never deletes the file
- * from the camera and changes no camera setting.
+ * thumbnail at once, streams the full file into [TetherShotStore], releases the virtual tether
+ * buffer slot with DeleteObject so live view and subsequent shots never stall on 0xA002, then
+ * decodes a screen-sized preview. Changes no camera setting.
  *
  * Runs on the session's IO coroutine while it holds the USB lock.
  */
@@ -45,15 +46,17 @@ internal class ShotReceiver(
         }
         if (info.isFolder) return
 
+        val shotId = nextShotId.getAndIncrement()
         var shot = IncomingShot(
             handle = handle,
+            id = shotId,
             filename = info.filename.ifBlank { "Shot %08X".format(handle) },
             kind = kindOf(info),
             sizeBytes = info.compressedSize,
         )
         WebcamLog.i("shots: new ${shot.filename} (${shot.kind}, ${info.compressedSize} bytes)")
         sink.upsert(shot)
-        val hadThumb = showCameraThumbnail(handle, info)
+        val hadThumb = showCameraThumbnail(handle, shotId, info)
 
         val pending = runCatching { store.open(info) }.getOrElse {
             sink.upsert(shot.copy(status = ShotStatus.Failed, error = "The phone could not make a file for it."))
@@ -86,20 +89,38 @@ internal class ShotReceiver(
         sink.upsert(shot)
         WebcamLog.i("shots: saved ${shot.filename} to ${pending.location}")
 
+        // Release the virtual tether-buffer object now that the file is safely saved on the phone.
+        // Without DeleteObject, the X-H2 keeps shots in RAM until live view stalls or refuses with 0xA002.
+        releaseBufferObject(handle)
+
         ShotPreviewDecoder.decodeSaved(info, download.bytes, pending::openSaved)?.let { preview ->
-            sink.latest(handle, preview)
-            if (!hadThumb) sink.thumbnail(handle, scaledThumb(preview))
+            sink.latest(shotId, preview)
+            if (!hadThumb) sink.thumbnail(shotId, scaledThumb(preview))
         }
     }
 
-    private fun showCameraThumbnail(handle: Int, info: PtpObjectInfo): Boolean {
+    private fun releaseBufferObject(handle: Int) {
+        val delTx = runCatching {
+            connection.executeCommand(TetherProtocol.DELETE_OBJECT, listOf(handle, 0))
+        }.getOrNull()
+        if (delTx == null) {
+            WebcamLog.w("shots: DeleteObject(0x%08X) failed (USB error)".format(handle))
+            return
+        }
+        WebcamLog.i("shots: released buffer 0x%08X -> %s".format(handle, ptpResponseName(delTx.response.code)))
+        if (delTx.isOk || delTx.response.code == TetherProtocol.RESPONSE_INVALID_OBJECT_HANDLE) {
+            tracker.release(handle)
+        }
+    }
+
+    private fun showCameraThumbnail(handle: Int, shotId: Int, info: PtpObjectInfo): Boolean {
         if (info.thumbCompressedSize <= 0) return false
         val bytes = runCatching {
             connection.executeCommand(PtpConstants.GET_THUMB, listOf(handle)).takeIf { it.isOk }?.data?.payload
         }.getOrNull() ?: return false
         val bitmap = ShotPreviewDecoder.decodeJpeg(bytes) ?: return false
-        sink.thumbnail(handle, bitmap)
-        sink.latest(handle, bitmap)
+        sink.thumbnail(shotId, bitmap)
+        sink.latest(shotId, bitmap)
         return true
     }
 
@@ -119,5 +140,6 @@ internal class ShotReceiver(
     private companion object {
         const val DOWNLOAD_TIMEOUT_MS = 15_000
         const val THUMB_EDGE = 320
+        val nextShotId = AtomicInteger(1)
     }
 }

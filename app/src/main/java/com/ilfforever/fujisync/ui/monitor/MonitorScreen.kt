@@ -89,10 +89,10 @@ fun MonitorScreen(
     val newest = copied.shots.firstOrNull()?.takeIf { tether && !readouts.movieMode }
     val openShots = { shotsOpen = true }
     val lastShotUpright: (@Composable () -> Unit)? = if (newest == null) null else {
-        { LastShotButton(shot = newest, thumbnail = thumbnails[newest.handle], onClick = openShots) }
+        { LastShotButton(shot = newest, thumbnail = thumbnails[newest.id], onClick = openShots) }
     }
     val lastShotSideways: (@Composable () -> Unit)? = if (newest == null) null else {
-        { LastShotButton(shot = newest, thumbnail = thumbnails[newest.handle], onDark = true, onClick = openShots) }
+        { LastShotButton(shot = newest, thumbnail = thumbnails[newest.id], onDark = true, onClick = openShots) }
     }
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize().background(if (hasPicture) Color.Black else Bg)) {

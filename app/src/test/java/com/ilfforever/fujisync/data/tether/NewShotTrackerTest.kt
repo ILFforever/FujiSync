@@ -56,4 +56,14 @@ class NewShotTrackerTest {
         tracker.setBaseline(listOf(1))
         assertEquals(listOf(2, 3), tracker.unseen(listOf(1, 2, 3, 3)))
     }
+
+    @Test
+    fun releasedHandle_canBeClaimedAgainWhenRecycled() {
+        val tracker = NewShotTracker()
+        tracker.setBaseline(emptyList())
+        assertTrue(tracker.claim(1))
+        tracker.release(1)
+        assertEquals(listOf(1), tracker.unseen(listOf(1)))
+        assertTrue(tracker.claim(1))
+    }
 }

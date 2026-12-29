@@ -164,10 +164,25 @@ class TetherMonitorSession(
 
     private suspend fun stream(connection: OpenPtpConnection, info: PtpDeviceInfo) {
         val live = FujiLiveView(connection, info)
-        val start = runCatching { live.start() }.getOrElse {
+        val watcher = ShotWatcher(connection, store, shots)
+        var start = runCatching { live.start() }.getOrElse {
             live.stop()
             fail(TetherPhase.Error, "The camera stopped answering over USB.")
             return
+        }
+        // X-H2 returns 0xA002 on InitiateOpenCapture if un-deleted shots are sitting in its RAM
+        // tether buffer. Drain and release them, then retry live view once.
+        if (start is LiveViewStart.Refused && start.responseCode == TetherProtocol.RESPONSE_FUJI_BUFFER_OR_STATE) {
+            WebcamLog.w("tether: live view refused with 0xA002, checking for pending tether buffer shots")
+            val drained = runCatching { watcher.drainPending() }.getOrDefault(0)
+            if (drained > 0) {
+                WebcamLog.i("tether: drained $drained pending shot(s), retrying live view")
+                start = runCatching { live.start() }.getOrElse {
+                    live.stop()
+                    fail(TetherPhase.Error, "The camera stopped answering over USB.")
+                    return
+                }
+            }
         }
         when (start) {
             LiveViewStart.NotTetherMode -> {
@@ -185,7 +200,6 @@ class TetherMonitorSession(
         val readouts = TetherReadoutReader(connection, info)
         val controls = TetherControls(connection, info)
         val runner = TetherCommandRunner(controls, live, _state, ::fail)
-        val watcher = ShotWatcher(connection, store, shots)
         runCatching { controls.readLiveViewSettings() }.getOrNull()?.let { lv ->
             _state.update { it.copy(liveViewSettings = lv) }
         }
@@ -195,14 +209,17 @@ class TetherMonitorSession(
         var lastFrameAt = SystemClock.elapsedRealtime()
         var stallRecoveries = 0
         var failures = 0
+        var firstFailureAt = 0L
         try {
             while (true) {
                 coroutineContext.ensureActive()
 
                 // Process any queued user control commands between frames so they never collide on USB.
                 var forceReadout = false
+                var pollShotsNow = false
                 while (true) {
                     val cmd = commands.tryReceive().getOrNull() ?: break
+                    if (cmd is TetherCommand.TriggerShutter) pollShotsNow = true
                     if (runner.run(cmd)) forceReadout = true
                 }
 
@@ -210,9 +227,11 @@ class TetherMonitorSession(
                     live.nextFrame().also { failures = 0 }
                 } catch (e: Exception) {
                     if (e is CancellationException) throw e
+                    if (failures == 0) firstFailureAt = SystemClock.elapsedRealtime()
                     failures++
-                    WebcamLog.w("tether: frame read error ($failures/$MAX_FAILURES): ${e.message}")
-                    if (failures >= MAX_FAILURES) throw e
+                    val silentMs = SystemClock.elapsedRealtime() - firstFailureAt
+                    WebcamLog.w("tether: frame read error #$failures, camera silent for $silentMs ms (gives up at $SILENCE_LIMIT_MS ms): ${e.message}")
+                    if (silentMs >= SILENCE_LIMIT_MS) throw e
                     delay(ERROR_RETRY_DELAY_MS)
                     null
                 }
@@ -224,6 +243,7 @@ class TetherMonitorSession(
                 } else if (now - lastFrameAt >= STALL_RECOVERY_MS) {
                     lastFrameAt = now
                     stallRecoveries++
+                    pollShotsNow = true
                     if (stallRecoveries == 1) {
                         WebcamLog.w("tether: no frame for ${STALL_RECOVERY_MS}ms, nudging buffer")
                         live.nudgeBuffer()
@@ -245,7 +265,7 @@ class TetherMonitorSession(
 
                 // A clip only lands on the card once recording stops, so there is nothing to look for meanwhile.
                 val current = _state.value.readouts
-                if (!current.isRecording) watcher.step(if (current.movieMode) copyClips else copyShots)
+                if (!current.isRecording) watcher.step(if (current.movieMode) copyClips else copyShots, forcePoll = pollShotsNow)
             }
         } catch (e: Exception) {
             if (e is CancellationException) throw e
@@ -277,7 +297,8 @@ class TetherMonitorSession(
     }
 
     private companion object {
-        const val MAX_FAILURES = 6
+        /** The camera can go quiet for a few seconds while it writes a shot; only give up after this long. */
+        const val SILENCE_LIMIT_MS = 10_000L
         const val ERROR_RETRY_DELAY_MS = 150L
         const val STALL_RECOVERY_MS = 2_500L
         const val READOUT_EVERY_MS = 2_000L

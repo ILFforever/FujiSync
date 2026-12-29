@@ -53,6 +53,15 @@ class NewShotTracker(
         return true
     }
 
+    /**
+     * Forgets [handle] after DeleteObject released it from the camera's tether buffer, so if the
+     * body recycles handle numbers (e.g. 0x00000001) for the next shot it will still be pulled.
+     */
+    fun release(handle: Int) {
+        seen -= handle
+        tries -= handle
+    }
+
     private companion object {
         const val DEFAULT_MAX_TRIES = 5
     }

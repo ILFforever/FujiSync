@@ -104,7 +104,7 @@ internal fun ColumnScope.MonitorShotsPanel(
         if (copied.shots.isNotEmpty()) {
             Column(modifier = Modifier.padding(top = 12.dp).clip(RoundedCornerShape(12.dp)).background(ControlBg)) {
                 copied.shots.forEachIndexed { index, shot ->
-                    ShotRow(shot = shot, thumbnail = thumbnails[shot.handle], showDivider = index != copied.shots.lastIndex)
+                    ShotRow(shot = shot, thumbnail = thumbnails[shot.id], showDivider = index != copied.shots.lastIndex)
                 }
             }
         }

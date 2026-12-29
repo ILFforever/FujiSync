@@ -12,6 +12,7 @@ import com.ilfforever.fujisync.data.ptp.PtpProtocolException
 import com.ilfforever.fujisync.data.ptp.PtpTransaction
 import com.ilfforever.fujisync.data.ptp.buildCommandPacket
 import com.ilfforever.fujisync.data.ptp.buildDataOutPacket
+import com.ilfforever.fujisync.data.uvc.WebcamLog
 import java.util.concurrent.atomic.AtomicInteger
 
 class UsbPtpConnection(
@@ -100,11 +101,20 @@ data class OpenPtpConnection(
         val transactionId = nextTransactionId.getAndIncrement()
         send(buildCommandPacket(code, transactionId, params), timeoutMs)
 
-        val first = receiveContainer(timeoutMs)
-        val response = if (first.type == PtpConstants.CONTAINER_DATA) {
-            receiveContainer(timeoutMs)
-        } else {
-            first
+        val started = android.os.SystemClock.elapsedRealtime()
+        val first: PtpContainer
+        val response: PtpContainer
+        try {
+            first = receiveContainer(timeoutMs)
+            response = if (first.type == PtpConstants.CONTAINER_DATA) receiveContainer(timeoutMs) else first
+        } catch (e: PtpProtocolException) {
+            WebcamLog.w(
+                "usb: op 0x%04X tx=%d params=%s failed after %d ms (timeout %d ms): %s".format(
+                    code, transactionId, params.joinToString(",") { "0x%X".format(it) },
+                    android.os.SystemClock.elapsedRealtime() - started, timeoutMs, e.message,
+                ),
+            )
+            throw e
         }
 
         return PtpTransaction(
@@ -191,6 +201,7 @@ data class OpenPtpConnection(
         val first = ByteArray(PtpConstants.BULK_CHUNK_SIZE)
         val firstRead = connection.bulkTransfer(bulkIn, first, first.size, timeoutMs)
         if (firstRead < PtpContainer.HEADER_BYTES) {
+            WebcamLog.w("usb: bulk IN read returned $firstRead (need ${PtpContainer.HEADER_BYTES}+), timeout $timeoutMs ms")
             throw PtpProtocolException("USB bulk IN returned no valid PTP header.")
         }
 

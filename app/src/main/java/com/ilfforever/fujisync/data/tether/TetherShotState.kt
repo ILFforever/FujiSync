@@ -16,6 +16,8 @@ enum class ShotStatus { Receiving, Saved, Failed }
 /** One shot taken on the camera since the page opened. */
 data class IncomingShot(
     val handle: Int,
+    /** Session-unique key so recycled camera handles (after DeleteObject) never overwrite earlier shots. */
+    val id: Int = handle,
     val filename: String,
     /** "JPEG", "RAF", "HEIF" or the file's own extension. */
     val kind: String,

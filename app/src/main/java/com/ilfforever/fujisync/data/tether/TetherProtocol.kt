@@ -72,6 +72,8 @@ object TetherProtocol {
     const val RESPONSE_INVALID_OBJECT_HANDLE = 0x2009
     const val RESPONSE_ACCESS_DENIED = 0x200F
     const val RESPONSE_DEVICE_BUSY = 0x2019
+    /** Fuji vendor error returned by X-H2 when live view or settings are blocked (e.g. full tether buffer). */
+    const val RESPONSE_FUJI_BUFFER_OR_STATE = 0xA002
 
     /** Answers the camera gives while busy or changing state. They pass, so they are retried. */
     val TRANSIENT_RESPONSES = setOf(RESPONSE_DEVICE_BUSY, RESPONSE_ACCESS_DENIED)

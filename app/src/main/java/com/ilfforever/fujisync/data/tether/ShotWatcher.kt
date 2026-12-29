@@ -38,8 +38,10 @@ internal class ShotWatcher(
     /**
      * One short look for new files, called once per frame. With [copy] off nothing is read and
      * the next look takes a fresh baseline, so files taken meanwhile are never pulled later.
+     * Pass [forcePoll] = true right after a shutter press or frame stall so a newly captured shot
+     * is pulled and released from the camera's RAM buffer without waiting for the 1s poll timer.
      */
-    fun step(copy: Boolean) {
+    fun step(copy: Boolean, forcePoll: Boolean = false) {
         if (!copy) {
             if (!needsBaseline || gaveUp) feed.setPhase(ShotWatchPhase.Idle)
             // Turning copying back on starts fresh, including after the watcher gave up.
@@ -49,7 +51,7 @@ internal class ShotWatcher(
             return
         }
         val now = SystemClock.elapsedRealtime()
-        if (gaveUp || now < pausedUntil) return
+        if (gaveUp || (!forcePoll && now < pausedUntil)) return
         try {
             if (needsBaseline) {
                 val handles = listHandles() ?: return backOff(now)
@@ -61,13 +63,13 @@ internal class ShotWatcher(
                 WebcamLog.i("monitor shots: watching, ${handles.size} object(s) already on the camera are left alone")
                 return
             }
-            var pollNow = false
+            var pollNow = forcePoll
             connection.pollEvent(EVENT_WAIT_MS)?.let { event ->
                 if (event.code in PtpEventCodes.OBJECT_ADDED_CODES) {
                     event.firstParam?.takeIf(tracker::claim)?.let(receiver::receive)
                 }
                 // Capture complete or a Fuji event: check the list right away for the rest (RAW+JPEG).
-                pollNow = event.code != PtpEventCodes.OBJECT_ADDED || event.firstParam != TetherProtocol.LIVE_VIEW_HANDLE
+                pollNow = pollNow || event.code != PtpEventCodes.OBJECT_ADDED || event.firstParam != TetherProtocol.LIVE_VIEW_HANDLE
             }
             if (pollNow || now - lastPoll >= POLL_EVERY_MS) {
                 lastPoll = now
@@ -81,6 +83,29 @@ internal class ShotWatcher(
             WebcamLog.w("monitor shots: USB error while looking for new files: ${e.message}")
             backOff(now)
         }
+    }
+
+    /**
+     * Pulls and releases any shots currently sitting in the camera's tether buffer (e.g. when
+     * InitiateOpenCapture was refused with 0xA002 because earlier shots were never deleted).
+     * Returns how many handles were processed.
+     */
+    fun drainPending(): Int {
+        val handles = listHandles()?.filter { it != TetherProtocol.LIVE_VIEW_HANDLE } ?: return 0
+        if (handles.isEmpty()) return 0
+        WebcamLog.i("monitor shots: draining ${handles.size} pending buffer object(s)")
+        tracker.setBaseline(emptyList())
+        needsBaseline = false
+        lastPoll = SystemClock.elapsedRealtime()
+        feed.setPhase(ShotWatchPhase.Watching)
+        var count = 0
+        for (handle in handles) {
+            if (tracker.claim(handle)) {
+                receiver.receive(handle)
+                count++
+            }
+        }
+        return count
     }
 
     private fun backOff(now: Long) {
