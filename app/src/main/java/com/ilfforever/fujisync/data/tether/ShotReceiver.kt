@@ -9,6 +9,7 @@ import com.ilfforever.fujisync.data.usb.OpenPtpConnection
 import com.ilfforever.fujisync.data.usb.downloadObject
 import com.ilfforever.fujisync.data.uvc.WebcamLog
 import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.CancellationException
 
 /** Where [ShotReceiver] reports a shot's progress and pictures. */
 internal interface ShotSink {
@@ -30,6 +31,7 @@ internal class ShotReceiver(
     private val store: TetherShotStore,
     private val tracker: NewShotTracker,
     private val sink: ShotSink,
+    private val stillRunning: () -> Boolean = { true },
 ) {
     fun receive(handle: Int) {
         val infoTx = connection.executeCommand(PtpConstants.GET_OBJECT_INFO, listOf(handle))
@@ -55,6 +57,12 @@ internal class ShotReceiver(
             sizeBytes = info.compressedSize,
         )
         WebcamLog.i("shots: new ${shot.filename} (${shot.kind}, ${info.compressedSize} bytes)")
+        if (info.compressedSize == UNKNOWN_SIZE) {
+            // PTP sizes stop at 4 GB. Asking for such a file would leave gigabytes unread on the
+            // cable and stall live view, so it stays on the card.
+            sink.upsert(shot.copy(sizeBytes = 0, status = ShotStatus.Failed, error = "Over 4 GB, so it stays on the card."))
+            return
+        }
         sink.upsert(shot)
         val hadThumb = showCameraThumbnail(handle, shotId, info)
 
@@ -64,6 +72,7 @@ internal class ShotReceiver(
         }
         val download = try {
             connection.downloadObject(handle, pending.stream, DOWNLOAD_TIMEOUT_MS) { received, total ->
+                if (!stillRunning()) throw CancellationException("Monitor closed during a copy")
                 shot = shot.copy(receivedBytes = received, sizeBytes = if (shot.sizeBytes > 0) shot.sizeBytes else total)
                 sink.upsert(shot)
             }
@@ -141,5 +150,7 @@ internal class ShotReceiver(
         const val DOWNLOAD_TIMEOUT_MS = 15_000
         const val THUMB_EDGE = 320
         val nextShotId = AtomicInteger(1)
+        /** What PTP reports as the size of a file of 4 GB or more. */
+        const val UNKNOWN_SIZE = 0xFFFFFFFFL
     }
 }

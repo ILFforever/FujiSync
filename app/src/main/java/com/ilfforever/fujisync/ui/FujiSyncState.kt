@@ -97,6 +97,8 @@ data class FujiSyncUiState(
     val camera: CameraUiState = CameraUiState(),
     val library: LibraryUiState = LibraryUiState(),
     val settings: AppSettings = AppSettings(),
+    /** False until settings.json has been read; [settings] holds defaults until then. */
+    val settingsLoaded: Boolean = false,
     val exifImportLoading: Boolean = false,
     val exifImportError: String? = null,
     val shutterCount: Int? = null,

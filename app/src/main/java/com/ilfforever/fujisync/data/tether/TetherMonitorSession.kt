@@ -20,6 +20,7 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -169,7 +170,8 @@ class TetherMonitorSession(
 
     private suspend fun stream(connection: OpenPtpConnection, info: PtpDeviceInfo) {
         val live = FujiLiveView(connection, info)
-        val watcher = ShotWatcher(connection, store, shots)
+        val streamContext = coroutineContext
+        val watcher = ShotWatcher(connection, store, shots, stillRunning = { streamContext.isActive })
         var start = runCatching { live.start() }.getOrElse {
             live.stop()
             fail(TetherPhase.Error, "The camera stopped answering over USB.")
@@ -180,6 +182,7 @@ class TetherMonitorSession(
         if (start is LiveViewStart.Refused && start.responseCode == TetherProtocol.RESPONSE_FUJI_BUFFER_OR_STATE) {
             WebcamLog.w("tether: live view refused with 0xA002, checking for pending tether buffer shots")
             val drained = runCatching { watcher.drainPending() }.getOrDefault(0)
+            coroutineContext.ensureActive()
             if (drained > 0) {
                 WebcamLog.i("tether: drained $drained pending shot(s), retrying live view")
                 start = runCatching { live.start() }.getOrElse {

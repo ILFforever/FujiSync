@@ -31,12 +31,17 @@ internal fun RenameSheet(
     val context = LocalContext.current
     val view = LocalView.current
     val canSave = label.trim().isNotBlank()
+    // Set on Save and handed over once the sheet has slid away, like the other popups.
+    var saved by remember { mutableStateOf<String?>(null) }
 
-    PopupSheet(label = "Rename set", onDismiss = onDismiss) { sheet ->
+    PopupSheet(
+        label = "Rename set",
+        onDismiss = { saved?.let(onConfirm) ?: onDismiss() },
+    ) { sheet ->
         fun save() {
-            if (!canSave) return
+            if (!canSave || saved != null) return
             FujiHaptics.perform(context, view, FujiHapticEffect.Confirm)
-            onConfirm(label.trim())
+            saved = label.trim()
             sheet.dismiss(playHaptic = false)
         }
         NameField(

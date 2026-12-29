@@ -81,7 +81,13 @@ internal fun PopupSheet(
     // The close below is remembered once, so read the newest onDismiss when it runs.
     val latestOnDismiss by rememberUpdatedState(onDismiss)
 
+    // Set once a close starts. The scrim, back and close button stay live during the slide, so
+    // without this a second tap would run onDismiss (and a confirm such as a camera write) twice.
+    var closing by remember { mutableStateOf(false) }
+
     fun close(playHaptic: Boolean) {
+        if (closing) return
+        closing = true
         if (playHaptic) FujiHaptics.perform(context, view, FujiHapticEffect.SheetDismiss)
         if (!motionEnabled) { latestOnDismiss(); return }
         scope.launch { visible = false; delay(180); latestOnDismiss() }
