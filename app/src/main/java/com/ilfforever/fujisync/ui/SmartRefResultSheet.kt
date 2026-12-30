@@ -62,10 +62,13 @@ internal fun SmartRefResultSheet(
         DuplicateMatchKind.SameName -> "name match"
         DuplicateMatchKind.Similar -> "close match"
     }
-    val note = if (result.isAlreadyRef) {
-        "This photo is already a reference image on ${recipe.name}."
-    } else {
-        "This photo goes on ${recipe.name} as a reference image."
+    val note = when {
+        result.isAlreadyRef -> "This photo is already a reference image on ${recipe.name}."
+        result.fullAtLimit != null ->
+            "This photo can't be added. ${recipe.name} is at its limit of ${result.fullAtLimit} " +
+                "${if (result.fullAtLimit == 1) "photo" else "photos"}. " +
+                "Remove one from the recipe, or raise the photo limit in Settings."
+        else -> "This photo goes on ${recipe.name} as a reference image."
     }
 
     PopupSheet(
@@ -123,15 +126,15 @@ internal fun SmartRefResultSheet(
         SheetNote(text = note, modifier = Modifier.padding(top = 12.dp))
         Spacer(Modifier.height(20.dp))
         PrimaryCTA(
-            label = if (result.isAlreadyRef) "Done" else "Add to ${recipe.name}",
-            onClick = { choose(if (result.isAlreadyRef) onDismiss else onConfirm) },
+            label = if (result.canAdd) "Add to ${recipe.name}" else "Done",
+            onClick = { choose(if (result.canAdd) onConfirm else onDismiss) },
         )
         if (onScanAnother != null) {
             PanelButton(
-                label = if (result.isAlreadyRef) "Scan another photo" else "Add and scan another",
+                label = if (result.canAdd) "Add and scan another" else "Scan another photo",
                 onClick = { choose(onScanAnother) },
                 icon = IconImage,
-                modifier = Modifier.padding(top = 12.dp),
+                modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
             )
         }
     }

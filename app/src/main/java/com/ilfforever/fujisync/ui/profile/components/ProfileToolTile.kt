@@ -76,7 +76,7 @@ internal fun ShutterCountTile(onClick: () -> Unit, modifier: Modifier = Modifier
 
 @Composable
 internal fun SmartReferenceTile(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    ToolTile(title = "Smart reference", subtitle = "Tag a JPEG to a recipe", onClick = onClick, modifier = modifier) {
+    ToolTile(title = "Smart reference", subtitle = "Tag JPEGs to recipes", onClick = onClick, modifier = modifier) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
                 modifier = Modifier.size(34.dp).clip(RoundedCornerShape(5.dp)).background(PanelHigh),

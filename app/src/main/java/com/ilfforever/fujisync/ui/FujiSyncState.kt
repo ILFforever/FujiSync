@@ -131,6 +131,8 @@ data class FujiSyncUiState(
     val backup: BackupUiState = BackupUiState(),
     val toastMessage: String? = null,
     val smartRefLoading: Boolean = false,
+    /** Several photos are being matched; see SmartRefBatchViewModel, which owns that flow. */
+    val smartRefBatchActive: Boolean = false,
     val smartRefError: String? = null,
     val smartRefPendingUri: android.net.Uri? = null,
     val smartRefPendingRecipe: com.ilfforever.fujisync.ui.model.RecipeUiModel? = null,

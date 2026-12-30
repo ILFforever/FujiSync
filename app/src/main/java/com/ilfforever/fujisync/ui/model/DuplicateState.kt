@@ -20,7 +20,11 @@ data class SmartRefResult(
     val isAlreadyRef: Boolean = false,
     /** The settings read from the photo, compared with [matchedRecipe] on the result sheet. */
     val photoRecipe: RecipeUiModel? = null,
-)
+    /** The photo limit, set only when [matchedRecipe] has already reached it. */
+    val fullAtLimit: Int? = null,
+) {
+    val canAdd: Boolean get() = !isAlreadyRef && fullAtLimit == null
+}
 
 
 data class SaveAllSkipped(

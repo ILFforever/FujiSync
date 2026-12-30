@@ -72,4 +72,4 @@ fun Modifier.splashReveal(): Modifier = composed {
     Modifier.graphicsLayer { this.alpha = alpha }
 }
 
-internal const val REVEAL_MS = 260
+internal const val REVEAL_MS = 208

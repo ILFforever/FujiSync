@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -21,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -30,6 +30,7 @@ import com.ilfforever.fujisync.ui.components.IconFolder
 import com.ilfforever.fujisync.ui.components.IconTransfer
 import com.ilfforever.fujisync.ui.components.SectionLabel
 import com.ilfforever.fujisync.ui.monitor.MonitorActivity
+import com.ilfforever.fujisync.ui.profile.components.CameraHeroImage
 import com.ilfforever.fujisync.ui.theme.Border
 import com.ilfforever.fujisync.ui.theme.Gold
 import com.ilfforever.fujisync.ui.theme.PanelLow
@@ -45,7 +46,7 @@ private val HeroShape = RoundedCornerShape(16.dp)
  */
 @Composable
 internal fun WelcomeShortcuts(
-    lastCameraDrawable: Int?,
+    lastCameraModel: String,
     libraryCount: Int,
     onOpenLibrary: () -> Unit,
     onOpenTransfer: () -> Unit,
@@ -59,19 +60,26 @@ internal fun WelcomeShortcuts(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(196.dp)
+                .height(166.dp)
                 .clip(HeroShape)
                 .background(PanelLow)
                 .border(1.dp, Border, HeroShape),
         ) {
-            WelcomeCameraShade(
-                drawable = lastCameraDrawable,
-                width = 250.dp,
-                modifier = Modifier.align(Alignment.BottomEnd).offset(x = 56.dp, y = 8.dp),
+            // Placed and sized exactly as on the connected camera's panel.
+            CameraHeroImage(lastCameraModel)
+            // The title is wider than a model name, so the photo fades out behind it.
+            Box(
+                Modifier.matchParentSize().background(
+                    Brush.horizontalGradient(
+                        0.34f to PanelLow,
+                        0.52f to PanelLow.copy(alpha = 0.72f),
+                        0.74f to PanelLow.copy(alpha = 0f),
+                    ),
+                ),
             )
             WelcomeTitle(
                 body = "Plug in your camera to read its custom slots.",
-                bodyWidth = 190.dp,
+                bodyWidth = 170.dp,
                 modifier = Modifier.padding(18.dp),
             )
         }

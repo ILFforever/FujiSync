@@ -81,8 +81,6 @@ class ImportViewModel @Inject constructor(
     private val _toast = MutableSharedFlow<String>(extraBufferCapacity = 1)
     val toast: SharedFlow<String> = _toast.asSharedFlow()
 
-    var smartRefSimilarityPct: Int = 72
-
     // ── EXIF import ───────────────────────────────────────────────────
 
     fun launchExifImport() {
@@ -166,7 +164,7 @@ class ImportViewModel @Inject constructor(
                 else -> {
                     val exif = recipe.getOrNull()!!
                     val uiModel = exif.toPreset("").toUiModel().copy(slot = "")
-                    val threshold = smartRefSimilarityPct / 100f
+                    val threshold = localStore.loadSettings().smartRefSimilarityPct / 100f
                     val match = libraryHolder.findDuplicate(uiModel, threshold)
                     if (match == null) {
                         _state.update {
@@ -195,6 +193,7 @@ class ImportViewModel @Inject constructor(
                                 localImageUri = localImageUri,
                                 isAlreadyRef = isAlreadyRef,
                                 photoRecipe = uiModel,
+                                fullAtLimit = libraryHolder.maxReferenceImages.takeIf { limit -> existingRefUris.size >= limit },
                             ),
                         )
                     }

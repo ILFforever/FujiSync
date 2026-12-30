@@ -97,7 +97,7 @@ fun SmartReferenceGuide(
 
             // ── Hero text ──────────────────────────────────────────
             Text(
-                text = "Tag a JPEG to a\nrecipe already\nin your library.",
+                text = "Tag JPEGs to\nrecipes already\nin your library.",
                 fontFamily = SansFamily,
                 fontWeight = FontWeight.Bold,
                 fontSize = 34.sp,
@@ -107,7 +107,7 @@ fun SmartReferenceGuide(
             )
             Spacer(Modifier.height(10.dp))
             Text(
-                text = "Pick any JPEG shot on your X-series. The app reads the embedded recipe settings, finds the closest match in your library, and adds that photo as a reference image — no new recipe created.",
+                text = "Pick one or more JPEGs shot on your X-series. The app reads the recipe settings in each, finds the closest match in your library, and adds the photo there as a reference image. No new recipes are created.",
                 fontFamily = SansFamily,
                 fontSize = 14.sp,
                 lineHeight = 21.sp,
@@ -134,8 +134,8 @@ fun SmartReferenceGuide(
             ) {
                 SmartRefStepRow(
                     number = "01",
-                    title = "CHOOSE A JPEG",
-                    body = "Pick any original JPEG from an X-series camera — a portrait, a landscape, even a test shot. The recipe is embedded in the file.",
+                    title = "CHOOSE YOUR JPEGS",
+                    body = "Pick original JPEGs from an X-series camera. Hold down on a photo to select several; they can belong to different recipes.",
                 )
                 Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(Border))
                 SmartRefStepRow(
@@ -147,7 +147,7 @@ fun SmartReferenceGuide(
                 SmartRefStepRow(
                     number = "03",
                     title = "CONFIRM & ATTACH",
-                    body = "You'll see which recipe was matched before anything is saved. Confirm to add the photo as a reference image on that recipe.",
+                    body = "You'll see which recipe each photo matched before anything is saved, and can leave any photo out.",
                 )
             }
 
@@ -175,7 +175,7 @@ fun SmartReferenceGuide(
             Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(Border))
             Spacer(Modifier.height(12.dp))
             PrimaryCTA(
-                label = "Choose Photo",
+                label = "Choose Photos",
                 onClick = { FujiHaptics.perform(context, view, FujiHapticEffect.SoftConfirm); onChoosePhoto() },
             )
         }

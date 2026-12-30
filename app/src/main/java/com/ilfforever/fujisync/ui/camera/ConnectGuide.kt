@@ -88,7 +88,8 @@ fun ConnectGuide(
                     WelcomeSwipeCards()
                 } else {
                     WelcomeShortcuts(
-                        lastCameraDrawable = lastCameraModel?.let { cameraDrawable(it) },
+                        // The X-H2 stands in for a body with no photo.
+                        lastCameraModel = lastCameraModel?.takeIf { cameraDrawable(it) != null } ?: "X-H2",
                         libraryCount = libraryCount,
                         onOpenLibrary = onOpenLibrary,
                         onOpenTransfer = onOpenTransfer,

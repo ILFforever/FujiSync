@@ -409,7 +409,7 @@ internal fun BoxScope.AppOverlays(
             result = result,
             onConfirm = onSmartRefConfirm,
             onDismiss = onSmartRefDismiss,
-            onScanAnother = if (result.isAlreadyRef) onSmartRefDismissAndContinue else onSmartRefConfirmAndContinue,
+            onScanAnother = if (result.canAdd) onSmartRefConfirmAndContinue else onSmartRefDismissAndContinue,
         )
     }
 

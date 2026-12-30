@@ -524,7 +524,8 @@ class LibraryStateHolder @Inject constructor(
                     else -> null
                 }
             }
-            .minByOrNull { it.kind.ordinal }
+            // Best kind first; between equals, the recipe sharing the most settings.
+            .minWithOrNull(compareBy<DuplicateMatch> { it.kind.ordinal }.thenByDescending { recipe.settingsOverlap(it.libraryRecipe) })
 
     fun addRecipesBatch(recipes: List<RecipeUiModel>, source: LibraryRecipeSource): SaveAllReport {
         val accumulator = mutableListOf<LibraryRecipeUiModel>()
@@ -570,12 +571,17 @@ class LibraryStateHolder @Inject constructor(
 
     private fun RecipeUiModel.isSimilarSettings(existing: LibraryRecipeUiModel, threshold: Float = 0.65f): Boolean {
         if (sim != existing.sim) return false
+        return settingsOverlap(existing) >= threshold
+    }
+
+    /** The share of settings that are the same on both, from 0 to 1. Clarity is left out. */
+    private fun RecipeUiModel.settingsOverlap(existing: LibraryRecipeUiModel): Float {
         val myAll = effects + tone.withoutClarity() + wb
         val theirAll = existing.effects + existing.tone.withoutClarity() + existing.wb
         val uniqueKeys = (myAll.keys + theirAll.keys).toSet()
-        if (uniqueKeys.isEmpty()) return false
+        if (uniqueKeys.isEmpty()) return 0f
         val matchCount = uniqueKeys.count { key -> myAll[key] != null && myAll[key] == theirAll[key] }
-        return matchCount.toFloat() / uniqueKeys.size >= threshold
+        return matchCount.toFloat() / uniqueKeys.size
     }
 
     private fun wordOverlapRatio(a: String, b: String): Float {

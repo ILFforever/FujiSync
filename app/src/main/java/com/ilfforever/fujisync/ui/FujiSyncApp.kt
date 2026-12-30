@@ -164,8 +164,8 @@ fun FujiSyncApp(
             showImportFromScreenshotGuide = false
         }
     }
-    LaunchedEffect(state.smartRefResult, state.smartRefLoading) {
-        if (showSmartRefGuide && (state.smartRefResult != null || state.smartRefLoading)) {
+    LaunchedEffect(state.smartRefResult, state.smartRefLoading, state.smartRefBatchActive) {
+        if (showSmartRefGuide && (state.smartRefResult != null || state.smartRefLoading || state.smartRefBatchActive)) {
             showSmartRefGuide = false
         }
     }

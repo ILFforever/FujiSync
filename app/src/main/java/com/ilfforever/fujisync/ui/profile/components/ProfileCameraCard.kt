@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -19,12 +20,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ilfforever.fujisync.ui.components.IconChevronRight
 import com.ilfforever.fujisync.ui.components.SectionLabel
-import com.ilfforever.fujisync.ui.theme.Border
+import com.ilfforever.fujisync.ui.components.SectionLabel
 import com.ilfforever.fujisync.ui.theme.Gold
 import com.ilfforever.fujisync.ui.theme.PanelLow
 import com.ilfforever.fujisync.ui.theme.SansFamily
@@ -69,60 +69,43 @@ internal fun ManageCamerasLink(savedCount: Int, onClick: () -> Unit, modifier: M
     }
 }
 
-private val HeroHeight = 150.dp
-private val StripHeight = 52.dp
-
+/** Laid out like the connected camera's panel on Home: name, model, one status line, big photo. */
 @Composable
 private fun CameraHeroCard(camera: ProfileCameraUi, onClick: () -> Unit) {
+    val statusColor = if (camera.connected) Gold else TextMuted
     Box(
         modifier = Modifier
             .fillMaxWidth()
+            .height(166.dp)
             .clip(RoundedCornerShape(16.dp))
             .background(PanelLow)
             .clickable(onClick = onClick),
     ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            Box(modifier = Modifier.fillMaxWidth().height(HeroHeight)) {
-                CameraHeroImage(camera.model)
+        CameraHeroImage(camera.model)
+        Column(modifier = Modifier.padding(horizontal = 18.dp, vertical = 15.dp)) {
+            // A camera nobody has renamed is called by its model, which is already the big line.
+            SectionLabel(text = camera.nickname.takeIf { it != camera.model } ?: "My camera")
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = camera.model,
+                fontFamily = SansFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = 44.sp,
+                lineHeight = 44.sp,
+                letterSpacing = (-0.5).sp,
+                color = TextPrimary,
+                maxLines = 1,
+            )
+            Spacer(Modifier.height(18.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(7.dp).clip(CircleShape).background(statusColor))
+                Spacer(Modifier.width(8.dp))
                 Text(
-                    text = camera.nickname,
+                    text = if (camera.connected) "Connected" else "Not connected",
                     fontFamily = SansFamily,
                     fontSize = 14.sp,
-                    color = TextMuted,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.align(Alignment.TopStart).padding(start = 18.dp, top = 16.dp, end = 140.dp),
+                    color = statusColor,
                 )
-                Text(
-                    text = camera.model,
-                    fontFamily = SansFamily,
-                    fontWeight = FontWeight.Medium,
-                    fontSize = 48.sp,
-                    lineHeight = 50.sp,
-                    letterSpacing = (-1).sp,
-                    color = TextPrimary,
-                    maxLines = 1,
-                    modifier = Modifier.align(Alignment.BottomStart).padding(start = 18.dp, bottom = 10.dp),
-                )
-            }
-            Spacer(Modifier.height(StripHeight))
-        }
-        // Frosted glass over the part of the photo that spills below the photo box.
-        FrostedStrip(
-            photoHeight = HeroHeight,
-            barHeight = StripHeight,
-            modifier = Modifier.align(Alignment.BottomStart),
-            photo = { CameraHeroImage(camera.model) },
-        ) {
-            Row(modifier = Modifier.fillMaxWidth().height(StripHeight), verticalAlignment = Alignment.CenterVertically) {
-                CameraFactCell(
-                    label = "Status",
-                    value = if (camera.connected) "Connected" else "Not connected",
-                    valueColor = if (camera.connected) Gold else TextPrimary.copy(alpha = 0.78f),
-                    first = true,
-                )
-                CameraFactCell(label = "Firmware", value = camera.firmware.ifBlank { "Unknown" })
-                CameraFactCell(label = "Serial", value = shortSerial(camera.serial))
             }
         }
     }

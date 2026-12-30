@@ -84,7 +84,7 @@ fun DuplicateSheet(
             label = "Save as a new recipe",
             onClick = { choose(onSaveAsNew) },
             icon = IconPlus,
-            modifier = Modifier.padding(top = 12.dp),
+            modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
         )
     }
 }

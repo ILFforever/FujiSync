@@ -105,6 +105,21 @@ class LibraryStateHolderTest {
         assertEquals("Untitled Recipe", LibraryRecipeName.sanitize("🎞️"))
     }
 
+    // ── findDuplicate ─────────────────────────────────────────────────
+
+    @Test
+    fun `findDuplicate picks the closest of several similar recipes`() {
+        val tone = mapOf("Highlight Tone" to "0", "Shadow Tone" to "0", "Color" to "0", "Sharpness" to "0")
+        seed(
+            recipe(id = "near", name = "Near", tone = tone + ("Color" to "+1")),
+            recipe(id = "far", name = "Far", tone = tone + ("Color" to "+1") + ("Sharpness" to "+1")),
+        )
+        // "far" was saved last, so it comes first in the library.
+        val match = holder.findDuplicate(incoming(name = "", tone = tone), similarityThreshold = 0.5f)
+        assertEquals("near", match?.libraryRecipe?.id)
+        assertEquals(DuplicateMatchKind.Similar, match?.kind)
+    }
+
     // ── addRecipe ─────────────────────────────────────────────────────
 
     @Test

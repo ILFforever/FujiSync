@@ -49,6 +49,9 @@ import com.ilfforever.fujisync.ui.BackupImportMode
 import com.ilfforever.fujisync.ui.MainViewModel
 import com.ilfforever.fujisync.ui.MainViewModelEvent
 import com.ilfforever.fujisync.ui.splash.LocalSplashHandoff
+import com.ilfforever.fujisync.ui.smartref.SmartRefBatchOverlay
+import com.ilfforever.fujisync.ui.smartref.SmartRefBatchUiState
+import com.ilfforever.fujisync.ui.smartref.SmartRefBatchViewModel
 import com.ilfforever.fujisync.ui.splash.SplashHandoff
 import com.ilfforever.fujisync.ui.splash.SplashScreen
 import com.ilfforever.fujisync.ui.camera.CameraEvent
@@ -68,6 +71,7 @@ class MainActivity : ComponentActivity() {
     private val viewModel: MainViewModel by viewModels()
     private val cameraVm: CameraViewModel by viewModels()
     private val importVm: ImportViewModel by viewModels()
+    private val smartRefBatchVm: SmartRefBatchViewModel by viewModels()
 
     private val referenceImagePicker = registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         if (uris.isEmpty()) return@registerForActivityResult
@@ -93,9 +97,12 @@ class MainActivity : ComponentActivity() {
         importVm.handleShutterCheckResult(uri)
     }
 
-    private val smartRefPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        uri ?: return@registerForActivityResult
-        importVm.handleSmartRefResult(uri)
+    private val smartRefPicker = registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        when (uris.size) {
+            0 -> Unit
+            1 -> importVm.handleSmartRefResult(uris.first())
+            else -> smartRefBatchVm.read(uris)
+        }
     }
 
     private val ocrImagePicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -157,6 +164,7 @@ class MainActivity : ComponentActivity() {
                 val cameraWriteBusy by cameraVm.writeBusy.collectAsState()
                 val cameraWriteToast by cameraVm.writeToast.collectAsState()
                 val importState by importVm.state.collectAsState()
+                val smartRefBatch by smartRefBatchVm.state.collectAsState()
                 // Compose combined state: camera and import state from their VMs
                 val combinedState = state.copy(
                     camera = cameraState,
@@ -178,6 +186,7 @@ class MainActivity : ComponentActivity() {
                     smartRefPendingUri = importState.smartRefPendingUri,
                     smartRefPendingRecipe = importState.smartRefPendingRecipe,
                     smartRefResult = importState.smartRefResult,
+                    smartRefBatchActive = smartRefBatch != SmartRefBatchUiState.Idle,
                 )
                 val splashHandoff = remember { SplashHandoff(revealed = !showSplash) }
                 // Provided here too, so the first-boot terms page over the app sees the tablet width.
@@ -270,6 +279,13 @@ class MainActivity : ComponentActivity() {
                     onSmartRefConfirmAndContinue = importVm::handleSmartRefConfirmAndContinue,
                     onSmartRefDismissAndContinue = importVm::handleSmartRefDismissAndContinue,
                     onSmartRefCreateNew = importVm::handleSmartRefCreateNew,
+                    )
+
+                    SmartRefBatchOverlay(
+                        state = smartRefBatch,
+                        onToggle = smartRefBatchVm::toggle,
+                        onAdd = smartRefBatchVm::add,
+                        onClose = smartRefBatchVm::close,
                     )
 
                     // Only once settings are read: before that disclaimerAccepted is the default
