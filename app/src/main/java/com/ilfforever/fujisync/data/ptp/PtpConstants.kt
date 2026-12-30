@@ -42,6 +42,13 @@ object PtpConstants {
      */
     const val OPEN_SESSION_ATTEMPTS = 10
     const val OPEN_SESSION_POLL_MS = 200L
+
+    /** OpenSession is answered at once or not at all, so it does not wait as long as other commands. */
+    const val OPEN_SESSION_TIMEOUT_MS = 2_000
+
+    /** Fresh connections to try, and the pause between them. */
+    const val CONNECT_ATTEMPTS = 5
+    const val RECONNECT_PAUSE_MS = 700L
     const val POST_RESET_DELAY_MS = 500L
 
     /** GetDeviceInfo is the first real payload we ask for, and the one bodies most often fumble. */

@@ -98,13 +98,9 @@ class CameraSessionManager @Inject constructor(
             releaseLocked()
         }
 
-        val connection = connectionFactory.open(device)
-            ?: error("Unable to open the camera's PTP USB interface.")
-
-        val start = connection.openSessionWhenReady()
-        if (!start.isOpen) {
-            connection.close()
-            error((start as SessionStartResult.Failed).reason)
+        val connection = when (val result = connectionFactory.openWithSession(device)) {
+            is SessionConnectResult.Open -> result.connection
+            is SessionConnectResult.Failed -> error(result.reason)
         }
 
         held = Held(device.deviceName, connection)

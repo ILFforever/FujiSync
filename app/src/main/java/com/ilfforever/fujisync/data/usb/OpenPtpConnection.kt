@@ -57,8 +57,13 @@ class OpenPtpConnection(
 
     /** The raw OpenSession response, for callers that need to tell "already open" from "opened". */
     fun openSessionResponse(sessionId: Int = 1): PtpTransaction =
-        executeCommand(PtpConstants.OPEN_SESSION, params = listOf(sessionId))
+        executeCommand(PtpConstants.OPEN_SESSION, params = listOf(sessionId), timeoutMs = PtpConstants.OPEN_SESSION_TIMEOUT_MS)
             .also { sessionOpen = it.response.code == PtpConstants.RESPONSE_OK }
+
+    /** Takes over a session the camera says is already open, so [close] ends it properly. */
+    internal fun joinOpenSession() {
+        sessionOpen = true
+    }
 
     fun closeSession(): Boolean {
         val ok = executeCommand(PtpConstants.CLOSE_SESSION, timeoutMs = PtpConstants.CLOSE_SESSION_TIMEOUT_MS).isOk
@@ -193,6 +198,10 @@ class OpenPtpConnection(
     ): PtpTransaction {
         requireUsable()
         return poisonOnTransportFailure(code) {
+            // Numbering starts over with every OpenSession. X-Processor 5 bodies refuse one numbered
+            // above 1 with ParameterNotSupported, so a retry that kept counting could never work.
+            // X-Processor 4 bodies take any number.
+            if (code == PtpConstants.OPEN_SESSION) nextTransactionId.set(1)
             val transactionId = nextTransactionId.getAndIncrement()
             send(buildCommandPacket(code, transactionId, params), timeoutMs)
             if (outData != null) send(buildDataOutPacket(code, transactionId, outData), timeoutMs)

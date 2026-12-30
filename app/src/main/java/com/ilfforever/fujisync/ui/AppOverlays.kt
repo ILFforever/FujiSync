@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.sp
 import com.ilfforever.fujisync.BuildConfig
 import com.ilfforever.fujisync.ui.camera.CameraCardUiModel
 import com.ilfforever.fujisync.ui.camera.CameraImageTunerScreen
+import com.ilfforever.fujisync.ui.camera.components.ConnectedErrorNotice
 import com.ilfforever.fujisync.ui.components.DeleteConfirmDialog
 import com.ilfforever.fujisync.ui.components.DuplicateSheet
 import com.ilfforever.fujisync.ui.components.ReadingScreen
@@ -134,6 +135,7 @@ internal fun BoxScope.AppOverlays(
     onSmartRefCreateNew: () -> Unit,
     onInstallUpdate: () -> Unit,
     onDismissUpdateDialog: () -> Unit,
+    onCameraErrorFaded: () -> Unit,
     /** Left inset for the recipe detail, so it lands in the right pane on tablets. */
     detailPaneStart: androidx.compose.ui.unit.Dp = 0.dp,
 ) {
@@ -168,6 +170,12 @@ internal fun BoxScope.AppOverlays(
             capability = state.camera.capability,
         )
     }
+
+    ConnectedErrorNotice(
+        camera = state.camera,
+        onFaded = onCameraErrorFaded,
+        modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp),
+    )
 
     state.writeToast?.let { toast ->
         WriteToast(

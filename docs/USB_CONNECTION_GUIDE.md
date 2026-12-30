@@ -168,6 +168,15 @@ transaction state but does not restore a session; callers must reopen one.
 
 ### Session startup
 
+Connecting goes through `openWithSession()`. Android's MTP service opens every camera as it is
+plugged in, so the first `OpenSession` often answers `SessionAlreadyOpen`. That session is joined if
+the camera answers on it; otherwise the connection is closed and a fresh one tried. Only the last try
+falls back to the close-and-reset path below.
+
+Every `OpenSession` carries transaction ID 1. X-Processor 5 bodies answer `ParameterNotSupported` to a
+higher one, which made every retry on the same connection fail on an X-H2. X-Processor 4 bodies
+(X-T30, X-T4, X-Pro3) do not check it.
+
 `openSessionWhenReady()` polls rather than taking the first answer — a body that has just
 enumerated will refuse for a moment. `SessionAlreadyOpen` (`0x201E`) is treated as stale state
 to clear, not as success: the camera is holding a session from a run that never closed cleanly,

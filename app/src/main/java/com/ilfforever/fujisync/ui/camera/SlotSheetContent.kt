@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.material3.Icon
@@ -44,6 +45,7 @@ import com.ilfforever.fujisync.ui.components.recipePropertyRows
 import com.ilfforever.fujisync.ui.components.SectionLabel
 import com.ilfforever.fujisync.ui.model.RecipeUiModel
 import com.ilfforever.fujisync.ui.theme.Border
+import com.ilfforever.fujisync.ui.theme.BorderStrong
 import com.ilfforever.fujisync.ui.theme.Gold
 import com.ilfforever.fujisync.ui.theme.MonoFamily
 import com.ilfforever.fujisync.ui.theme.PanelHigh
@@ -58,6 +60,8 @@ import com.ilfforever.fujisync.ui.theme.TextPrimary
 internal fun SheetContent(
     recipe: RecipeUiModel,
     sheetRevealProgress: Float,
+    /** How much of the sheet shows before it is pulled up. */
+    peekHeight: Dp,
     onOpenDetail: () -> Unit,
     onSaveToLibrary: () -> Unit,
     writeBusy: Boolean,
@@ -65,11 +69,13 @@ internal fun SheetContent(
 ) {
     val recipeScrollState = rememberScrollState()
 
-    Box(modifier = Modifier.fillMaxWidth().fillMaxHeight()) {
+    Box(modifier = Modifier.fillMaxWidth().fillMaxHeight().border(1.dp, BorderStrong, SheetShape)) {
     Column(modifier = Modifier.fillMaxWidth().fillMaxHeight()) {
-        Column(modifier = Modifier.padding(top = 12.dp, start = 20.dp, end = 20.dp, bottom = 0.dp)) {
+        SheetPullPill(modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 9.dp))
+        Column(modifier = Modifier.padding(top = 2.dp, start = 20.dp, end = 20.dp, bottom = 0.dp)) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                // Fixed, so the name does not jump up under the pill when Save fades out.
+                modifier = Modifier.fillMaxWidth().height(48.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -131,7 +137,7 @@ internal fun SheetContent(
             }
         }
 
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(4.dp))
         Box(modifier = Modifier.weight(1f, fill = false)) {
             Column(
                 modifier = Modifier
@@ -173,12 +179,27 @@ internal fun SheetContent(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(52.dp)
-            .offset(y = PEEK_HEIGHT - 52.dp)
+            .height(PeekFadeHeight)
+            .offset(y = peekHeight - PeekFadeHeight)
             .graphicsLayer { alpha = (1f - sheetRevealProgress).coerceIn(0f, 1f) }
             .background(Brush.verticalGradient(listOf(Color.Transparent, PanelLow))),
     )
     }
+}
+
+private val SheetShape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
+private val PeekFadeHeight = 44.dp
+
+/** The small bar that says the sheet can be pulled up. */
+@Composable
+private fun SheetPullPill(modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier
+            .width(40.dp)
+            .height(4.dp)
+            .clip(RoundedCornerShape(2.dp))
+            .background(TextMuted.copy(alpha = 0.7f)),
+    )
 }
 
 // ── Slot chips (sheet) ────────────────────────────────────────────
@@ -262,8 +283,8 @@ internal fun PropSectionBlock(label: String, data: Map<String, String>) {
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(14.dp))
-                .background(PanelLow)
-                .border(1.dp, Border, RoundedCornerShape(14.dp)),
+                // A step lighter than the sheet; the same tone made the groups run together.
+                .background(PanelHigh),
         ) {
             entries.forEachIndexed { i, (k, v) ->
                 PropRow(
@@ -272,7 +293,7 @@ internal fun PropSectionBlock(label: String, data: Map<String, String>) {
                     isLast = i == entries.lastIndex,
                 )
                 if (i < entries.lastIndex) {
-                    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(Border))
+                    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(BorderStrong))
                 }
             }
         }

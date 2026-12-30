@@ -97,6 +97,7 @@ class CameraViewModel @Inject constructor(
     }
 
     private var heartbeatJob: Job? = null
+    private var probeJob: Job? = null
 
     init {
         refreshDevices()
@@ -180,7 +181,11 @@ class CameraViewModel @Inject constructor(
     }
 
     fun probeDevice(device: UsbDevice) {
-        viewModelScope.launch {
+        // Plugging in, the permission answer and the scan button can all ask within a second. A
+        // second probe would close the first one's session and then report its own failure.
+        if (probeJob?.isActive == true) return
+        _state.update { it.copy(scanning = true, scanError = null) }
+        probeJob = viewModelScope.launch {
             // The probe opens a handle of its own, so it needs the camera to itself — otherwise its
             // claim takes the interface away from whatever the session manager is holding.
             val result = sessionManager.withExclusiveUsb {
@@ -268,7 +273,7 @@ class CameraViewModel @Inject constructor(
                     readingSlots = false,
                     readingSlotIndex = -1,
                     isRestoringValidation = false,
-                    scanError = if (failCount > 0) appContext.getString(R.string.error_slots_could_not_read, failCount) else null,
+                    scanError = if (failCount > 0) appContext.getString(R.string.error_slots_could_not_read, failCount) else it.scanError, // keeps what a restore reported
                     // Simulations the camera is already holding are proof it accepts them, which
                     // beats any table. This is what stops a body on firmware newer than Fuji's data
                     // being blocked from a look it plainly supports.
@@ -319,79 +324,41 @@ class CameraViewModel @Inject constructor(
 
     // ── Write ─────────────────────────────────────────────────────────
 
-    fun handleWrite(recipe: RecipeUiModel) {
-        val selected = repository.scanUsb().firstOrNull { it.mode == CameraUsbMode.Ptp }
-        _writeBusy.value = true
+    fun handleWrite(recipe: RecipeUiModel) = writeToCamera(recipe, recipe.slot.ifEmpty { "C1" })
 
+    fun handleWriteToSlot(recipe: RecipeUiModel, targetSlotLabel: String) =
+        writeToCamera(recipe.copy(libraryId = null), targetSlotLabel)
+
+    private fun writeToCamera(recipe: RecipeUiModel, targetSlotLabel: String) {
+        val selected = repository.scanUsb().firstOrNull { it.mode == CameraUsbMode.Ptp }
         if (selected == null || !_state.value.connected) {
-            _writeBusy.value = false
+            _state.update { it.copy(scanError = appContext.getString(R.string.error_camera_disconnected)) }
             return
         }
         if (!usbManager.hasPermission(selected.device)) {
             _events.tryEmit(CameraEvent.RequestUsbPermission(selected.device))
             return
         }
-
-        val targetSlotLabel = recipe.slot.ifEmpty { "C1" }
-        val targetSlot = slotOnCamera(CameraSlot.entries.firstOrNull { it.label == targetSlotLabel } ?: CameraSlot.C1) ?: return
-
-        viewModelScope.launch {
-            val writeResult = sessionManager.withSession(selected.device, _state.value.writeDelayMs, _state.value.capability) { camera, _ ->
-                camera.writePreset(recipe.toPreset(targetSlot))
-            }
-            if (writeResult.isFailure) {
-                _writeBusy.value = false
-                _state.update { it.copy(scanError = writeResult.exceptionOrNull()?.message ?: appContext.getString(R.string.error_write_failed)) }
-                return@launch
-            }
-            val updatedRecipe = recipe.copy(slot = targetSlot.label)
-            _state.update { it.copy(slots = it.slots.replaceSlot(targetSlot, updatedRecipe)) }
-            _writeBusy.value = false
-            // A write that reached the camera can still have had individual properties refused.
-            // Reporting it as a clean success would be the app telling the user something it knows
-            // is not true, so the partial case gets named rather than toasted over.
-            refusedSettingsMessage(writeResult.getOrNull())?.let { message ->
-                _state.update { it.copy(scanError = message) }
-                return@launch
-            }
-            _writeToast.value = WriteToastState(slot = targetSlotLabel, name = recipe.name)
-            delay(UiTimings.TOAST_DISMISS_MS)
-            _writeToast.value = null
-        }
-    }
-
-    fun handleWriteToSlot(recipe: RecipeUiModel, targetSlotLabel: String) {
-        val selected = repository.scanUsb().firstOrNull { it.mode == CameraUsbMode.Ptp }
-        _writeBusy.value = true
-
-        if (selected == null || !_state.value.connected) {
-            _writeBusy.value = false
-            return
-        }
-        if (!usbManager.hasPermission(selected.device)) {
-            _events.tryEmit(CameraEvent.RequestUsbPermission(selected.device))
-            return
-        }
-
         val slot = slotOnCamera(CameraSlot.entries.firstOrNull { it.label == targetSlotLabel } ?: CameraSlot.C1) ?: return
 
+        _writeBusy.value = true
         viewModelScope.launch {
-            val writeResult = sessionManager.withSession(selected.device, _state.value.writeDelayMs, _state.value.capability) { camera, _ ->
-                camera.writePreset(recipe.toPreset(slot))
+            val written = sessionManager.withSession(selected.device, _state.value.writeDelayMs, _state.value.capability) { camera, _ ->
+                camera.writeAndReport(slot, recipe)
             }
-            if (writeResult.isFailure) {
-                _writeBusy.value = false
-                _state.update { it.copy(scanError = writeResult.exceptionOrNull()?.message ?: appContext.getString(R.string.error_write_failed)) }
-                return@launch
-            }
-            val updatedRecipe = recipe.copy(slot = slot.label, libraryId = null)
-            _state.update { it.copy(slots = it.slots.replaceSlot(slot, updatedRecipe)) }
             _writeBusy.value = false
-            refusedSettingsMessage(writeResult.getOrNull())?.let { message ->
-                _state.update { it.copy(scanError = message) }
+            val report = written.getOrElse { error ->
+                _state.update { it.copy(scanError = error.message ?: appContext.getString(R.string.error_write_failed)) }
                 return@launch
             }
-            _writeToast.value = WriteToastState(slot = targetSlotLabel, name = recipe.name)
+            _state.update {
+                it.copy(
+                    slots = report.inSlot?.let { now -> it.slots.replaceSlot(slot, now) } ?: it.slots,
+                    scanError = report.problem,
+                )
+            }
+            if (report.problem != null) return@launch
+            _writeToast.value = WriteToastState(slot = slot.label, name = recipe.name)
             delay(UiTimings.TOAST_DISMISS_MS)
             _writeToast.value = null
         }
@@ -811,21 +778,6 @@ class CameraViewModel @Inject constructor(
      * camera goes away rather than left behind to gate against a camera that is no longer there.
      * The device key survives in [CameraUiState.cameraDeviceKeys] for offline editing.
      */
-    /**
-     * Names the settings the camera refused, or null when every one was accepted.
-     *
-     * Settings deliberately left out — a colour setting under a monochrome simulation, or a
-     * property this body does not have — are not failures and are not reported here; the editor
-     * and sync sheet show those before the write instead.
-     */
-    private fun refusedSettingsMessage(result: FujiRecipeCamera.WriteResult?): String? {
-        val refused = result?.outcomes.orEmpty().filter { it.status == WriteStatus.Failed }
-        if (refused.isEmpty()) return null
-        return "The camera refused ${refused.size} setting" +
-            (if (refused.size == 1) "" else "s") + ": " +
-            refused.joinToString(", ") { it.label } + "."
-    }
-
     private fun CameraUiState.withoutCapability(): CameraUiState =
         copy(capability = CameraCapability.Unknown, identity = CameraIdentity.Unknown)
 

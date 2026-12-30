@@ -57,16 +57,13 @@ class FujiPtpProbe(
 ) {
     fun probe(device: UsbDevice): FujiPtpProbeResult {
         val usbDeviceSerial = readUsbDeviceSerial(device)
-        val openConnection = connectionFactory.open(device)
-            ?: return FujiPtpProbeResult.NotReady("Unable to open the camera's PTP USB interface.")
+        val openConnection = when (val result = connectionFactory.openWithSession(device)) {
+            is SessionConnectResult.Open -> result.connection
+            is SessionConnectResult.Failed -> return FujiPtpProbeResult.NotReady(result.reason)
+        }
 
         openConnection.use { connection ->
             val usbConnectionSerial = readUsbConnectionSerial(connection)
-            val start = connection.openSessionWhenReady()
-            if (!start.isOpen) {
-                return FujiPtpProbeResult.NotReady((start as SessionStartResult.Failed).reason)
-            }
-
             try {
                 val payload = connection.readDeviceInfoPayload()
                     ?: return FujiPtpProbeResult.NotReady("Camera did not return DeviceInfo.")

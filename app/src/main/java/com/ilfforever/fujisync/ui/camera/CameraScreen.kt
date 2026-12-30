@@ -3,19 +3,6 @@ package com.ilfforever.fujisync.ui.camera
 import com.ilfforever.fujisync.ui.camera.components.CustomSlotBoard
 import com.ilfforever.fujisync.ui.camera.components.HomeSetButtons
 import com.ilfforever.fujisync.ui.camera.components.RearrangeRecipesRow
-import android.animation.ValueAnimator
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.core.updateTransition
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import com.ilfforever.fujisync.ui.overlay.OverlayLayer
 import com.ilfforever.fujisync.ui.overlay.BackHandler
 import com.ilfforever.fujisync.ui.overlay.overlayStackOf
@@ -27,13 +14,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredHeight
@@ -41,18 +25,10 @@ import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
-import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.zIndex
-import kotlin.math.roundToInt
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.BottomSheetScaffold
@@ -78,19 +54,13 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ilfforever.fujisync.R
-import com.ilfforever.fujisync.domain.model.CameraSlot
 import com.ilfforever.fujisync.domain.model.customSlotsFor
-import com.ilfforever.fujisync.ui.components.FilmSimBadgeImage
-import com.ilfforever.fujisync.ui.components.IconDragHandle
 import com.ilfforever.fujisync.ui.components.MetaRow
 import com.ilfforever.fujisync.ui.components.SectionLabel
 import com.ilfforever.fujisync.ui.model.LibraryRecipeSource
@@ -98,22 +68,17 @@ import com.ilfforever.fujisync.ui.model.RecipeUiModel
 import com.ilfforever.fujisync.ui.model.SaveAllReport
 import com.ilfforever.fujisync.ui.model.SlotBackupMeta
 import com.ilfforever.fujisync.ui.model.SlotBackupSet
-import com.ilfforever.fujisync.ui.haptics.FujiHapticEffect
-import com.ilfforever.fujisync.ui.haptics.FujiHaptics
 import com.ilfforever.fujisync.ui.theme.Bg
 import com.ilfforever.fujisync.ui.theme.Border
-import com.ilfforever.fujisync.ui.theme.Gold
-import com.ilfforever.fujisync.ui.theme.MonoFamily
-import com.ilfforever.fujisync.ui.theme.PanelHigh
 import com.ilfforever.fujisync.ui.theme.PanelLow
 import com.ilfforever.fujisync.ui.theme.SansFamily
-import com.ilfforever.fujisync.ui.theme.TextDim
-import com.ilfforever.fujisync.ui.theme.TextMuted
 import com.ilfforever.fujisync.ui.theme.TextPrimary
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-internal val PEEK_HEIGHT = 165.dp
+// The sheet rises to show its first settings where there is room under the slot board, and never
+// goes below what the recipe name and summary need.
+private val MIN_PEEK_HEIGHT = 178.dp
+private val MAX_PEEK_HEIGHT = 236.dp
 private val CAMERA_CARD_HEIGHT = 166.dp
 
 internal data class CameraImageTuning(
@@ -199,9 +164,11 @@ fun CameraConnected(
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val density = LocalDensity.current
+        var boardHeight by remember { mutableStateOf(0.dp) }
+        val peekHeight = (maxHeight - boardHeight).coerceIn(MIN_PEEK_HEIGHT, MAX_PEEK_HEIGHT)
         val sheetRevealProgress = runCatching {
             val screenHeightPx = with(density) { maxHeight.toPx() }
-            val peekHeightPx = with(density) { PEEK_HEIGHT.toPx() }
+            val peekHeightPx = with(density) { peekHeight.toPx() }
             val partialOffsetPx = (screenHeightPx - peekHeightPx).coerceAtLeast(1f)
             ((partialOffsetPx - scaffoldState.bottomSheetState.requireOffset()) / partialOffsetPx).coerceIn(0f, 1f)
         }.getOrElse { if (isExpanded) 1f else 0f }
@@ -219,7 +186,7 @@ fun CameraConnected(
 
         if (recipe != null) BottomSheetScaffold(
             scaffoldState = scaffoldState,
-            sheetPeekHeight = PEEK_HEIGHT,
+            sheetPeekHeight = peekHeight,
             sheetContainerColor = PanelLow,
             containerColor = Bg,
             sheetTonalElevation = 0.dp,
@@ -231,6 +198,7 @@ fun CameraConnected(
                 SheetContent(
                     recipe = recipe,
                     sheetRevealProgress = sheetRevealProgress,
+                    peekHeight = peekHeight,
                     onOpenDetail = onOpenDetail,
                     onSaveToLibrary = {
                         onSaveToLibrary(
@@ -250,11 +218,13 @@ fun CameraConnected(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(innerPadding)
+                    .verticalScroll(rememberScrollState())
+                    .onSizeChanged { boardHeight = with(density) { it.height.toDp() } }
                     .padding(horizontal = 16.dp)
                     .padding(top = 16.dp),
             ) {
                 Column(
-                    modifier = Modifier.fillMaxSize().padding(bottom = 10.dp),
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 14.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     HorizontalPager(
@@ -469,392 +439,5 @@ private fun CameraCard(
             Spacer(Modifier.height(8.dp))
             MetaRow("Battery", camera.battery)
         }
-    }
-}
-
-// ── Action buttons (Backup / Restore) ─────────────────────────────
-@Composable
-private fun RearrangeRecipesSheet(
-    slots: List<RecipeUiModel>,
-    slotCount: Int,
-    writeBusy: Boolean,
-    isRearrangeValidation: Boolean = false,
-    readingSlots: Boolean = false,
-    readingSlotIndex: Int = -1,
-    onDismiss: () -> Unit,
-    onApply: (List<RecipeUiModel>) -> Unit,
-) {
-    val motionEnabled = ValueAnimator.areAnimatorsEnabled()
-    val scope = rememberCoroutineScope()
-    var visible by remember { mutableStateOf(!motionEnabled) }
-    val initialSlots = remember(slots, slotCount) { slots.take(slotCount) }
-    var draftSlots by remember(initialSlots) { mutableStateOf(initialSlots) }
-    val changed = draftSlots != initialSlots
-    val canApply = changed && !writeBusy && draftSlots.size == slotCount
-    val context = LocalContext.current
-    val view = LocalView.current
-
-    // Phase is derived purely from durable signals — no local latching, so a fast
-    // readback can never race the UI back to the editor:
-    //  • writing  (writeBusy)            → writes in flight; hide the sheet, the
-    //                                       full-screen loader is the only thing shown
-    //  • validation (isRearrangeValidation, held until dismissed) → readback panel
-    //  • otherwise                       → the reorder editor
-    val showValidation = isRearrangeValidation
-    val writing = writeBusy && !isRearrangeValidation
-
-    fun dismissWithMotion() {
-        if (showValidation && readingSlots) return
-        if (writeBusy) return
-        FujiHaptics.perform(context, view, FujiHapticEffect.SheetDismiss)
-        if (!motionEnabled) {
-            onDismiss()
-            return
-        }
-        scope.launch {
-            visible = false
-            delay(180)
-            onDismiss()
-        }
-    }
-
-    LaunchedEffect(motionEnabled) {
-        visible = true
-        FujiHaptics.perform(context, view, FujiHapticEffect.SheetOpen)
-    }
-
-    LaunchedEffect(readingSlotIndex) {
-        if (readingSlotIndex >= 0) FujiHaptics.performStepClick(context, view, step = readingSlotIndex, total = slotCount)
-    }
-
-    // While writes run the sheet slides away so it never shows behind the loader.
-    val sheetVisible = visible && !writing
-
-    val overlayTransition = updateTransition(targetState = sheetVisible, label = "rearrange-overlay")
-    val overlayAlpha by overlayTransition.animateFloat(
-        transitionSpec = { tween(if (targetState) 170 else 120, easing = FastOutSlowInEasing) },
-        label = "rearrange-overlay-alpha",
-    ) { if (it) 1f else 0f }
-
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Bg.copy(alpha = 0.88f * overlayAlpha))
-            .clickable(enabled = !writeBusy, onClick = ::dismissWithMotion),
-        contentAlignment = Alignment.BottomCenter,
-    ) {
-        AnimatedVisibility(
-            visible = sheetVisible,
-            enter = fadeIn(tween(150, easing = FastOutSlowInEasing)) + slideInVertically(
-                animationSpec = tween(280, easing = FastOutSlowInEasing),
-                initialOffsetY = { it / 3 },
-            ),
-            exit = fadeOut(tween(105, easing = FastOutSlowInEasing)) + slideOutVertically(
-                animationSpec = tween(180, easing = FastOutSlowInEasing),
-                targetOffsetY = { it / 4 },
-            ),
-            modifier = Modifier.align(Alignment.BottomCenter),
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = 650.dp)
-                    .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
-                    .background(PanelLow)
-                    .border(1.dp, Border, RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
-                    .clickable(onClick = {})
-                    .navigationBarsPadding()
-                    .padding(vertical = 14.dp),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.CenterHorizontally)
-                        .width(48.dp)
-                        .height(3.dp)
-                        .clip(RoundedCornerShape(99.dp))
-                        .background(TextDim.copy(alpha = 0.7f)),
-                )
-                if (showValidation) {
-                    RestoreReadingContent(
-                        slotCount = slotCount,
-                        readingSlotIndex = readingSlotIndex,
-                        loadedSlots = slots,
-                        expectedSlots = draftSlots,
-                        readingSlots = readingSlots,
-                        onClose = ::dismissWithMotion,
-                    )
-                } else Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f, fill = false)
-                        .padding(horizontal = 18.dp),
-                ) {
-                Spacer(Modifier.height(20.dp))
-                Column {
-                    Text(
-                        text = "SLOT ORDER",
-                        fontFamily = SansFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 20.sp,
-                        letterSpacing = 0.5.sp,
-                        color = TextPrimary,
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        text = "DRAG HANDLE TO REORDER",
-                        fontFamily = MonoFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 8.5.sp,
-                        letterSpacing = 1.1.sp,
-                        color = TextDim,
-                    )
-                }
-                Spacer(Modifier.height(18.dp))
-                Box(
-                    modifier = Modifier.weight(1f, fill = false),
-                ) {
-                    DraggableSlotList(
-                        slots = draftSlots,
-                        writeBusy = writeBusy,
-                        onSlotsChanged = { draftSlots = it },
-                    )
-                }
-                Spacer(Modifier.height(16.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(46.dp)
-                            .clip(RoundedCornerShape(13.dp))
-                            .border(1.dp, Border, RoundedCornerShape(13.dp))
-                            .clickable(enabled = !writeBusy, onClick = ::dismissWithMotion),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            text = "CANCEL",
-                            fontFamily = SansFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 11.sp,
-                            letterSpacing = 1.3.sp,
-                            color = TextMuted,
-                        )
-                    }
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(46.dp)
-                            .clip(RoundedCornerShape(13.dp))
-                            .background(if (canApply) Gold else PanelHigh)
-                            .border(
-                                1.dp,
-                                if (canApply) Gold else Gold.copy(alpha = 0.18f),
-                                RoundedCornerShape(13.dp),
-                            )
-                            .clickable(enabled = canApply) {
-                                FujiHaptics.perform(context, view, FujiHapticEffect.Confirm)
-                                onApply(draftSlots)
-                            },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            text = if (writeBusy) "WRITING…" else "APPLY ORDER",
-                            fontFamily = SansFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 11.sp,
-                            letterSpacing = 1.3.sp,
-                            color = if (canApply) Bg else TextDim.copy(alpha = 0.6f),
-                        )
-                    }
-                }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun DraggableSlotList(
-    slots: List<RecipeUiModel>,
-    writeBusy: Boolean,
-    onSlotsChanged: (List<RecipeUiModel>) -> Unit,
-) {
-    var draggingIdx by remember { mutableIntStateOf(-1) }
-    var dragOffsetY by remember { mutableFloatStateOf(0f) }
-    var rowHeightPx by remember { mutableFloatStateOf(0f) }
-    var prevTargetIdx by remember { mutableIntStateOf(-1) }
-    val density = LocalDensity.current
-    val context = LocalContext.current
-    val view = LocalView.current
-    val gapDp = 8.dp
-    val gapPx = with(density) { gapDp.toPx() }
-
-    fun slotStride() = (rowHeightPx + gapPx).coerceAtLeast(1f)
-    fun targetIdx() = if (draggingIdx < 0) -1 else
-        (draggingIdx + (dragOffsetY / slotStride()).roundToInt()).coerceIn(0, slots.lastIndex)
-
-    Column(verticalArrangement = Arrangement.spacedBy(gapDp)) {
-        slots.forEachIndexed { index, recipe ->
-            val isDragging = index == draggingIdx
-            val tgt = if (draggingIdx >= 0) targetIdx() else -1
-            val visualTranslateY = when {
-                isDragging -> dragOffsetY
-                draggingIdx < 0 -> 0f
-                draggingIdx < tgt && index in (draggingIdx + 1)..tgt -> -slotStride()
-                draggingIdx > tgt && index in tgt until draggingIdx -> slotStride()
-                else -> 0f
-            }
-            DraggableSlotRow(
-                targetSlot = CameraSlot.entries[index].label,
-                recipe = recipe,
-                isDragging = isDragging,
-                visualTranslateY = visualTranslateY,
-                writeBusy = writeBusy,
-                onHeightMeasured = { px -> if (rowHeightPx == 0f) rowHeightPx = px },
-                onDragStart = {
-                    if (!writeBusy) { FujiHaptics.perform(context, view, FujiHapticEffect.SoftConfirm); draggingIdx = index; dragOffsetY = 0f; prevTargetIdx = index }
-                },
-                onDrag = { dy ->
-                    dragOffsetY += dy
-                    val newTarget = targetIdx()
-                    if (newTarget != prevTargetIdx) {
-                        FujiHaptics.perform(context, view, FujiHapticEffect.SoftConfirm)
-                        prevTargetIdx = newTarget
-                    }
-                },
-                onDragEnd = {
-                    val finalIdx = targetIdx()
-                    if (finalIdx >= 0 && finalIdx != draggingIdx) {
-                        FujiHaptics.perform(context, view, FujiHapticEffect.SoftConfirm)
-                        onSlotsChanged(slots.moveItem(draggingIdx, finalIdx))
-                    }
-                    draggingIdx = -1
-                    dragOffsetY = 0f
-                },
-            )
-        }
-    }
-}
-
-@Composable
-private fun DraggableSlotRow(
-    targetSlot: String,
-    recipe: RecipeUiModel,
-    isDragging: Boolean,
-    visualTranslateY: Float,
-    writeBusy: Boolean,
-    onHeightMeasured: (Float) -> Unit,
-    onDragStart: () -> Unit,
-    onDrag: (Float) -> Unit,
-    onDragEnd: () -> Unit,
-) {
-    val currentOnDragStart by rememberUpdatedState(onDragStart)
-    val currentOnDrag by rememberUpdatedState(onDrag)
-    val currentOnDragEnd by rememberUpdatedState(onDragEnd)
-
-    val borderColor = if (isDragging) Gold.copy(alpha = 0.7f) else Border
-    val bgColor = if (isDragging) PanelHigh else PanelHigh.copy(alpha = 0.56f)
-
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .onGloballyPositioned { onHeightMeasured(it.size.height.toFloat()) }
-            .graphicsLayer {
-                translationY = visualTranslateY
-                if (isDragging) {
-                    scaleX = 1.015f
-                    scaleY = 1.015f
-                    shadowElevation = 12f
-                }
-            }
-            .zIndex(if (isDragging) 1f else 0f)
-            .clip(RoundedCornerShape(13.dp))
-            .background(bgColor)
-            .border(1.dp, borderColor, RoundedCornerShape(13.dp)),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        // Drag handle — full-height touch target
-        Box(
-            modifier = Modifier
-                .width(44.dp)
-                .height(62.dp)
-                .pointerInput(writeBusy) {
-                    detectDragGestures(
-                        onDragStart = { currentOnDragStart() },
-                        onDrag = { change, dragAmount ->
-                            change.consume()
-                            currentOnDrag(dragAmount.y)
-                        },
-                        onDragEnd = { currentOnDragEnd() },
-                        onDragCancel = { currentOnDragEnd() },
-                    )
-                },
-            contentAlignment = Alignment.Center,
-        ) {
-            androidx.compose.material3.Icon(
-                imageVector = IconDragHandle,
-                contentDescription = "Drag to reorder",
-                tint = if (isDragging) Gold else TextDim.copy(alpha = 0.55f),
-                modifier = Modifier.size(16.dp),
-            )
-        }
-
-        // Slot badge
-        Box(
-            modifier = Modifier
-                .size(32.dp)
-                .clip(RoundedCornerShape(8.dp))
-                .background(Bg)
-                .border(1.dp, Gold.copy(alpha = if (isDragging) 0.6f else 0.32f), RoundedCornerShape(8.dp)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                text = targetSlot,
-                fontFamily = MonoFamily,
-                fontWeight = FontWeight.Bold,
-                fontSize = 10.sp,
-                letterSpacing = 0.3.sp,
-                color = Gold,
-            )
-        }
-
-        Spacer(Modifier.width(10.dp))
-        FilmSimBadgeImage(sim = recipe.sim, size = 30.dp)
-        Spacer(Modifier.width(10.dp))
-
-        Column(modifier = Modifier.weight(1f).padding(vertical = 10.dp)) {
-            Text(
-                text = recipe.name,
-                fontFamily = SansFamily,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 13.sp,
-                color = if (isDragging) TextPrimary else TextPrimary.copy(alpha = 0.9f),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Spacer(Modifier.height(3.dp))
-            Text(
-                text = recipe.sim.trimEnd('.').uppercase(),
-                fontFamily = MonoFamily,
-                fontWeight = FontWeight.Bold,
-                fontSize = 9.sp,
-                letterSpacing = 0.8.sp,
-                color = if (isDragging) Gold.copy(alpha = 0.7f) else TextDim,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-
-        Spacer(Modifier.width(12.dp))
-    }
-}
-
-private fun List<RecipeUiModel>.moveItem(from: Int, to: Int): List<RecipeUiModel> {
-    if (from !in indices || to !in indices || from == to) return this
-    return toMutableList().apply {
-        add(to, removeAt(from))
     }
 }

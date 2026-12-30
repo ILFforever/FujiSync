@@ -102,6 +102,14 @@ class UsbReadWriteBenchTest {
         )
     }
 
+    @Test
+    fun `the first four slots cover every dynamic range the camera has`() {
+        // C1 to C4 because an X-M5 has no more. Values are the camera's own table; 65535 is Auto.
+        val sent = listOf(CameraSlot.C1, CameraSlot.C2, CameraSlot.C3, CameraSlot.C4)
+            .map { benchRoundTripPreset(it).properties[FujiPropertyCode.DynamicRange] }
+        assertEquals(setOf(100, 200, 400, 65535), sent.toSet())
+    }
+
     // ── Core properties present on every preset ────────────────────────────────
 
     @Test

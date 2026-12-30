@@ -46,11 +46,16 @@ private val NoticeShape = RoundedCornerShape(12.dp)
  * after a few seconds.
  */
 @Composable
-internal fun ScanErrorNotice(message: String, onFaded: () -> Unit, modifier: Modifier = Modifier) {
+internal fun ScanErrorNotice(
+    message: String,
+    onFaded: () -> Unit,
+    modifier: Modifier = Modifier,
+    visibleMs: Long = VISIBLE_MS,
+) {
     var visible by remember { mutableStateOf(false) }
     LaunchedEffect(message) {
         visible = true
-        delay(VISIBLE_MS)
+        delay(visibleMs)
         visible = false
         delay(EXIT_MS)
         onFaded()

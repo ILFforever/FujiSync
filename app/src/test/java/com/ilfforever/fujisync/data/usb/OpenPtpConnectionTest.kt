@@ -11,6 +11,7 @@ import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.unmockkObject
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -49,6 +50,21 @@ class OpenPtpConnectionTest {
         // The reply to transaction 1 turns up while transaction 2 is being read.
         cameraAnswersOk(transactionId = 1)
         assertTrue(connection.executeCommand(GET_INFO).isOk)
+    }
+
+    @Test
+    fun everyOpenSession_isNumberedOne() {
+        // An X-H2 refuses an OpenSession numbered above 1, which is what a counted retry sends.
+        val sent = mutableListOf<Int>()
+        every { usb.bulkTransfer(bulkOut, any(), any(), any(), any()) } answers {
+            sent += secondArg<ByteArray>()[8].toInt()
+            arg(3)
+        }
+        val connection = connection(tolerant = false)
+        cameraAnswersOk(transactionId = 1)
+        connection.openSessionResponse()
+        connection.openSessionResponse()
+        assertEquals(listOf(1, 1), sent)
     }
 
     private fun connection(tolerant: Boolean) =

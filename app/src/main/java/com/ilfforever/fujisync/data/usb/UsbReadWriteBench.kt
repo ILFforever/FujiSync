@@ -32,7 +32,7 @@ fun benchRoundTripPreset(slot: CameraSlot) = when (slot) {
     ).toPreset(slot)
     CameraSlot.C3 -> RecipeUiModel(
         slot = slot.label, name = "RW-Bleach", sim = "Eterna Bleach Bypass", pills = emptyList(),
-        effects = mapOf("Dynamic Range" to "DR200%", "D Range Priority" to "Off", "Grain Effect" to "Strong Large", "Color Chrome" to "Off", "Color Chrome FX Blue" to "Off", "Smooth Skin" to "Weak"),
+        effects = mapOf("Dynamic Range" to "DR Auto", "D Range Priority" to "Off", "Grain Effect" to "Strong Large", "Color Chrome" to "Off", "Color Chrome FX Blue" to "Off", "Smooth Skin" to "Weak"),
         tone = mapOf("Highlight Tone" to "+1.0", "Shadow Tone" to "-1.5", "Color" to "-2", "Sharpness" to "+2", "High ISO NR" to "0", "Clarity" to "+3"),
         wb = mapOf("White Balance" to "Shade", "WB Shift R" to "-1", "WB Shift B" to "+3"),
     ).toPreset(slot)
@@ -207,7 +207,13 @@ suspend fun benchRoundTripSlot(
         }
     }
 
-    runCatching { cam.writePreset(original) }
+    // The user's own recipe goes back last. If that fails they have to know, so it fails the slot.
+    val restored = runCatching { cam.writePreset(original) }.getOrNull()
+    if (restored?.isOk != true) {
+        writeFailed++
+        val refused = restored?.outcomes.orEmpty().filter { it.status == WriteStatus.Failed }
+        failedWriteProps.add("putting your recipe back: " + refused.joinToString { it.summary }.ifEmpty { "no answer" })
+    }
 
     return SlotRoundTripResult(
         slot = slot,

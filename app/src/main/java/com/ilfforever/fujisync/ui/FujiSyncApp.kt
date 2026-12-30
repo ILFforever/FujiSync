@@ -572,6 +572,7 @@ fun FujiSyncApp(
                     onSmartRefCreateNew = onSmartRefCreateNew,
                     onInstallUpdate = onInstallUpdate,
                     onDismissUpdateDialog = onDismissUpdateDialog,
+                    onCameraErrorFaded = onScanErrorFaded,
                 )
             }
 
