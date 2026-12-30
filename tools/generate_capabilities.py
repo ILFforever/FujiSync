@@ -133,7 +133,8 @@ VARIANT_TABLES: dict[int, dict[str, dict]] = {
 # only as supported / not supported. From docs/properties.md. Emitted so the app has one source of
 # truth for "is this value writable at all", independent of generation.
 UNIVERSAL_VALUES: dict[int, dict] = {
-    0xD190: {"values": [0, 100, 200, 400]},
+    # 65535 is DR Auto as the cameras store it (X100VI, X-T30 III, X-T30 II).
+    0xD190: {"values": [0, 100, 200, 400, 65535]},
     0xD191: {"values": [0, 1, 2, 32768]},
     # Monochrome toning. Dial ±18, wire ±180, and the camera refuses anything that is not an exact
     # dial position — confirmed on an X-H2 by write sweep: 0, 10, 20, 50, 90, 100 and -90 accepted,

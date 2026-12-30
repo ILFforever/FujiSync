@@ -109,26 +109,7 @@ class FujiRecipeCamera(
             outcomes += PropertyWriteOutcome.skipped(skip.property, skip.value, skip.reason)
         }
 
-        for (write in plan.writes) {
-            var tx = connection.executeCommandWithData(
-                code    = PtpConstants.SET_DEVICE_PROP_VALUE,
-                params  = listOf(write.property.code),
-                payload = uint16Le(write.value),
-            )
-            if (!tx.isOk) {
-                for (retry in 1..2) {
-                    if (propertyWriteDelayMs > 0) delay(propertyWriteDelayMs)
-                    tx = connection.executeCommandWithData(
-                        code    = PtpConstants.SET_DEVICE_PROP_VALUE,
-                        params  = listOf(write.property.code),
-                        payload = uint16Le(write.value),
-                    )
-                    if (tx.isOk) break
-                }
-            }
-            outcomes += PropertyWriteOutcome.attempted(write, tx.isOk, tx.response.code)
-            if (propertyWriteDelayMs > 0) delay(propertyWriteDelayMs)
-        }
+        outcomes += SlotPropertyWriter(connection, propertyWriteDelayMs).write(plan.writes)
 
         // Name is always written last (§9.6 step 5)
         val safeName = CameraPresetName.sanitizeOrFallback(preset.name, fallback = preset.slot.label)

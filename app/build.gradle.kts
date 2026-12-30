@@ -68,8 +68,12 @@ android {
         debug {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
+            buildConfigField("Boolean", "MONITOR_ENABLED", "true")
         }
         release {
+            // The Monitor (USB live view) is not ready for users. src/release also drops its page
+            // and the microphone permission, and androidComponents below drops its libraries.
+            buildConfigField("Boolean", "MONITOR_ENABLED", "false")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
@@ -87,6 +91,15 @@ android {
 
     kotlinOptions {
         jvmTarget = "17"
+    }
+}
+
+androidComponents {
+    onVariants(selector().withBuildType("release")) { variant ->
+        // Native code of UVCAndroid, which only the Monitor uses.
+        variant.packaging.jniLibs.excludes.addAll(
+            "**/libUVCCamera.so", "**/libuvc.so", "**/libusb1.0.so", "**/libjpeg-turbo212.so", "**/libyuv.so",
+        )
     }
 }
 

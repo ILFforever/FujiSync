@@ -148,6 +148,19 @@ While priority is active, the camera owns all three properties, not just Dynamic
 rejects them with the same response code an out-of-range value produces, so a locked property looks
 identical to an unsupported one. `0xD191` is checked before concluding a tone dial is missing.
 
+### Refusals that are not final
+
+An X100VI (1.31) and an X-T30 III (1.00) refused `0xD191` and `0xD190` in the read/write bench on
+2026-12-23 while taking every other property. An X-T5, X-E5 and X-M5 took all of them in the same
+bench. These two are the first writes after the film simulation. The cause is not confirmed: the
+bench did not record the response codes then. It does now.
+
+`SlotPropertyWriter` therefore sends whatever was refused once more after the other properties. If
+the camera still refuses, it reads the property, and counts it as written when the slot already
+holds the wanted value. Anything else is still reported as refused.
+
+DR Auto is `65535` in `0xD190`, not `0`. The X100VI, X-T30 III and X-T30 II all store it that way.
+
 ## Adjustment
 
 Where snapping a value to the nearest one a body accepts preserves the photographer's intent, the

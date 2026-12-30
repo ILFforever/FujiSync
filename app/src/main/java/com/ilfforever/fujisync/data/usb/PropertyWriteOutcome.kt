@@ -24,7 +24,9 @@ data class PropertyWriteOutcome(
     val status: WriteStatus,
     val skipReason: WriteSkipReason? = null,
     val adjustment: Adjustment? = null,
+    /** The camera's answer. With a [note], its answer to the first try, which it refused. */
     val responseCode: Int? = null,
+    val note: WriteNote? = null,
 ) {
     val responseName: String? get() = responseCode?.let { ptpResponseName(it) }
 
@@ -38,6 +40,7 @@ data class PropertyWriteOutcome(
                 WriteStatus.Written -> {
                     append("written")
                     adjustment?.let { append(" (adjusted from ${it.from})") }
+                    note?.let { append(" (${it.description}, first answer $responseName)") }
                 }
 
                 WriteStatus.Skipped -> append("skipped — ${skipReason?.description ?: "no reason given"}")
@@ -81,6 +84,12 @@ data class PropertyWriteOutcome(
             responseCode = responseCode,
         )
     }
+}
+
+/** How a setting ended up right although the camera refused it at first. */
+enum class WriteNote(val description: String) {
+    SecondTry("taken on the second try"),
+    AlreadySet("already set in the slot"),
 }
 
 enum class WriteStatus {

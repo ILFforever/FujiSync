@@ -1,11 +1,13 @@
 package com.ilfforever.fujisync.data.usb
 
+import com.ilfforever.fujisync.data.capability.PlannedWrite
 import com.ilfforever.fujisync.data.ptp.CameraPresetName
 import com.ilfforever.fujisync.data.ptp.MONO_SIM_CODES
 import com.ilfforever.fujisync.data.ptp.PtpConstants
 import com.ilfforever.fujisync.data.ptp.encodePtpString
 import com.ilfforever.fujisync.data.ptp.uint16Le
 import com.ilfforever.fujisync.domain.model.CameraSlot
+import com.ilfforever.fujisync.domain.model.DynamicRangeValue
 import com.ilfforever.fujisync.domain.model.FujiPropertyCode
 import com.ilfforever.fujisync.ui.model.RecipeUiModel
 import com.ilfforever.fujisync.ui.model.toPreset
@@ -64,6 +66,7 @@ fun benchRoundTripPreset(slot: CameraSlot) = when (slot) {
 // Grain Effect: camera writes back 6 for Off after receiving 1 (both mean Off per §6.3).
 private fun propValuesMatch(prop: FujiPropertyCode, written: Int, readBack: Int?): Boolean {
     if (written == readBack) return true
+    if (prop == FujiPropertyCode.DynamicRange && DynamicRangeValue.isAuto(written)) return DynamicRangeValue.isAuto(readBack)
     if (prop == FujiPropertyCode.GrainEffect) {
         // 1 = write-Off, 6 = factory-default Off, 7 = observed on X-H2 fw5+ after writing 1 (also Off)
         val offValues = setOf(1, 6, 7)
@@ -85,6 +88,8 @@ data class SlotRoundTripResult(
     val writeFailed: Int = 0,
     val writeSkipped: Int = 0,
     val failedWriteProps: List<String> = emptyList(),
+    /** Settings the camera refused at first that still ended up right, with its first answer. */
+    val writeNotes: List<String> = emptyList(),
     val verifyMatched: Int = 0,
     val verifyTotal: Int = 0,
     val mismatchedProps: List<PropMismatch> = emptyList(),
@@ -149,19 +154,27 @@ suspend fun benchRoundTripSlot(
     var writeFailed = 0
     var writeSkipped = 0
     val failedWriteProps = mutableListOf<String>()
+    val writeNotes = mutableListOf<String>()
     val skippedProps = mutableSetOf<FujiPropertyCode>()
+    val toWrite = mutableListOf<PlannedWrite>()
 
     for ((prop, value) in ordered) {
         if (isMono && prop in COLOR_ONLY_PROPS) { writeSkipped++; skippedProps.add(prop); continue }
         if (!isColorTemp && prop == FujiPropertyCode.ColorTemperature) { writeSkipped++; skippedProps.add(prop); continue }
         if (dRangePriority != 0 && prop == FujiPropertyCode.DynamicRange) { writeSkipped++; skippedProps.add(prop); continue }
 
-        val tx = connection.executeCommandWithData(
-            code = PtpConstants.SET_DEVICE_PROP_VALUE,
-            params = listOf(prop.code),
-            payload = uint16Le(value),
-        )
-        if (tx.isOk) writeSuccess++ else { writeFailed++; failedWriteProps.add(prop.displayName) }
+        toWrite += PlannedWrite(prop, requestedValue = value, value = value, adjustment = null, warning = null)
+    }
+
+    // The same writer the app uses, so a clean bench means a clean recipe write.
+    for (outcome in SlotPropertyWriter(connection).write(toWrite)) {
+        if (outcome.status == WriteStatus.Written) {
+            writeSuccess++
+            if (outcome.note != null) writeNotes.add(outcome.summary)
+        } else {
+            writeFailed++
+            failedWriteProps.add("${outcome.label} (${outcome.responseName})")
+        }
     }
 
     val nameTx = connection.executeCommandWithData(
@@ -203,6 +216,7 @@ suspend fun benchRoundTripSlot(
         writeFailed = writeFailed,
         writeSkipped = writeSkipped,
         failedWriteProps = failedWriteProps,
+        writeNotes = writeNotes,
         verifyMatched = verifyMatched,
         verifyTotal = verifyTotal,
         mismatchedProps = mismatchedProps,

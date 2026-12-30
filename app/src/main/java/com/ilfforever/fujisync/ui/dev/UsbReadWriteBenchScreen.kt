@@ -124,6 +124,7 @@ private fun formatShareText(results: List<SlotRoundTripResult>, totalMs: Long): 
         if (r.failedWriteProps.isNotEmpty()) {
             appendLine("  Write failures: ${r.failedWriteProps.joinToString(", ")}")
         }
+        r.writeNotes.forEach { appendLine("  Note: $it") }
         if (r.mismatchedProps.isNotEmpty()) {
             for (m in r.mismatchedProps) {
                 appendLine("  Verify mismatch: ${m.name}  expected=${m.expected}  actual=${m.actual ?: "missing"}")
@@ -372,7 +373,7 @@ private fun RoundTripResultsTable(results: List<SlotRoundTripResult>) {
                     Text("%.1fs".format(r.durationMs / 1000.0), fontFamily = MonoFamily, fontSize = 12.sp, color = TextDim, modifier = Modifier.weight(0.20f))
                 }
 
-                if (hasFailure && r.readOk) {
+                if ((hasFailure || r.writeNotes.isNotEmpty()) && r.readOk) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -386,6 +387,9 @@ private fun RoundTripResultsTable(results: List<SlotRoundTripResult>) {
                                 fontSize = 10.sp,
                                 color = Gold,
                             )
+                        }
+                        for (note in r.writeNotes) {
+                            Text(text = note, fontFamily = MonoFamily, fontSize = 10.sp, color = TextMuted)
                         }
                         for (m in r.mismatchedProps) {
                             Text(

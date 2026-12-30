@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- The Monitor is left out of release builds until it is ready (see MONITOR_ENABLED in
+         build.gradle.kts), and with it the microphone permission only that page needs. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" tools:node="remove" />
+
+    <application>
+        <activity
+            android:name=".ui.monitor.MonitorActivity"
+            tools:node="remove" />
+    </application>
+</manifest>

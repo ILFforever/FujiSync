@@ -3,6 +3,7 @@ package com.ilfforever.fujisync.ui.model
 import com.ilfforever.fujisync.data.mapper.FujiValueMapper
 import com.ilfforever.fujisync.data.ptp.MONO_SIM_CODES
 import com.ilfforever.fujisync.domain.model.CameraSlot
+import com.ilfforever.fujisync.domain.model.DynamicRangeValue
 import com.ilfforever.fujisync.domain.model.FujiFilmSimulation
 import com.ilfforever.fujisync.domain.model.FujiPropertyCode
 import com.ilfforever.fujisync.ui.library.normalizedDRangePriorityLabel
@@ -180,7 +181,7 @@ fun RecipeUiModel.toPreset(targetSlot: CameraSlot): RecipePreset {
             "DR100%" -> 100
             "DR200%" -> 200
             "DR400%" -> 400
-            else     -> 0
+            else     -> DynamicRangeValue.AUTO
         }
     }
 

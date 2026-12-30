@@ -79,6 +79,12 @@ class RecipePresetMapperTest {
     }
 
     @Test
+    fun `DR Auto goes back to the camera as the value the camera stores`() {
+        val rebuilt = preset(props = mapOf(FujiPropertyCode.DynamicRange to 65535)).toUiModel().toPreset(CameraSlot.C1)
+        assertEquals(65535, rebuilt.properties[FujiPropertyCode.DynamicRange])
+    }
+
+    @Test
     fun `toUiModel uses DR Auto for unmapped value`() {
         val ui = preset(props = mapOf(FujiPropertyCode.DynamicRange to 0)).toUiModel()
         assertEquals("DR Auto", ui.effects["Dynamic Range"])

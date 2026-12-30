@@ -473,7 +473,7 @@ class MainActivity : ComponentActivity() {
             WebcamLog.i("USB attach: Fuji webcam-mode device, developer tools on: ${viewModel.uiState.value.settings.developerToolsEnabled}")
             cameraVm.refreshDevices()
             // Fuji webcam is a developer feature for now; otherwise the camera page explains the mode.
-            if (BuildConfig.DEV_TOOLS_ENABLED && viewModel.uiState.value.settings.developerToolsEnabled) {
+            if (BuildConfig.MONITOR_ENABLED && BuildConfig.DEV_TOOLS_ENABLED && viewModel.uiState.value.settings.developerToolsEnabled) {
                 MonitorActivity.start(this)
                 return true
             }
