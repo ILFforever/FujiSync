@@ -72,7 +72,7 @@ Before submitting, check each line against the app you upload. In particular:
 |---|---|---|
 | App icon | 512 × 512 PNG, 32-bit, up to 1 MB | Export from the launcher icon |
 | Feature graphic | 1024 × 500 JPG or 24-bit PNG | Required |
-| Phone screenshots | 2 to 8, 16:9 or 9:16, 320 to 3840 px a side | `docs/screenshots/` has older shots; the Discover tab in `nav_discover.jpg` is gone, so leave it out |
-| Tablet screenshots | Optional, 7" and 10" | Worth adding since the app has tablet layouts |
+| Phone screenshots | 2 to 8, 16:9 or 9:16, 320 to 3840 px a side | `docs/screenshots/` has the current screens, but at 9:20. Crop or frame them to 9:16 first |
+| Tablet screenshots | Optional, 7" and 10" | `tablet_camera.jpg` and `tablet_library.jpg` in `docs/screenshots/` |
 
 Do not use Fujifilm's logo or official product photos in the store graphics.
