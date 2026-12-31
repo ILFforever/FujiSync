@@ -47,10 +47,11 @@ import com.ilfforever.fujisync.ui.theme.TextPrimary
 @Composable
 internal fun RestoreSetLoadingScreen(
     currentSlotIndex: Int,
-    /** Slots this restore writes, C1 up: four on an X-M5, or fewer than the body has for a smaller set. */
-    slotTotal: Int,
+    /** The slots this restore writes, in order. */
+    slots: List<String>,
 ) {
-    val total = slotTotal.coerceIn(1, 7)
+    if (slots.isEmpty()) return
+    val total = slots.size
     val context = LocalContext.current
     val view = LocalView.current
     LaunchedEffect(currentSlotIndex) {
@@ -101,7 +102,7 @@ internal fun RestoreSetLoadingScreen(
                     color = TextPrimary,
                 )
                 Text(
-                    text = "Writing C${activeIndex + 1} of C$total to camera",
+                    text = "Writing ${slots[activeIndex]} to camera",
                     fontFamily = SansFamily,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 22.sp,
@@ -166,7 +167,7 @@ internal fun RestoreSetLoadingScreen(
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
-                                text = "C${index + 1}",
+                                text = slots[index],
                                 fontFamily = MonoFamily,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 9.sp,

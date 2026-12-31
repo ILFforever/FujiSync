@@ -282,7 +282,7 @@ internal fun BoxScope.AppOverlays(
     if (state.camera.restoringSlots) {
         RestoreSetLoadingScreen(
             currentSlotIndex = state.camera.restoringSlotIndex,
-            slotTotal = state.camera.restoringSlotTotal.takeIf { it > 0 } ?: state.camera.slotCount,
+            slots = state.camera.restoringSlotLabels,
         )
     }
 

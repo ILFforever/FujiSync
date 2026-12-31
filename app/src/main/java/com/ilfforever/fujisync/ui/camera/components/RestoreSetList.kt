@@ -89,7 +89,7 @@ private fun RestoreSetRow(set: SlotBackupSet, selected: Boolean, onClick: () -> 
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = "Saved ${set.meta.savedAt} · ${set.slots.size} slots",
+                text = "Saved ${set.meta.savedAt} · ${set.slots.size} ${if (set.slots.size == 1) "slot" else "slots"}",
                 fontFamily = SansFamily,
                 fontSize = 12.sp,
                 lineHeight = 16.sp,

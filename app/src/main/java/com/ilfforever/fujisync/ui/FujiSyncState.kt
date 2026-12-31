@@ -53,8 +53,8 @@ data class CameraUiState(
     val slotBackupSets: List<SlotBackupSet> = emptyList(),
     val restoringSlots: Boolean = false,
     val restoringSlotIndex: Int = -1,
-    /** How many slots the running restore writes; can be fewer than the camera has. */
-    val restoringSlotTotal: Int = 0,
+    /** The slots the running restore writes, in order. A set can have gaps, such as C1, C3 and C5. */
+    val restoringSlotLabels: List<String> = emptyList(),
     val rearrangingSlots: Boolean = false,
     val rearrangingSlotIndex: Int = -1,
     val rearrangingWriteIndex: Int = -1,

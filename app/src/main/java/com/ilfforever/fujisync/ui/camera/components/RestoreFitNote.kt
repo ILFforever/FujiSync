@@ -7,6 +7,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ilfforever.fujisync.domain.model.CameraSlot
+import com.ilfforever.fujisync.ui.camera.slotNames
 import com.ilfforever.fujisync.ui.camera.slotsLeftAlone
 import com.ilfforever.fujisync.ui.camera.slotsNotOn
 import com.ilfforever.fujisync.ui.model.RecipeUiModel
@@ -28,10 +29,10 @@ internal fun RestoreFitNote(
     val leftAlone = setSlots.slotsLeftAlone(cameraSlots)
     val text = when {
         skipped.isNotEmpty() ->
-            "This camera has ${spanOf(cameraSlots.map { it.label })}, so ${spanOf(skipped)} from this set won't be written."
+            "This camera has ${slotNames(cameraSlots.map { it.label })}, so ${slotNames(skipped)} from this set won't be written."
         leftAlone.isNotEmpty() ->
-            "This set only fills ${spanOf(setSlots.map { it.slot })}. The camera's ${spanOf(leftAlone)} stay as they are."
-        else -> "This replaces ${spanOf(setSlots.map { it.slot })} on the camera."
+            "This replaces ${slotNames(setSlots.map { it.slot })}. ${slotNames(leftAlone)} ${if (leftAlone.size == 1) "stays as it is" else "stay as they are"} on the camera."
+        else -> "This replaces ${slotNames(setSlots.map { it.slot })} on the camera."
     }
     Text(
         text = text,
@@ -42,7 +43,3 @@ internal fun RestoreFitNote(
         modifier = modifier.padding(horizontal = 4.dp),
     )
 }
-
-/** "C5 to C7" for a run of slots, "C5" for one. Slot lists here are always contiguous. */
-private fun spanOf(labels: List<String>): String =
-    if (labels.size <= 1) labels.firstOrNull().orEmpty() else "${labels.first()} to ${labels.last()}"

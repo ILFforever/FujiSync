@@ -98,8 +98,6 @@ fun ComposeSetSheet(
     val context = LocalContext.current
     val view = LocalView.current
 
-    val allAssigned = slotLabels.indices.all { assignments.containsKey(it) }
-
     fun dismissWithMotion() {
         FujiHaptics.perform(context, view, FujiHapticEffect.SheetDismiss)
         if (!motionEnabled) { onDismiss(); return }
@@ -135,7 +133,7 @@ fun ComposeSetSheet(
         Column(
             modifier = Modifier
                 .sheetFrame(placement, sideWidth = ComposePanelWidth)
-                .then(if (side) Modifier else Modifier.heightIn(max = 620.dp))
+                .then(if (side) Modifier else Modifier.heightIn(max = 680.dp))
                 .clip(shape)
                 .background(SheetBg)
                 .border(1.dp, SheetBorder, shape)
@@ -182,16 +180,19 @@ fun ComposeSetSheet(
                         onLabelChange = { label = it },
                         slotLabels = slotLabels,
                         assignments = assignments,
-                        allAssigned = allAssigned,
                         onSlotTap = { idx ->
                             FujiHaptics.perform(context, view, FujiHapticEffect.SheetOpen)
                             phase = ComposePhase.Picking(idx)
                         },
+                        onSlotClear = { idx ->
+                            FujiHaptics.perform(context, view, FujiHapticEffect.Selection)
+                            assignments.remove(idx)
+                        },
                         onCancel = ::dismissWithMotion,
                         onSave = {
                             val finalLabel = label.trim().ifBlank { defaultLabel }
-                            val slots = slotLabels.mapIndexed { idx, slotLabel ->
-                                assignments[idx]!!.toSlotRecipe(slotLabel)
+                            val slots = slotLabels.mapIndexedNotNull { idx, slotLabel ->
+                                assignments[idx]?.toSlotRecipe(slotLabel)
                             }
                             onSave(finalLabel, slots)
                             FujiHaptics.perform(context, view, FujiHapticEffect.Confirm)

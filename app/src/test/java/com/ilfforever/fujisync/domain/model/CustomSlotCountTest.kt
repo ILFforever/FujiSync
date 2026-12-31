@@ -1,6 +1,7 @@
 package com.ilfforever.fujisync.domain.model
 
 import com.ilfforever.fujisync.ui.camera.fitToCamera
+import com.ilfforever.fujisync.ui.camera.slotNames
 import com.ilfforever.fujisync.ui.camera.slotsLeftAlone
 import com.ilfforever.fujisync.ui.camera.slotsNotOn
 import com.ilfforever.fujisync.ui.model.RecipeUiModel
@@ -45,6 +46,22 @@ class CustomSlotCountTest {
         val fit = set.fitToCamera(customSlotsFor("X-H2"))
         assertEquals(listOf("C1", "C2", "C3", "C4"), fit.map { it.slot })
         assertEquals(listOf("C5", "C6", "C7"), set.slotsLeftAlone(customSlotsFor("X-H2")))
+    }
+
+    @Test
+    fun `set with gaps writes only its own slots`() {
+        val set = recipes(7).filter { it.slot in listOf("C1", "C3", "C5") }
+        assertEquals(listOf("C1", "C3", "C5"), set.fitToCamera(customSlotsFor("X-H2")).map { it.slot })
+        assertEquals(listOf("C2", "C4", "C6", "C7"), set.slotsLeftAlone(customSlotsFor("X-H2")))
+    }
+
+    @Test
+    fun `slots are named by their runs`() {
+        assertEquals("C5", slotNames(listOf("C5")))
+        assertEquals("C1 to C7", slotNames(CameraSlot.entries.map { it.label }))
+        assertEquals("C1, C3 and C5", slotNames(listOf("C1", "C3", "C5")))
+        assertEquals("C1 to C3 and C6", slotNames(listOf("C1", "C2", "C3", "C6")))
+        assertEquals("C6 and C7", slotNames(listOf("C6", "C7")))
     }
 
     private fun recipes(count: Int) = CameraSlot.entries.take(count).map {

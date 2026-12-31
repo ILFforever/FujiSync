@@ -587,7 +587,7 @@ class CameraViewModel @Inject constructor(
 
             _writeBusy.value = true
             _state.update {
-                it.copy(scanError = null, restoringSlots = true, restoringSlotIndex = -1, restoringSlotTotal = orderedBackup.size)
+                it.copy(scanError = null, restoringSlots = true, restoringSlotIndex = -1, restoringSlotLabels = orderedBackup.map { r -> r.slot })
             }
 
             val writeResult = sessionManager.withSession(selected.device, _state.value.writeDelayMs, _state.value.capability) { camera, _ ->
