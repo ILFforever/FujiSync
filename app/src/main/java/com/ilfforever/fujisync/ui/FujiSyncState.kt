@@ -107,7 +107,7 @@ data class FujiSyncUiState(
     val creatingRecipe: Boolean = false,
     val editorReferenceImageUris: List<String> = emptyList(),
     val writeBusy: Boolean = false,
-    val writeToast: WriteToastState? = null,
+    val slotWrite: com.ilfforever.fujisync.ui.camera.SlotWriteState? = null,
     val camera: CameraUiState = CameraUiState(),
     val library: LibraryUiState = LibraryUiState(),
     val settings: AppSettings = AppSettings(),
@@ -130,6 +130,7 @@ data class FujiSyncUiState(
     val update: UpdateUiState = UpdateUiState(),
     val backup: BackupUiState = BackupUiState(),
     val toastMessage: String? = null,
+    val toastFailed: Boolean = false,
     val smartRefLoading: Boolean = false,
     /** Several photos are being matched; see SmartRefBatchViewModel, which owns that flow. */
     val smartRefBatchActive: Boolean = false,
@@ -138,8 +139,6 @@ data class FujiSyncUiState(
     val smartRefPendingRecipe: com.ilfforever.fujisync.ui.model.RecipeUiModel? = null,
     val smartRefResult: com.ilfforever.fujisync.ui.model.SmartRefResult? = null,
 )
-
-data class WriteToastState(val slot: String, val name: String, val savedToLibrary: Boolean = false)
 
 data class UpdateUiState(
     val checking: Boolean = false,

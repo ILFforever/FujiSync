@@ -94,6 +94,8 @@ fun FujiSyncApp(
     onSetSmartRefSimilarityPct: (Int) -> Unit = {},
     onSetMaxReferenceImages: (Int) -> Unit = {},
     onWriteLibraryRecipeToSlot: (String) -> Unit = {},
+    onRetryWrite: () -> Unit = {},
+    onDismissWrite: () -> Unit = {},
     onImportFromPhoto: () -> Unit = {},
     onExifImportErrorDismiss: () -> Unit = {},
     onImportFromScreenshot: () -> Unit = {},
@@ -506,6 +508,8 @@ fun FujiSyncApp(
                     onCloneLibraryRecipe = onCloneLibraryRecipe,
                     onDeleteLibraryRecipes = onDeleteLibraryRecipes,
                     onWriteLibraryRecipeToSlot = onWriteLibraryRecipeToSlot,
+                    onRetryWrite = onRetryWrite,
+                    onDismissWrite = onDismissWrite,
                     onOpenRecipeEditor = onOpenRecipeEditor,
                     onCloseCameraImageTuner = onCloseCameraImageTuner,
                     onImportFromPhoto = onImportFromPhoto,
@@ -572,7 +576,7 @@ fun FujiSyncApp(
                     onSmartRefCreateNew = onSmartRefCreateNew,
                     onInstallUpdate = onInstallUpdate,
                     onDismissUpdateDialog = onDismissUpdateDialog,
-                    onCameraErrorFaded = onScanErrorFaded,
+                    onCameraErrorClose = onScanErrorFaded,
                 )
             }
 

@@ -32,8 +32,6 @@ import com.ilfforever.fujisync.domain.model.customSlotsFor
 import com.ilfforever.fujisync.domain.model.slotRangeLabel
 import com.ilfforever.fujisync.domain.repository.CameraRepository
 import com.ilfforever.fujisync.ui.CameraUiState
-import com.ilfforever.fujisync.ui.UiTimings
-import com.ilfforever.fujisync.ui.WriteToastState
 import com.ilfforever.fujisync.ui.model.RecipeUiModel
 import com.ilfforever.fujisync.ui.model.SlotBackupMeta
 import com.ilfforever.fujisync.ui.model.toPreset
@@ -81,11 +79,16 @@ class CameraViewModel @Inject constructor(
     private val _writeBusy = MutableStateFlow(false)
     val writeBusy: StateFlow<Boolean> = _writeBusy.asStateFlow()
 
-    private val _writeToast = MutableStateFlow<WriteToastState?>(null)
-    val writeToast: StateFlow<WriteToastState?> = _writeToast.asStateFlow()
-
     private val _events = MutableSharedFlow<CameraEvent>(extraBufferCapacity = 4)
     val events: SharedFlow<CameraEvent> = _events.asSharedFlow()
+
+    private val slotWriter = SlotWriter(
+        appContext, usbManager, repository, sessionManager, viewModelScope, _state, _writeBusy,
+        requestPermission = { _events.tryEmit(CameraEvent.RequestUsbPermission(it)) },
+    )
+
+    /** The recipe being written, or the result still on screen. */
+    val slotWrite: StateFlow<SlotWriteState?> = slotWriter.write
 
     // DEBUG: rearrange flow log
     private val _rearrangeDebugLog = MutableStateFlow("")
@@ -324,45 +327,13 @@ class CameraViewModel @Inject constructor(
 
     // ── Write ─────────────────────────────────────────────────────────
 
-    fun handleWrite(recipe: RecipeUiModel) = writeToCamera(recipe, recipe.slot.ifEmpty { "C1" })
+    fun handleWrite(recipe: RecipeUiModel) = slotWriter.start(recipe, recipe.slot.ifEmpty { "C1" })
 
-    fun handleWriteToSlot(recipe: RecipeUiModel, targetSlotLabel: String) =
-        writeToCamera(recipe.copy(libraryId = null), targetSlotLabel)
+    fun handleWriteToSlot(recipe: RecipeUiModel, targetSlotLabel: String) = slotWriter.start(recipe, targetSlotLabel)
 
-    private fun writeToCamera(recipe: RecipeUiModel, targetSlotLabel: String) {
-        val selected = repository.scanUsb().firstOrNull { it.mode == CameraUsbMode.Ptp }
-        if (selected == null || !_state.value.connected) {
-            _state.update { it.copy(scanError = appContext.getString(R.string.error_camera_disconnected)) }
-            return
-        }
-        if (!usbManager.hasPermission(selected.device)) {
-            _events.tryEmit(CameraEvent.RequestUsbPermission(selected.device))
-            return
-        }
-        val slot = slotOnCamera(CameraSlot.entries.firstOrNull { it.label == targetSlotLabel } ?: CameraSlot.C1) ?: return
+    fun retryWrite() = slotWriter.retry()
 
-        _writeBusy.value = true
-        viewModelScope.launch {
-            val written = sessionManager.withSession(selected.device, _state.value.writeDelayMs, _state.value.capability) { camera, _ ->
-                camera.writeAndReport(slot, recipe)
-            }
-            _writeBusy.value = false
-            val report = written.getOrElse { error ->
-                _state.update { it.copy(scanError = error.message ?: appContext.getString(R.string.error_write_failed)) }
-                return@launch
-            }
-            _state.update {
-                it.copy(
-                    slots = report.inSlot?.let { now -> it.slots.replaceSlot(slot, now) } ?: it.slots,
-                    scanError = report.problem,
-                )
-            }
-            if (report.problem != null) return@launch
-            _writeToast.value = WriteToastState(slot = slot.label, name = recipe.name)
-            delay(UiTimings.TOAST_DISMISS_MS)
-            _writeToast.value = null
-        }
-    }
+    fun dismissWriteResult() = slotWriter.dismiss()
 
     fun dismissRearrangeValidation() {
         _state.update { it.copy(isRearrangeValidation = false) }
@@ -762,17 +733,6 @@ class CameraViewModel @Inject constructor(
 
     // ── Helpers ───────────────────────────────────────────────────────
 
-    /** [slot] if the connected body has it; otherwise reports why and releases the write lock. */
-    private fun slotOnCamera(slot: CameraSlot): CameraSlot? {
-        val cameraSlots = customSlotsFor(_state.value.cameraModel)
-        if (slot in cameraSlots) return slot
-        _writeBusy.value = false
-        _state.update {
-            it.copy(scanError = appContext.getString(R.string.error_slot_not_on_camera, slot.label, slotRangeLabel(cameraSlots.size)))
-        }
-        return null
-    }
-
     /**
      * Capability describes the body that is attached right now, so it is dropped the moment the
      * camera goes away rather than left behind to gate against a camera that is no longer there.
@@ -780,12 +740,6 @@ class CameraViewModel @Inject constructor(
      */
     private fun CameraUiState.withoutCapability(): CameraUiState =
         copy(capability = CameraCapability.Unknown, identity = CameraIdentity.Unknown)
-
-    private fun List<RecipeUiModel>.replaceSlot(slot: CameraSlot, recipe: RecipeUiModel): List<RecipeUiModel> {
-        val slotIndex = indexOfFirst { it.slot == slot.label }
-        return if (slotIndex >= 0) mapIndexed { index, existing -> if (index == slotIndex) recipe else existing }
-        else this + recipe
-    }
 
     private fun RecipeUiModel.sameRecipeIgnoringSlot(other: RecipeUiModel): Boolean =
         copy(slot = "") == other.copy(slot = "")

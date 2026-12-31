@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -39,25 +38,19 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Velocity
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.ilfforever.fujisync.data.capability.CameraCapability
-import com.ilfforever.fujisync.ui.components.CompatibilityNotice
+import com.ilfforever.fujisync.ui.camera.SlotWriteState
 import com.ilfforever.fujisync.ui.components.DeleteConfirmDialog
-import com.ilfforever.fujisync.ui.components.PrimaryCTA
 import com.ilfforever.fujisync.ui.haptics.FujiHapticEffect
 import com.ilfforever.fujisync.ui.haptics.FujiHaptics
 import com.ilfforever.fujisync.ui.model.RecipeUiModel
 import com.ilfforever.fujisync.ui.detail.components.RecipeDetailHeader
 import com.ilfforever.fujisync.ui.detail.components.RecipeDetailHero
 import com.ilfforever.fujisync.ui.detail.components.RecipeDetailSections
+import com.ilfforever.fujisync.ui.detail.components.RecipeWriteBar
 import com.ilfforever.fujisync.ui.detail.components.WriteConfirmSheet
-import com.ilfforever.fujisync.ui.model.blockingFilmSimulation
-import com.ilfforever.fujisync.ui.model.compatibilitySummary
 import com.ilfforever.fujisync.ui.theme.Bg
-import com.ilfforever.fujisync.ui.theme.SansFamily
-import com.ilfforever.fujisync.ui.theme.TextDim
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -80,6 +73,10 @@ fun RecipeDetailScreen(
     cameraBattery: String = "",
     cameraSlots: List<RecipeUiModel> = emptyList(),
     onWriteToSlot: ((String) -> Unit)? = null,
+    /** The write in progress or its result, whichever page it came from. */
+    slotWrite: SlotWriteState? = null,
+    onRetryWrite: () -> Unit = {},
+    onDismissWrite: () -> Unit = {},
     interactionsEnabled: Boolean = true,
     showReferenceImageBlur: Boolean = true,
     maxReferenceImages: Int = 20,
@@ -222,58 +219,20 @@ fun RecipeDetailScreen(
                 )
                 } // Box
 
-                // Sticky CTA
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(Bg)
-                        .padding(horizontal = 16.dp)
-                        .padding(top = 4.dp, bottom = 10.dp),
-                ) {
-                    // Sits directly above the write button, where it can still change the decision.
-                    val compatibility = remember(visibleRecipe, capability, cameraModel) {
-                        compatibilitySummary(visibleRecipe, capability, cameraModel)
-                    }
-                    val isLibraryRecipe = visibleRecipe.slot.isEmpty() && onWriteToSlot != null
-                    // Library recipes get this on the sync sheet, where the slot is chosen. Showing
-                    // it in both places would say the same thing twice on the way to one write.
-                    if (connected && !isLibraryRecipe && !compatibility.isEmpty) {
-                        CompatibilityNotice(summary = compatibility)
-                        Spacer(Modifier.height(12.dp))
-                    }
-                    // A film simulation this body does not have stops the flow here rather than at
-                    // the write: there is no slot worth picking, so the sheet never opens.
-                    val blockedSim = if (connected) {
-                        remember(visibleRecipe, capability) {
-                            blockingFilmSimulation(visibleRecipe, capability)
-                        }
-                    } else {
-                        null
-                    }
-                    val ctaLabel = when {
-                        writeBusy -> "Writing…"
-                        blockedSim != null -> "Film sim not supported"
-                        isLibraryRecipe && !connected -> "Connect a camera to sync"
-                        isLibraryRecipe -> "Sync to camera"
-                        connected -> "Write to ${visibleRecipe.slot.ifEmpty { "C1" }}"
-                        else -> "Save to library"
-                    }
-                    PrimaryCTA(
-                        label = ctaLabel,
-                        onClick = if (isLibraryRecipe) { { slotPickerOpen = true } } else { { pendingConfirmWrite = true } },
-                        busy = writeBusy,
-                        enabled = blockedSim == null && interactionsEnabled &&
-                            if (isLibraryRecipe) (connected && !writeBusy) else (connected || visibleRecipe.slot.isEmpty()),
-                    )
-                    Text(
-                        text = if (connected) "${cameraModel.ifEmpty { "Camera" }} connected" else "No camera connected",
-                        fontFamily = SansFamily,
-                        fontSize = 12.sp,
-                        color = TextDim,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                    )
-                }
+                val isLibraryRecipe = visibleRecipe.slot.isEmpty() && onWriteToSlot != null
+                RecipeWriteBar(
+                    recipe = visibleRecipe,
+                    connected = connected,
+                    cameraModel = cameraModel,
+                    capability = capability,
+                    isLibraryRecipe = isLibraryRecipe,
+                    writeBusy = writeBusy,
+                    interactionsEnabled = interactionsEnabled,
+                    write = slotWrite?.takeIf { it.isFrom(visibleRecipe) },
+                    onClick = { if (isLibraryRecipe) slotPickerOpen = true else pendingConfirmWrite = true },
+                    onRetry = onRetryWrite,
+                    onDismissResult = onDismissWrite,
+                )
             }
 
             if (slotPickerOpen && onWriteToSlot != null) {

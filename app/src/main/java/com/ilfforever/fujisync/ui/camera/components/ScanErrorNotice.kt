@@ -24,11 +24,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ilfforever.fujisync.ui.components.IconInfo
+import com.ilfforever.fujisync.ui.components.ProblemRose
 import com.ilfforever.fujisync.ui.theme.PanelLow
 import com.ilfforever.fujisync.ui.theme.SansFamily
 import com.ilfforever.fujisync.ui.theme.TextPrimary
@@ -36,7 +36,6 @@ import kotlinx.coroutines.delay
 
 private const val VISIBLE_MS = 5000L
 private const val EXIT_MS = 400L
-private val ErrorRose = Color(0xFFC0707D)
 private val NoticeShape = RoundedCornerShape(12.dp)
 
 /**
@@ -50,12 +49,11 @@ internal fun ScanErrorNotice(
     message: String,
     onFaded: () -> Unit,
     modifier: Modifier = Modifier,
-    visibleMs: Long = VISIBLE_MS,
 ) {
     var visible by remember { mutableStateOf(false) }
     LaunchedEffect(message) {
         visible = true
-        delay(visibleMs)
+        delay(VISIBLE_MS)
         visible = false
         delay(EXIT_MS)
         onFaded()
@@ -70,14 +68,14 @@ internal fun ScanErrorNotice(
                 .floatAbove(gap = 10.dp)
                 .fillMaxWidth()
                 .background(PanelLow, NoticeShape)
-                .border(1.dp, ErrorRose.copy(alpha = 0.28f), NoticeShape)
+                .border(1.dp, ProblemRose.copy(alpha = 0.28f), NoticeShape)
                 .padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.Top,
         ) {
             Icon(
                 IconInfo,
                 contentDescription = null,
-                tint = ErrorRose,
+                tint = ProblemRose,
                 modifier = Modifier.padding(top = 1.dp).size(16.dp),
             )
             Spacer(Modifier.width(10.dp))

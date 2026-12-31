@@ -123,10 +123,10 @@ class MainViewModel @Inject constructor(
         if (report.hasSkipped) {
             _uiState.update { it.copy(saveAllSlotsConfirmed = true, saveAllReport = report) }
         } else {
-            _uiState.update { it.copy(saveAllSlotsConfirmed = true, writeToast = WriteToastState(slot = "", name = "All ${report.saved} saved to library", savedToLibrary = true)) }
+            _uiState.update { it.copy(saveAllSlotsConfirmed = true, toastMessage = "All ${report.saved} saved to library", toastFailed = false) }
             viewModelScope.launch {
                 delay(UiTimings.SAVE_CONFIRMATION_MS)
-                _uiState.update { it.copy(saveAllSlotsConfirmed = false, writeToast = null) }
+                _uiState.update { it.copy(saveAllSlotsConfirmed = false, toastMessage = null) }
             }
         }
     }
@@ -151,6 +151,8 @@ class MainViewModel @Inject constructor(
 
     fun handleDuplicateDismiss() = libraryHolder.dismissDuplicate()
 
+    private fun savedMessage(name: String?) = if (name.isNullOrBlank()) "Saved to library" else "$name saved to library"
+
     private fun closeEditorAfterDuplicateSave(editorWasOpen: Boolean, savedName: String?) {
         if (!editorWasOpen) return
         _uiState.update {
@@ -159,12 +161,13 @@ class MainViewModel @Inject constructor(
                 editorRecipe = null,
                 creatingRecipe = false,
                 editorReferenceImageUris = emptyList(),
-                writeToast = WriteToastState(slot = "", name = savedName.orEmpty(), savedToLibrary = true),
+                toastMessage = savedMessage(savedName),
+                toastFailed = false,
             )
         }
         viewModelScope.launch {
             delay(UiTimings.SAVE_CONFIRMATION_MS)
-            _uiState.update { it.copy(writeToast = null) }
+            _uiState.update { it.copy(toastMessage = null) }
         }
     }
 
@@ -408,12 +411,13 @@ class MainViewModel @Inject constructor(
                         editorRecipe = null,
                         creatingRecipe = false,
                         editorReferenceImageUris = emptyList(),
-                        writeToast = WriteToastState(slot = "", name = recipe.name, savedToLibrary = true),
+                        toastMessage = savedMessage(recipe.name),
+                        toastFailed = false,
                     )
                 }
                 viewModelScope.launch {
                     delay(UiTimings.SAVE_CONFIRMATION_MS)
-                    _uiState.update { it.copy(writeToast = null) }
+                    _uiState.update { it.copy(toastMessage = null) }
                 }
             }
         }
@@ -572,7 +576,8 @@ class MainViewModel @Inject constructor(
                         message = if (result.isSuccess) "Backup exported." else null,
                         error = result.exceptionOrNull()?.message,
                     ),
-                    toastMessage = if (result.isSuccess) "Backup exported successfully" else result.exceptionOrNull()?.message,
+                    toastMessage = if (result.isSuccess) "Backup exported" else result.exceptionOrNull()?.message,
+                    toastFailed = result.isFailure,
                 )
             }
             if (_uiState.value.toastMessage != null) {
@@ -852,7 +857,7 @@ class MainViewModel @Inject constructor(
         val clone = libraryHolder.cloneRecipe(recipe) ?: return
         openLibraryItem(clone)
         viewModelScope.launch {
-            _uiState.update { it.copy(toastMessage = "Cloned \"${recipe.name}\"") }
+            _uiState.update { it.copy(toastMessage = "Cloned ${recipe.name}", toastFailed = false) }
             delay(UiTimings.TOAST_DISMISS_MS)
             _uiState.update { it.copy(toastMessage = null) }
         }

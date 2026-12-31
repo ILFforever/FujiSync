@@ -12,7 +12,6 @@ import io.mockk.coVerify
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Test
 
 class SlotWriteReportTest {
@@ -23,7 +22,7 @@ class SlotWriteReportTest {
     fun cleanWrite_reportsNoProblem_andDoesNotReadBack() = runTest {
         coEvery { camera.writePreset(any()) } returns FujiRecipeCamera.WriteResult(17, 0, 0)
         val report = camera.writeAndReport(CameraSlot.C2, recipe)
-        assertNull(report.problem)
+        assertEquals(SlotWriteStage.Written, report.result)
         assertEquals("C2", report.inSlot?.slot)
         coVerify(exactly = 0) { camera.readPreset(any()) }
     }
@@ -34,7 +33,7 @@ class SlotWriteReportTest {
         coEvery { camera.writePreset(any()) } returns FujiRecipeCamera.WriteResult(16, 1, 0, listOf(refused))
         coEvery { camera.readPreset(CameraSlot.C1) } returns preset(dynamicRange = 400)
         val report = camera.writeAndReport(CameraSlot.C1, recipe)
-        assertEquals("Written to C1, but the camera refused: Dynamic Range.", report.problem)
+        assertEquals(SlotWriteStage.Refused(listOf(RefusedSetting("Dynamic Range", "DR400%"))), report.result)
         assertEquals("DR400%", report.inSlot?.effects?.get("Dynamic Range"))
     }
 

@@ -31,7 +31,6 @@ import androidx.compose.ui.unit.sp
 import com.ilfforever.fujisync.BuildConfig
 import com.ilfforever.fujisync.ui.camera.CameraCardUiModel
 import com.ilfforever.fujisync.ui.camera.CameraImageTunerScreen
-import com.ilfforever.fujisync.ui.camera.components.ConnectedErrorNotice
 import com.ilfforever.fujisync.ui.components.DeleteConfirmDialog
 import com.ilfforever.fujisync.ui.components.DuplicateSheet
 import com.ilfforever.fujisync.ui.components.ReadingScreen
@@ -76,6 +75,8 @@ internal fun BoxScope.AppOverlays(
     onCloneLibraryRecipe: (RecipeUiModel) -> Unit,
     onDeleteLibraryRecipes: (Set<String>) -> Unit,
     onWriteLibraryRecipeToSlot: (String) -> Unit,
+    onRetryWrite: () -> Unit,
+    onDismissWrite: () -> Unit,
     onOpenRecipeEditor: (RecipeUiModel) -> Unit,
     onCloseCameraImageTuner: () -> Unit,
     onImportFromPhoto: () -> Unit,
@@ -135,7 +136,7 @@ internal fun BoxScope.AppOverlays(
     onSmartRefCreateNew: () -> Unit,
     onInstallUpdate: () -> Unit,
     onDismissUpdateDialog: () -> Unit,
-    onCameraErrorFaded: () -> Unit,
+    onCameraErrorClose: () -> Unit,
     /** Left inset for the recipe detail, so it lands in the right pane on tablets. */
     detailPaneStart: androidx.compose.ui.unit.Dp = 0.dp,
 ) {
@@ -163,6 +164,9 @@ internal fun BoxScope.AppOverlays(
             cameraBattery = state.camera.battery,
             cameraSlots = state.camera.slots,
             onWriteToSlot = onWriteLibraryRecipeToSlot,
+            slotWrite = state.slotWrite,
+            onRetryWrite = onRetryWrite,
+            onDismissWrite = onDismissWrite,
             interactionsEnabled = !(state.creatingRecipe || state.editorRecipe != null),
             showReferenceImageBlur = state.settings.showReferenceImageBlur,
             maxReferenceImages = state.settings.maxReferenceImages,
@@ -171,45 +175,13 @@ internal fun BoxScope.AppOverlays(
         )
     }
 
-    ConnectedErrorNotice(
-        camera = state.camera,
-        onFaded = onCameraErrorFaded,
-        modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp),
+    AppMessages(
+        state = state,
+        onRetryWrite = onRetryWrite,
+        onDismissWrite = onDismissWrite,
+        onCameraErrorClose = onCameraErrorClose,
+        modifier = Modifier.align(Alignment.BottomCenter).padding(horizontal = 16.dp).padding(bottom = 16.dp),
     )
-
-    state.writeToast?.let { toast ->
-        WriteToast(
-            slot = toast.slot,
-            name = toast.name,
-            savedToLibrary = toast.savedToLibrary,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = 16.dp),
-        )
-    }
-
-    state.toastMessage?.let { msg ->
-        Row(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = 16.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(com.ilfforever.fujisync.ui.theme.PanelHigh)
-                .border(1.dp, Gold, RoundedCornerShape(12.dp))
-                .padding(horizontal = 18.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Text(text = "✓", color = Gold, fontSize = 16.sp)
-            Text(
-                text = msg,
-                fontFamily = com.ilfforever.fujisync.ui.theme.SansFamily,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 13.sp,
-                color = com.ilfforever.fujisync.ui.theme.TextPrimary,
-            )
-        }
-    }
 
     if (state.camera.showImageTuner) {
         Box(modifier = Modifier.fillMaxSize().background(Bg)) {

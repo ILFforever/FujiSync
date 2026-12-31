@@ -162,14 +162,14 @@ class MainActivity : ComponentActivity() {
                 val state by viewModel.uiState.collectAsState()
                 val cameraState by cameraVm.state.collectAsState()
                 val cameraWriteBusy by cameraVm.writeBusy.collectAsState()
-                val cameraWriteToast by cameraVm.writeToast.collectAsState()
+                val slotWrite by cameraVm.slotWrite.collectAsState()
                 val importState by importVm.state.collectAsState()
                 val smartRefBatch by smartRefBatchVm.state.collectAsState()
                 // Compose combined state: camera and import state from their VMs
                 val combinedState = state.copy(
                     camera = cameraState,
                     writeBusy = cameraWriteBusy || state.writeBusy,
-                    writeToast = cameraWriteToast ?: state.writeToast,
+                    slotWrite = slotWrite,
                     exifImportLoading = importState.exifLoading,
                     exifImportError = importState.exifError,
                     shutterCount = importState.shutterCount,
@@ -202,7 +202,8 @@ class MainActivity : ComponentActivity() {
                     onTabChange = viewModel::setTab,
                     onSelectSlot = cameraVm::setSelectedSlotIdx,
                     onOpenDetail = viewModel::openDetail,
-                    onCloseDetail = viewModel::closeDetail,
+                    // A result the user has seen goes with the page. One still on its way shows in AppMessages.
+                    onCloseDetail = { cameraVm.dismissWriteResult(); viewModel.closeDetail() },
                     onOpenRecipeCreator = viewModel::openRecipeCreator,
                     onOpenRecipeEditor = viewModel::openRecipeEditor,
                     onCloseRecipeEditor = viewModel::closeRecipeEditor,
@@ -251,6 +252,8 @@ class MainActivity : ComponentActivity() {
                     onSetSmartRefSimilarityPct = viewModel::handleSetSmartRefSimilarityPct,
                     onSetMaxReferenceImages = viewModel::handleSetMaxReferenceImages,
                     onWriteLibraryRecipeToSlot = { slot -> cameraVm.handleWriteToSlot(combinedState.detailRecipe ?: return@FujiSyncApp, slot) },
+                    onRetryWrite = cameraVm::retryWrite,
+                    onDismissWrite = cameraVm::dismissWriteResult,
                     onImportFromPhoto = importVm::launchExifImport,
                     onExifImportErrorDismiss = importVm::dismissExifImport,
                     onImportFromScreenshot = importVm::launchOcrImport,
