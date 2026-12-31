@@ -37,6 +37,8 @@ data class CameraUiState(
     val connected: Boolean = false,
     val scanning: Boolean = false,
     val scanError: String? = null,
+    /** The last scan saw no Fujifilm camera at all, as opposed to one in the wrong USB mode. */
+    val noCameraFound: Boolean = false,
     val readingSlots: Boolean = false,
     val readingSlotIndex: Int = -1,
     val cameraModel: String = "",

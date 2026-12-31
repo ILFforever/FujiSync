@@ -96,6 +96,23 @@ class CameraViewModelTest {
 
     // ── onReconnect ───────────────────────────────────────────────────
 
+    @Test
+    fun `scan with nothing on USB reports no camera found, until it is closed`() {
+        vm.onReconnect()
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertTrue(vm.state.value.noCameraFound)
+        vm.clearScanError()
+        assertFalse(vm.state.value.noCameraFound)
+    }
+
+    @Test
+    fun `scan that finds a camera in the wrong mode is not a missing camera`() {
+        every { repository.scanUsb() } returns listOf(FujiUsbDevice(mockDevice, "Fuji", "X-T5", 0x04CB, 0x02E1, CameraUsbMode.CardReader))
+        vm.onReconnect()
+        testDispatcher.scheduler.advanceUntilIdle()
+        assertFalse(vm.state.value.noCameraFound)
+    }
+
     // NOTE: onReconnect enters a coroutine with Dispatchers.IO which cannot be intercepted
     // without injecting a CoroutineDispatcher. Full async path tests require dispatcher injection.
     // TODO: Add dispatcher injection to CameraViewModel for full async testability.

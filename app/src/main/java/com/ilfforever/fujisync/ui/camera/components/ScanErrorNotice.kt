@@ -24,7 +24,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ilfforever.fujisync.ui.components.IconInfo
@@ -88,10 +87,4 @@ internal fun ScanErrorNotice(
             )
         }
     }
-}
-
-/** Places the content directly above its slot and reports zero height, so nothing shifts. */
-private fun Modifier.floatAbove(gap: androidx.compose.ui.unit.Dp): Modifier = layout { measurable, constraints ->
-    val placeable = measurable.measure(constraints)
-    layout(placeable.width, 0) { placeable.place(0, -placeable.height - gap.roundToPx()) }
 }

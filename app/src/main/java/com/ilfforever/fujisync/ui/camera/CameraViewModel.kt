@@ -147,7 +147,7 @@ class CameraViewModel @Inject constructor(
             return
         }
 
-        _state.update { it.copy(scanning = true, scanError = null) }
+        _state.update { it.copy(scanning = true, scanError = null, noCameraFound = false) }
         viewModelScope.launch {
             val devices = withContext(ioDispatcher) { repository.scanUsb() }
             val ptpDevice = devices.firstOrNull { it.mode == CameraUsbMode.Ptp }
@@ -160,7 +160,7 @@ class CameraViewModel @Inject constructor(
                     CameraUsbMode.NotPlugged, null -> appContext.getString(R.string.error_no_camera_found)
                     CameraUsbMode.Ptp -> appContext.getString(R.string.error_no_camera_found)
                 }
-                _state.update { it.copy(scanning = false, scanError = message) }
+                _state.update { it.copy(scanning = false, scanError = message, noCameraFound = devices.isEmpty()) }
                 _events.tryEmit(CameraEvent.ScanFailed)
                 return@launch
             }
@@ -187,7 +187,7 @@ class CameraViewModel @Inject constructor(
         // Plugging in, the permission answer and the scan button can all ask within a second. A
         // second probe would close the first one's session and then report its own failure.
         if (probeJob?.isActive == true) return
-        _state.update { it.copy(scanning = true, scanError = null) }
+        _state.update { it.copy(scanning = true, scanError = null, noCameraFound = false) }
         probeJob = viewModelScope.launch {
             // The probe opens a handle of its own, so it needs the camera to itself — otherwise its
             // claim takes the interface away from whatever the session manager is holding.
@@ -628,7 +628,7 @@ class CameraViewModel @Inject constructor(
 
     fun setSelectedSlotIdx(idx: Int) = _state.update { it.copy(selectedSlotIdx = idx) }
     fun setShowImageTuner(show: Boolean) = _state.update { it.copy(showImageTuner = show) }
-    fun clearScanError() = _state.update { it.copy(scanError = null) }
+    fun clearScanError() = _state.update { it.copy(scanError = null, noCameraFound = false) }
 
     /** Called externally when property write delay setting changes. */
     fun setWriteDelayMs(ms: Long) { _state.update { it.copy(writeDelayMs = ms) } }

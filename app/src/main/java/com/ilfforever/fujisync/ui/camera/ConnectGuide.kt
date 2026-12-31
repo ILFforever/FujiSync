@@ -1,17 +1,10 @@
 package com.ilfforever.fujisync.ui.camera
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import com.ilfforever.fujisync.ui.ChargingWarningCard
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -26,6 +19,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -39,7 +33,9 @@ import com.ilfforever.fujisync.ui.adaptive.ReadableWidth
 import com.ilfforever.fujisync.ui.camera.components.WelcomeConnectPanel
 import com.ilfforever.fujisync.ui.adaptive.tabletContentWidth
 import com.ilfforever.fujisync.ui.theme.Border
+import com.ilfforever.fujisync.ui.camera.components.NoCameraHint
 import com.ilfforever.fujisync.ui.camera.components.ScanErrorNotice
+import com.ilfforever.fujisync.ui.camera.components.floatAbove
 import com.ilfforever.fujisync.ui.camera.components.TroubleshootSheet
 import com.ilfforever.fujisync.ui.camera.components.WelcomeShortcuts
 import com.ilfforever.fujisync.ui.camera.components.WelcomeSwipeCards
@@ -50,8 +46,8 @@ import com.ilfforever.fujisync.ui.theme.TextMuted
 
 /**
  * The Camera tab with no camera plugged in. Before the first camera read it shows the
- * welcome cards; after that it shows the shortcuts. The scan button stays pinned below, and
- * the charging card floats over the bottom of the page while the phone charges from the camera.
+ * welcome cards; after that it shows the shortcuts. The scan button stays pinned below, and what
+ * a scan has to say floats just above it.
  */
 @Composable
 fun ConnectGuide(
@@ -63,14 +59,22 @@ fun ConnectGuide(
     libraryCount: Int = 0,
     onOpenLibrary: () -> Unit = {},
     onOpenTransfer: () -> Unit = {},
-    showChargingCard: Boolean = false,
-    onDismissCharging: () -> Unit = {},
+    /** The last scan saw no Fujifilm camera at all, as opposed to one in the wrong USB mode. */
+    noCameraFound: Boolean = false,
     onScanErrorFaded: () -> Unit = {},
     howToConnectOpen: Boolean = false,
     onHowToConnectOpenChange: (Boolean) -> Unit = {},
     showWebcam: Boolean = false,
 ) {
     var troubleshootOpen by remember { mutableStateOf(false) }
+    val power = rememberPhonePower()
+    val hint = power.takeIf { noCameraFound && it != PhonePower.None }
+    // Pulling the cable out answers the hint, so the scan result goes with it.
+    var hintShown by remember { mutableStateOf(false) }
+    LaunchedEffect(hint) {
+        if (hint == null && hintShown && noCameraFound) onScanErrorFaded()
+        hintShown = hint != null
+    }
 
     // Wide tablets put the connect steps beside the welcome page instead of behind a link.
     val wide = LocalWindowWidthClass.current.supportsTwoPane
@@ -103,7 +107,16 @@ fun ConnectGuide(
                 Spacer(Modifier.height(12.dp))
                 Box {
                     PrimaryCTA(label = "Scan USB Camera", busy = scanning, enabled = !scanning, onClick = onSimulateConnect)
-                    if (scanError != null) ScanErrorNotice(message = scanError, onFaded = onScanErrorFaded)
+                    if (hint != null) {
+                        NoCameraHint(
+                            power = hint,
+                            onDismiss = onScanErrorFaded,
+                            onHowToFix = { troubleshootOpen = true },
+                            modifier = Modifier.floatAbove(gap = 10.dp),
+                        )
+                    } else if (scanError != null && !hintShown) {
+                        ScanErrorNotice(message = scanError, onFaded = onScanErrorFaded)
+                    }
                 }
                 Row(
                     modifier = Modifier
@@ -127,11 +140,6 @@ fun ConnectGuide(
             }
         }
         }
-        ChargingCardOverlay(
-            visible = showChargingCard,
-            onDismiss = onDismissCharging,
-            onHowToFix = { troubleshootOpen = true },
-        )
         if (howToConnectOpen) {
             HowToConnectScreen(onClose = { onHowToConnectOpenChange(false) })
         }
@@ -142,25 +150,3 @@ fun ConnectGuide(
 }
 
 private val WelcomePaneWidth = 420.dp
-private val ChargingCardWidth = 440.dp
-
-/**
- * The charging card, floating at the bottom of the page just above the tab bar.
- * A [BoxScope] receiver keeps [AnimatedVisibility] from clashing with the `ColumnScope` overload.
- */
-@Composable
-private fun BoxScope.ChargingCardOverlay(visible: Boolean, onDismiss: () -> Unit, onHowToFix: () -> Unit) {
-    AnimatedVisibility(
-        visible = visible,
-        modifier = Modifier.align(Alignment.BottomCenter),
-        enter = slideInVertically { it / 2 } + fadeIn(),
-        exit = slideOutVertically { it / 2 } + fadeOut(),
-    ) {
-        ChargingWarningCard(
-            onDismiss = onDismiss,
-            onHowToFix = onHowToFix,
-            // Tablets keep the card to a readable width, centred in the page.
-            modifier = Modifier.tabletContentWidth(ChargingCardWidth).padding(horizontal = 16.dp).padding(bottom = 16.dp),
-        )
-    }
-}
