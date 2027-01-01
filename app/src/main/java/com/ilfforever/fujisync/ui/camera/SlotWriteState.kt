@@ -18,8 +18,8 @@ sealed interface SlotWriteStage {
     data object Writing : SlotWriteStage
     data object Written : SlotWriteStage
 
-    /** The recipe is in the slot, apart from [settings]. */
-    data class Refused(val settings: List<RefusedSetting>) : SlotWriteStage
+    /** The recipe is in the slot, apart from [settings]. [advice] says how to fix it, when known. */
+    data class Refused(val settings: List<RefusedSetting>, val advice: String? = null) : SlotWriteStage
 
     /** The write didn't start or didn't finish. */
     data class Failed(val reason: String) : SlotWriteStage

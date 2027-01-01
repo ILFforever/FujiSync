@@ -37,7 +37,11 @@ private fun FujiRecipeCamera.WriteResult.problem(slot: CameraSlot, inSlot: Recip
     }
     val refused = outcomes.filter { it.status == WriteStatus.Failed }
     if (refused.isEmpty()) return SlotWriteStage.Failed("Nothing was written to ${slot.label}.")
-    return SlotWriteStage.Refused(refused.map { RefusedSetting(it.label, inSlot?.valueOf(it)) })
+    return SlotWriteStage.Refused(
+        settings = refused.map { RefusedSetting(it.label, inSlot?.valueOf(it)) },
+        // A slot that can't be read back points to a lost connection, not to a setting's limits.
+        advice = if (inSlot != null) isoAdvice(refused) else null,
+    )
 }
 
 /** What the slot holds for a refused setting, in the words the recipe page uses. */

@@ -146,6 +146,7 @@ The app communicates with the camera over the Fujifilm PTP protocol via USB. Mos
 | Camera | Status |
 |---|---|
 | X-H2, X-T5, X-E5, X-M5 | Confirmed |
+| X-S10 | Confirmed. DR400% needs the slot's ISO at Auto or 640 and above, DR200% at 320 and above |
 | X100VI, X-T30 III | Works, but Dynamic Range and D Range Priority were sometimes refused. v1.2.5 has a fix that still needs confirming on these two |
 | X-Pro3 | Didn't work in earlier versions, not retested since |
 | *Other X-series* | Likely works, untested |

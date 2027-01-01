@@ -100,12 +100,25 @@ internal fun WriteProblemPanel(
                 refused.forEach { RefusedRow(it) }
             }
         }
+        (problem.stage as? SlotWriteStage.Refused)?.advice?.let { Advice(it) }
         Spacer(Modifier.height(if (refused.isEmpty()) 20.dp else 8.dp))
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             ResultButton("Close", background = BorderStrong, color = TextPrimary, onClick = onDismiss)
             ResultButton("Try again", background = Gold, color = Bg, onClick = onRetry)
         }
     }
+}
+
+@Composable
+private fun Advice(text: String) {
+    Text(
+        text = text,
+        fontFamily = SansFamily,
+        fontSize = 14.sp,
+        lineHeight = 20.sp,
+        color = TextPrimary,
+        modifier = Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 8.dp, bottom = 10.dp),
+    )
 }
 
 @Composable

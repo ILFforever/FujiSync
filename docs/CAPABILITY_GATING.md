@@ -159,6 +159,24 @@ bench did not record the response codes then. It does now.
 the camera still refuses, it reads the property, and counts it as written when the slot already
 holds the wanted value. Anything else is still reported as refused.
 
+### Dynamic Range needs enough ISO
+
+From static analysis of the X-S10 3.11 firmware, not yet confirmed by changing the ISO on a body. For
+each slot write the camera loads the slot over its live settings, checks the value, saves the slot
+and restores the live settings. The check uses the ISO saved in the slot:
+
+| ISO in the slot | Dynamic Range | D Range Priority |
+|---|---|---|
+| 80 to 250, 25600, 51200 | Auto, 100 | Off |
+| 320 to 500 | Auto, 100, 200 | Off, Auto, Weak |
+| 640 to 12800, Auto ISO | all | all |
+
+The X-S10 manual gives the same minimums. An X-S10 refused DR400% in C1 and then took DR200%, which
+fits a slot fixed at ISO 320 to 500. Other generations have other base ISOs, so the limits can differ.
+
+ISO is not among the slot properties (`0xD18C` to `0xD1A5`), and the X-S10 refuses the live ISO
+property while slots are writable. The app can't fix this, so `isoAdvice` tells the user what to change.
+
 DR Auto is `65535` in `0xD190`, not `0`. The X100VI, X-T30 III and X-T30 II all store it that way.
 
 ## Adjustment
