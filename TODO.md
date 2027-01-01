@@ -4,7 +4,7 @@ Dev backlog — not user-facing. Ordered by priority within each section.
 
 ## Capability gating — needs hardware
 
-The read path is confirmed on hardware; the write path is not. Panels for bodies nobody owns can be
+Reading and writing are both confirmed on hardware. Panels for bodies nobody owns can be
 inspected without a camera via **Profile → Dev Tools → Capability bench**. See
 `docs/CAPABILITY_GATING.md` for the design.
 
@@ -39,17 +39,24 @@ showed no gap sections, and the table marks `BlackImageTone` false for `X-H2Conf
 property would have appeared as doubtful had the camera's own list not overridden it. The X-H2
 reports 61 properties in total. Worth confirming directly rather than by inference.
 
-**Still open on the X-H2:**
+**Written on hardware (December 2026):** recipes on the X-H2 and X-S10, and the read/write bench on the
+X-T5, X-E5, X-M5, X100VI and X-T30 III. The last two refused D Range settings in some slots.
 
-1. **Write a recipe that fits.** Should behave exactly as before — the gating is invisible when
-   nothing is wrong.
-2. **Write with D Range Priority on.** Dynamic Range, Highlight and Shadow should be reported as
+**Still open:**
+
+1. **Prove the ISO rule.** Save a slot with ISO fixed at 200 and write a DR400% recipe: it should be
+   refused and the panel should say ISO 640. Set the slot to Auto ISO and write again: it should pass.
+2. **AE Lock.** Firmware says it blocks Dynamic Range and D Range Priority. Write with it on, then off.
+   If confirmed, add it to the refusal message.
+3. **D Range Priority Off refused** on the X100VI and X-T30 III. Cause unknown. Rerun the bench, which now
+   shows response codes.
+4. **Write with D Range Priority on.** Dynamic Range, Highlight and Shadow should be reported as
    skipped rather than failed. This is the one interlock whose scope changed: it used to skip only
    Dynamic Range, and the tone dials failed silently.
 
 **Cannot be checked on an X-H2 at all** — it supports everything, so the block, the dropped rows
 and the adjustment rows never trigger. Those are only inspectable through the bench, or on a
-borrowed older body.
+borrowed older body. The dropped row was seen on an X-S10, which has no Smooth Skin.
 
 **If an X-Pro3 ever turns up:** it now records the identity string and the advertised property list
 at connect. That is the missing evidence for why the body fails the protocol entirely, and it is

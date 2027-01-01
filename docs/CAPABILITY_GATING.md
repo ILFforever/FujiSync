@@ -155,6 +155,11 @@ An X100VI (1.31) and an X-T30 III (1.00) refused `0xD191` and `0xD190` in the re
 bench. These two are the first writes after the film simulation. The cause is not confirmed: the
 bench did not record the response codes then. It does now.
 
+The X100VI took DR100 and refused DR200 and DR400, which fits a low ISO saved in those slots (see below).
+It refused `0xD191` Off in every slot, which neither the ISO rule nor AE Lock explains. Slot-by-slot
+results are in the protocol repo's
+[tested bodies](https://github.com/ILFforever/fujifilm-ptp-recipes/blob/main/docs/tested-bodies.md#december-2026-bench).
+
 `SlotPropertyWriter` therefore sends whatever was refused once more after the other properties. If
 the camera still refuses, it reads the property, and counts it as written when the slot already
 holds the wanted value. Anything else is still reported as refused.
@@ -177,7 +182,15 @@ fits a slot fixed at ISO 320 to 500. Other generations have other base ISOs, so 
 ISO is not among the slot properties (`0xD18C` to `0xD1A5`), and the X-S10 refuses the live ISO
 property while slots are writable. The app can't fix this, so `isoAdvice` tells the user what to change.
 
-DR Auto is `65535` in `0xD190`, not `0`. The X100VI, X-T30 III and X-T30 II all store it that way.
+### AE Lock
+
+The X-S10, X-H2, X100VI and X-T30 III firmware refuses every `0xD190` and `0xD191` write while AE Lock is
+on. Not tested on a camera, and the app does not mention it to the user yet.
+
+### DR Auto
+
+DR Auto is `65535` in `0xD190`, not `0`. An X-T30 II stores it that way, and the X-H2, X100VI, X-T30 III and
+X-S10 firmware tables have `65535` and no `0`. On an X-H2, `0` failed and `65535` worked.
 
 ## Adjustment
 
